@@ -29,6 +29,9 @@ Kotlin 2.4.21 compiler ZIP only after checking its archive hash and reviewed
 launcher/compiler closure. Runtime JARs and POMs retain their reviewed hashes.
 Node 22.23.5, npm 11.21.3 and Python 3.14.10 replace the older CI versions.
 TypeScript remains 7.0.2; wasm-bindgen remains 0.2.129.
+The official ripgrep 16.0.0 Intel macOS binary is downloaded with a pinned
+SHA256 and added to PATH. It is required by the ordinary WASM artifact guard;
+its absence fails the build rather than skipping the inspection.
 
 Explicit roots (`ANDROID_SDK_ROOT`, `JAVA_HOME`, `HOYADB_KOTLIN_HOME`,
 `HOYADB_KOTLIN_RUNTIME_DIR`, `HOYADB_RUST_SYSROOT`, `HOYADB_NATIVE_NM`) replace
