@@ -53,6 +53,17 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("needs: build", pages)
         self.assertIn("path: docs/public/dist", pages)
 
+    def test_native_jobs_provision_tools_on_hosted_intel_macos(self):
+        for name in ['release-candidate.yml', 'pages.yml']:
+            workflow = (ROOT / '.github/workflows' / name).read_text()
+            self.assertNotIn('self-hosted', workflow)
+            self.assertIn('runs-on: macos-15-intel', workflow)
+            self.assertIn('uses: ./.github/actions/native-tools', workflow)
+        recipe = (ROOT / 'tools/ci/native.sh').read_text()
+        self.assertNotIn('/Users/boristacyniak/', recipe)
+        self.assertIn('--provider-nm', recipe)
+        self.assertIn('--corpus', recipe)
+
     def test_required_status_covers_all_jobs_even_when_a_dependency_fails(self):
         ci = (ROOT / ".github/workflows/ci.yml").read_text()
         jobs = set(re.findall(r"^  ([\w-]+):\n    (?:runs-on|name):", ci, re.M))

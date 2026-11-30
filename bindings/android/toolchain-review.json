@@ -1,29 +1,47 @@
 {
-  "approved_review_commit": "dc5469e",
-  "reviewed_packet_hashes_verified": 86,
   "runtime_artifacts": [
     {
       "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.1.20",
-      "path": "/Users/boristacyniak/Projects/alocasia/hoyadb/target/phase-seven-kotlin/deps/kotlin-stdlib-2.1.20.jar",
-      "sha256": "1bcc74e8ce84e2c25eaafde10f1248349cce3062b6e36978cbeec610db1e930a"
+      "path": "target/native-tools/runtime/kotlin-stdlib-2.1.20.jar",
+      "sha256": "1bcc74e8ce84e2c25eaafde10f1248349cce3062b6e36978cbeec610db1e930a",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.1.20/kotlin-stdlib-2.1.20.jar",
+      "pom": {
+        "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.1.20/kotlin-stdlib-2.1.20.pom",
+        "sha256": "6750e1799ee502077dae5c3d599796f667606f60d35e95cb790448dc7912b40b"
+      }
     },
     {
       "coordinate": "org.jetbrains:annotations:13.0",
-      "path": "/Users/boristacyniak/Projects/alocasia/hoyadb/target/phase-seven-kotlin/deps/annotations-13.0.jar",
-      "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+      "path": "target/native-tools/runtime/annotations-13.0.jar",
+      "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar",
+      "pom": {
+        "url": "https://repo.maven.apache.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.pom",
+        "sha256": "965aeb2bedff369819bdde1bf7a0b3b89b8247dd69c88b86375d76163bb8c397"
+      }
     }
   ],
-  "installed_tool": "/Applications/Android Studio.app/Contents/plugins/Kotlin/kotlinc",
+  "installed_tool": "target/native-tools/kotlinc",
   "compiler_classpath_authority": "kotlin-compiler.jar META-INF/MANIFEST.MF Class-Path plus kotlinc script preloader",
   "installed_tool_closure": {
-    "bin/kotlinc": "90750c977cc043dd2b05c69dd4e052c10377554925dd5a155e74ef732be28c7d",
-    "lib/kotlin-preloader.jar": "7d1b28178518486afc7c20541dc310840dbab4e70bc934ed762a5513091f1b2a",
-    "lib/kotlin-compiler.jar": "26d99b0510e4bc279327827c9f8ce1a7bc859afcef5f8c2cf6d32e0f8751f6df",
+    "bin/kotlinc": "7082c4cdf466d4a8c0879eccd2bbd0011204ff10267a7eba921c08982201ec92",
+    "lib/kotlin-preloader.jar": "82eb9b6254e9b8cb441f80285ca9a93277da063c5f018654fca074b847eb19f7",
+    "lib/kotlin-compiler.jar": "dc96436fac5160a39a071f3b82d7683f2912bbbf19fe7e26be66533c045a824e",
     "lib/annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478",
-    "lib/kotlin-stdlib.jar": "8836ccffd3585fadda9901244b20d42901d2f3cd581058d8434e2ffabcf3a3e7",
-    "lib/kotlin-reflect.jar": "8209083a4a7c4e476d9842b078308fa96a96f07a6bd99f05f3586ee13289ab26",
-    "lib/kotlin-script-runtime.jar": "5c8bd5dd7ae1ea2eeb2778fdbeaa19a562184975f6cab8a0bb6779e4190731ae",
+    "lib/kotlin-stdlib.jar": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
+    "lib/kotlin-reflect.jar": "7c9e8bda3cafa85b65692065acd22578b2843292b4e4baa8361bdc9175746e88",
+    "lib/kotlin-script-runtime.jar": "a658cf5902a1525a06c264a5e42b437e97a6679ddeef8ca641246f270cf6a013",
     "lib/kotlinx-coroutines-core-jvm.jar": "9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5"
   },
-  "qualification": "Tool closure includes compiler-only stdlib2.2.20/reflection/coroutines; these are NOT SDK/runtime dependencies. SDK uses no-stdlib/no-reflect and exclusive approved2.1.20 classpath; no plugins loaded."
+  "qualification": "Official checksum-verified Kotlin2.4.21 archive. The reviewed launcher and compiler Class-Path activate only the listed compiler closure; plugins are not loaded. Compiler stdlib/reflection/coroutines are build-only. SDK runtime remains exclusive approved Kotlin2.1.20/annotations13.0 with language/API2.1, no-stdlib and no-reflect.",
+  "previous_review": {
+    "approved_review_commit": "dc5469e",
+    "reviewed_packet_hashes_verified": 86
+  },
+  "review_decision": "ADR-0039",
+  "compiler_version": "2.4.21",
+  "compiler_archive": {
+    "url": "https://github.com/JetBrains/kotlin/releases/download/v2.4.21/kotlin-compiler-2.4.21.zip",
+    "sha256": "7cc140e76daf416a0424a5557f99afd7ca89ebd463ea1101261e3e01c33e75cd"
+  }
 }

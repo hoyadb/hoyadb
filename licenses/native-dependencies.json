@@ -42,9 +42,9 @@
     },
     {
       "name": "libsqlite3-sys",
-      "version": "0.38.1",
-      "source": "git+https://github.com/rusqlite/rusqlite?rev=661107f6eb5d7477c61be1221744de3ad96c53e7#661107f6eb5d7477c61be1221744de3ad96c53e7",
-      "checksum": null,
+      "version": "0.40.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215",
       "license": "MIT",
       "active_native": true
     },
@@ -58,9 +58,9 @@
     },
     {
       "name": "rusqlite",
-      "version": "0.40.1",
-      "source": "git+https://github.com/rusqlite/rusqlite?rev=661107f6eb5d7477c61be1221744de3ad96c53e7#661107f6eb5d7477c61be1221744de3ad96c53e7",
-      "checksum": null,
+      "version": "0.43.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "f172c4812a19b26d1c23cdb0070e69db335503dfa378b910eb857386e5b8beba",
       "license": "MIT",
       "active_native": true
     },
@@ -82,9 +82,9 @@
     },
     {
       "name": "sqlcipher-src",
-      "version": "419.0.6+sqlcipher-4.19.0-sqlite-3.53.4-libtomcrypt-1.18.2",
+      "version": "420.0.0+sqlcipher-4.20.0-sqlite-3.54.1-libtomcrypt-1.18.2",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "checksum": "ab732d48ebf2a1449e94d071b26544f99845834c75c3c210e927ace097b49aa4",
+      "checksum": "fd6b5280ed2593d07b2816ec531821c15c306903bcca224716f1fbcc2bbfedfe",
       "license": "MIT AND BSD-3-Clause AND blessing AND WTFPL",
       "active_native": true
     },

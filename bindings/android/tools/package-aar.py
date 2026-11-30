@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import tarfile
@@ -16,7 +17,8 @@ import uuid
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[3]
-READELF = Path('/Users/boristacyniak/Library/Android/sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-readelf')
+SDK = Path(os.environ.get('ANDROID_SDK_ROOT') or Path.home() / 'Library/Android/sdk')
+READELF = SDK / 'ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-readelf'
 CRATES = Path.home() / '.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f'
 ABIS = ['x86_64', 'arm64-v8a']
 MACHINE = {'x86_64': 'Advanced Micro Devices X86-64', 'arm64-v8a': 'AArch64',
@@ -62,13 +64,14 @@ def require(value, reason):
     if not value: raise SystemExit(reason)
 
 
-def native_slices(abis=ABIS):
+def native_slices(abis=ABIS, jni_root=None):
     """P01: current SO bytes, every recorded input and the Rust source closure match the native evidence."""
     slices = {}
     # The archive digest alone cannot show which Rust sources it was compiled from.
     rust = RUST.rust_sources(ROOT)
+    base = ROOT / (jni_root or 'target/phase-seven-native/jni-current')
     for abi in abis:
-        path = ROOT / 'target/phase-seven-native/jni-current' / abi / 'libhoyadb_jni.so'
+        path = base / abi / 'libhoyadb_jni.so'
         record = path.with_name('evidence.json')
         require(not path.is_symlink() and path.is_file() and not record.is_symlink() and record.is_file(), 'native artifact missing')
         try:
@@ -136,6 +139,20 @@ def lock_tuples(relative):
             for p in tomllib.loads((ROOT / relative).read_text())['package']}
 
 
+def reviewed_tool_path(value):
+    """Relocate known tool roots; the caller must still check the reviewed bytes."""
+    path = str(value)
+    rust = os.environ.get('HOYADB_RUST_SYSROOT')
+    sdk = os.environ.get('ANDROID_SDK_ROOT')
+    if rust:
+        for marker in ['/lib/rustlib/', '/share/doc/rust/']:
+            if marker in path:
+                return Path(rust) / marker.strip('/') / path.split(marker, 1)[1]
+    if sdk and '/sdk/ndk/27.1.12297006/' in path:
+        return Path(sdk) / 'ndk/27.1.12297006' / path.split('/sdk/ndk/27.1.12297006/', 1)[1]
+    return Path(path)
+
+
 def notice_files():
     """P04: every notice text is bound to its verified source; set is exact."""
     third = ROOT / 'bindings/android/third-party'
@@ -193,7 +210,7 @@ def notice_files():
                         origin.get('kind') == 'crate_entry' and member(origin.get('entry', '')) == data
                         or origin.get('kind') == 'crate_entry_prefix' and member(origin.get('entry', '')).startswith(data))
                 elif package['role'] == 'toolchain_aggregate':
-                    shipped = Path(str(origin.get('path', '')))
+                    shipped = reviewed_tool_path(origin.get('path', ''))
                     match = origin.get('kind') == 'toolchain_local' and shipped.is_absolute() and shipped.is_file() \
                         and not shipped.is_symlink() and shipped.read_bytes() == data
                 else:
@@ -203,7 +220,7 @@ def notice_files():
         if package['role'] == 'toolchain_aggregate':
             inputs = package.get('verified_link_inputs')
             require(isinstance(inputs, list) and inputs and all(
-                Path(item['path']).is_file() and not Path(item['path']).is_symlink() and sha(Path(item['path'])) == item['sha256']
+                reviewed_tool_path(item['path']).is_file() and not reviewed_tool_path(item['path']).is_symlink() and sha(reviewed_tool_path(item['path'])) == item['sha256']
                 for item in inputs), 'toolchain link input changed')
     providers = sorted(p['name'] for p in index['packages'] if p['role'] == 'linked_native_c')
     require(providers == ['LibTomCrypt', 'SQLCipher', 'SQLite'], 'notice set differs from active native set')
@@ -212,6 +229,8 @@ def notice_files():
     require(set(kotlin) == set(review) and len(kotlin) == len(review), 'Kotlin runtime notice provenance mismatch')
     for coordinate, package in kotlin.items():
         pom = ROOT / package.get('pom', '')
+        if os.environ.get('HOYADB_KOTLIN_RUNTIME_DIR'):
+            pom = Path(os.environ['HOYADB_KOTLIN_RUNTIME_DIR']) / (package['coordinate'].split(':')[1] + '-' + package['version'] + '.pom')
         require(package.get('jar_sha256') == review[coordinate] and pom.is_file() and not pom.is_symlink()
                 and sha(pom) == package.get('pom_sha256') and APACHE_URL in pom.read_text()
                 and package.get('license') == 'Apache-2.0', 'Kotlin runtime notice provenance mismatch')
@@ -296,14 +315,14 @@ def final(args, files, slices, manifest):
                         == {entry: digest(data) for entry, data in content.items()}, 'produced archive mismatch')
         require(verify_classes(args.classes, manifest) == sources, 'source closure mismatch')
         require(notice_files() == notices, 'notice file digest mismatch')
-        require(native_slices(args.abis).keys() == slices.keys() and all(sha(slices[abi]['path']) == slices[abi]['sha256'] for abi in args.abis), 'native artifact digest mismatch')
+        require(native_slices(args.abis, args.jni_root).keys() == slices.keys() and all(sha(slices[abi]['path']) == slices[abi]['sha256'] for abi in args.abis), 'native artifact digest mismatch')
         require(tools == packaging_tools(), 'packaging tool drift')
         produced = {}
         for name in [BASE + '.aar', BASE + '.pom', BASE + '-sources.jar', BASE + '-notices.zip']:
             produced[name] = sha(coordinate / name)
             (coordinate / (name + '.sha256')).write_text(produced[name] + '\n')
         certificate = {'development_only': False, 'build': 'manual SDK build; resource-free AAR; not an AGP build',
-            'coordinate': 'dev.hoyadb:hoyadb-android:' + VERSION, 'compiler': 'installed2.2.20 language/API/metadata2.1',
+            'coordinate': 'dev.hoyadb:hoyadb-android:' + VERSION, 'compiler': manifest['compiler'] + ' language/API/metadata' + manifest['language_api'],
             'abis': {abi: 'runtime pending independent consumer' if abi == 'x86_64' else 'build-only' for abi in args.abis},
             'files': produced, 'aar_entries_sha256': {name: digest(content) for name, content in sorted(files.items())},
             'classes_sha256': sha(args.classes), 'build_manifest_sha256': sha(args.classes.parent / 'manifest.json'),
@@ -331,6 +350,7 @@ def main():
     parser.add_argument('--classes', required=True, type=Path)
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--development', action='store_true')
+    parser.add_argument('--jni-root', type=Path, help='explicit current JNI output root; provenance checks are unchanged')
     parser.add_argument('--abis', nargs='+', choices=MACHINE, default=ABIS,
                         help='native slices to package (default: x86_64 arm64-v8a)')
     args = parser.parse_args()
@@ -338,7 +358,7 @@ def main():
     manifest = json.loads((args.classes.parent / 'manifest.json').read_text())
     if manifest['test_classes_included'] or manifest.get('split_runtime') or manifest.get('runtime_dex') or manifest.get('dex_sha256') or sha(args.classes) != manifest['classes_sha256']: raise SystemExit('not a verified production-only class artifact')
     files = {'AndroidManifest.xml': MANIFEST, 'classes.jar': args.classes.read_bytes(), 'consumer-rules.pro': KEEP}
-    slices = native_slices(args.abis)
+    slices = native_slices(args.abis, args.jni_root)
     for abi in args.abis:
         files['jni/' + abi + '/libhoyadb_jni.so'] = slices[abi]['path'].read_bytes()
     if not args.development:

@@ -1,0 +1,78 @@
+name: Release candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Planned vMAJOR.MINOR.PATCH version; no tag or package is published
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-candidate
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      commit: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: false
+      - name: Validate planned release metadata
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: python3 tools/ci/delivery.py release --tag "$RELEASE_TAG" --repository "$GITHUB_REPOSITORY"
+
+  checks:
+    needs: preflight
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.preflight.outputs.commit }}
+
+  native:
+    needs: [preflight, checks]
+    runs-on: macos-15-intel
+    environment: native-build
+    concurrency:
+      group: native-reviewed
+      cancel-in-progress: false
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.preflight.outputs.commit }}
+          persist-credentials: false
+          submodules: false
+      - uses: ./.github/actions/native-tools
+      - run: bash tools/ci/native.sh
+      - name: Record artifact checksums
+        run: |
+          cd target/github-release
+          find native npm maven central -type f -print0 | sort -z | xargs -0 shasum -a 256 > SHA256SUMS
+      - name: Bind exact artifacts and generate the remote Swift manifest
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          mkdir target/github-candidate
+          cp -R target/github-release/{native,npm,maven,central,SHA256SUMS,SOURCE_REVISION} target/github-candidate/
+          python3 tools/ci/release_candidate.py create --directory target/github-candidate \
+            --tag "$RELEASE_TAG" --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ needs.preflight.outputs.commit }}
+          path: target/github-candidate/
+          if-no-files-found: error
+          retention-days: 14

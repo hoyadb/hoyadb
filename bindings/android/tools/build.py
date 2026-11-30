@@ -11,9 +11,9 @@ import zipfile
 from runtime_cache import canonical, fresh_output, require, runtime_plan, validate_cache
 
 ROOT = Path(__file__).resolve().parents[3]
-SDK = Path('/Users/boristacyniak/Library/Android/sdk')
-JAVA = Path('/Users/boristacyniak/.sdkman/candidates/java/17.0.1-tem/bin')
-TOOL = Path('/Applications/Android Studio.app/Contents/plugins/Kotlin/kotlinc')
+SDK = Path.home() / 'Library/Android/sdk'
+JAVA = Path.home() / '.sdkman/candidates/java/17.0.1-tem/bin'
+TOOL = ROOT / 'target/native-tools/kotlinc'
 
 
 def digest(path):
@@ -51,26 +51,36 @@ def main():
     output = fresh_output(args.out)
     classes = output / 'classes'; classes.mkdir()
     reviewed = json.loads((ROOT / 'bindings/android/toolchain-review.json').read_text())
+    sdk = Path(os.environ.get('ANDROID_SDK_ROOT', str(SDK)))
+    java_bin = Path(os.environ.get('JAVA_HOME', str(JAVA.parent))) / 'bin'
+    tool = Path(os.environ.get('HOYADB_KOTLIN_HOME', reviewed.get('installed_tool', str(TOOL))))
+    if not tool.is_absolute():
+        tool = ROOT / tool
+    runtime_directory = os.environ.get('HOYADB_KOTLIN_RUNTIME_DIR')
     tool_paths = []
     for name, expected in reviewed['installed_tool_closure'].items():
-        path = TOOL / name
+        path = tool / name
         require(digest(path) == expected, 'installed compiler closure changed')
         tool_paths.append(path)
     dependencies = []
     for artifact in reviewed['runtime_artifacts']:
         path = Path(artifact['path'])
+        if runtime_directory:
+            path = Path(runtime_directory) / path.name
+        elif not path.is_absolute():
+            path = ROOT / path
         require(digest(path) == artifact['sha256'], 'runtime archive changed')
         dependencies.append(path)
     require(all(not os.environ.get(key) for key in ['JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS']), 'unreviewed Java injection')
-    android = SDK / 'platforms/android-37.0/android.jar'
-    d8 = SDK / 'build-tools/37.0.0/d8'
-    tool_paths += [android, d8, d8.parent / 'lib/d8.jar', JAVA / 'java', JAVA / 'javac']
+    android = sdk / 'platforms/android-37.0/android.jar'
+    d8 = sdk / 'build-tools/37.0.0/d8'
+    tool_paths += [android, d8, d8.parent / 'lib/d8.jar', java_bin / 'java', java_bin / 'javac']
     tools_before = {str(path): digest(path) for path in tool_paths}
-    sources, java, _ = provenance_paths(args.tests)
+    sources, java_sources, _ = provenance_paths(args.tests)
     before = current_sources(args.tests)
     commands = []
     env = os.environ.copy()
-    env.update(JAVA_HOME=str(JAVA.parent), JAVACMD=str(JAVA / 'java'), JAVA_OPTS='-Xmx512M -Xms128M', KOTLIN_TOOL='', KOTLIN_RUNNER='', KOTLIN_COMPILER='org.jetbrains.kotlin.cli.jvm.K2JVMCompiler')
+    env.update(JAVA_HOME=str(java_bin.parent), JAVACMD=str(java_bin / 'java'), JAVA_OPTS='-Xmx512M -Xms128M', KOTLIN_TOOL='', KOTLIN_RUNNER='', KOTLIN_COMPILER='org.jetbrains.kotlin.cli.jvm.K2JVMCompiler')
 
     def run(command):
         commands.append([str(value) for value in command])
@@ -79,9 +89,9 @@ def main():
             log.write(result.stdout)
         require(result.returncode == 0, 'manual build command failed; see build.txt')
 
-    run([JAVA / 'javac', '--release', '8', '-d', classes, *java])
+    run([java_bin / 'javac', '--release', '8', '-d', classes, *java_sources])
     cp = os.pathsep.join(str(path) for path in [*dependencies, android, classes])
-    run([TOOL / 'bin/kotlinc', '-language-version', '2.1', '-api-version', '2.1', '-jvm-target', '1.8', '-no-stdlib', '-no-reflect', '-classpath', cp, '-module-name', 'hoyadb', *sources, '-d', classes])
+    run([tool / 'bin/kotlinc', '-language-version', '2.1', '-api-version', '2.1', '-jvm-target', '1.8', '-no-stdlib', '-no-reflect', '-classpath', cp, '-module-name', 'hoyadb', *sources, '-d', classes])
     jar = output / 'classes.jar'
     with zipfile.ZipFile(jar, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(classes.rglob('*')):
@@ -94,7 +104,7 @@ def main():
     if args.tests:
         dex = output / 'dex'; dex.mkdir()
         if args.split_runtime:
-            inputs = {p.name: p for p in [*dependencies, android, d8, d8.parent / 'lib/d8.jar', JAVA / 'java']}
+            inputs = {p.name: p for p in [*dependencies, android, d8, d8.parent / 'lib/d8.jar', java_bin / 'java']}
             plan = runtime_plan(inputs, min_api=24, profile='test-runtime-v1')
             parent = ROOT / 'target/phase-seven-kotlin/runtime-cache'
             canonical(parent); parent.mkdir(parents=True, exist_ok=True)
@@ -116,9 +126,9 @@ def main():
     after = current_sources(args.tests)
     require(before == after, 'SDK source drift during build')
     require(tools_before == {str(path): digest(path) for path in tool_paths}, 'build tool drift')
-    for artifact in reviewed['runtime_artifacts']:
-        require(digest(Path(artifact['path'])) == artifact['sha256'], 'runtime archive drift')
-    manifest = {'commands': commands, 'compiler': 'installed2.2.20', 'language_api': '2.1',
+    for path, artifact in zip(dependencies, reviewed['runtime_artifacts'], strict=True):
+        require(digest(path) == artifact['sha256'], 'runtime archive drift')
+    manifest = {'commands': commands, 'compiler': reviewed.get('compiler_version', 'installed2.2.20'), 'language_api': '2.1',
         'classes_sha256': digest(jar), 'runtime_sha256': {path.name: digest(path) for path in dependencies},
         'test_classes_included': args.tests, 'split_runtime': args.split_runtime, 'runtime_dex': runtime,
         'dex_sha256': dex_sha, 'sources_before': before, 'sources_after': after, 'tools_sha256': tools_before}

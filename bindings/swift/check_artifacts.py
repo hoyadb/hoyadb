@@ -11,6 +11,7 @@ themselves.
   check_artifacts.py --expected-parent-sha256 HEX [FRAMEWORK] [TEST...]
 """
 import importlib.util
+import json
 from pathlib import Path
 import plistlib
 import shutil
@@ -28,6 +29,8 @@ SLICES = {
 framework = Path(__file__).resolve().parent / "Artifacts/HoyaNative.xcframework"
 native = Path(__file__).resolve().parents[2] / "crates/hoyadb-native"
 expected_parent_sha256 = None
+corpus = native / 'third-party'
+lock = native / 'Cargo.lock'
 
 
 class XCFrameworkPackaging(unittest.TestCase):
@@ -83,7 +86,10 @@ class XCFrameworkPackaging(unittest.TestCase):
         notices = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(notices)
         try:
-            summary = notices.validate_framework(framework, native / "third-party", native / "Cargo.lock",
+            if corpus.resolve() != (native / 'third-party').resolve():
+                self.assertIn('notice_index_sha256', json.loads((framework / notices.PARENT_COPY).read_bytes()),
+                              'generated corpus requires a parent-bound notice index')
+            summary = notices.validate_framework(framework, corpus, lock,
                                                  expected_parent_sha256)
         except notices.NoticeError as error:
             self.fail(str(error))
@@ -91,8 +97,10 @@ class XCFrameworkPackaging(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["--expected-parent-sha256"] and len(sys.argv) > 2:
-        expected_parent_sha256 = sys.argv[2]
+    while len(sys.argv) > 2 and sys.argv[1] in ['--expected-parent-sha256', '--corpus', '--lock']:
+        if sys.argv[1] == '--expected-parent-sha256': expected_parent_sha256 = sys.argv[2]
+        elif sys.argv[1] == '--corpus': corpus = Path(sys.argv[2]).resolve()
+        else: lock = Path(sys.argv[2]).resolve()
         del sys.argv[1:3]
     if len(sys.argv) > 1 and Path(sys.argv[1]).is_dir():
         framework = Path(sys.argv.pop(1)).resolve()

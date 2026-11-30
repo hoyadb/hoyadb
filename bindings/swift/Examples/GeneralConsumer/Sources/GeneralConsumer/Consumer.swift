@@ -94,7 +94,7 @@ private enum Exercise {
       directory: directory, name: "encrypted.sqlite", key: key, schema: schema,
       namespace: "63636363636363636363636363636363")
     let protection = try await db.protection()
-    guard protection.encrypted, protection.version == "4.19.0",
+    guard protection.encrypted, protection.version == "4.20.0",
       protection.verifiedBackupExcluded == true
     else { throw HoyaError.invalidResponse }
     try await db.close()
@@ -123,7 +123,7 @@ private enum Exercise {
       let details =
         mode == "reader"
         ? "protected_restart=independent wrong_key=unchanged rows=lossless-i64-float queue=frozen-retry mapping=guarded"
-        : "schemas=2 protected=SQLCipher4.19.0 automatic_observers=2 commands=cancel-fifo queue=frozen-retry entity=automatic pull=stale-refetch hook=async migration=authored"
+        : "schemas=2 protected=SQLCipher4.20.0 automatic_observers=2 commands=cancel-fifo queue=frozen-retry entity=automatic pull=stale-refetch hook=async migration=authored"
       let message = "HOYA_SWIFT_GENERAL_CONSUMER_GREEN mode=\(mode) \(details)\n"
       let root = try consumerResultsDirectory()
       try message.write(

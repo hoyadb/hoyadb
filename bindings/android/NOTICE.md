@@ -17,8 +17,8 @@ files, native `active_native` set):
 | bitflags | 2.13.2 | MIT OR Apache-2.0 | third-party/rust/bitflags-2.13.2/ |
 | fallible-iterator | 0.3.0 | MIT/Apache-2.0 | third-party/rust/fallible-iterator-0.3.0/ |
 | fallible-streaming-iterator | 0.1.9 | MIT/Apache-2.0 | third-party/rust/fallible-streaming-iterator-0.1.9/ |
-| libsqlite3-sys | 0.38.1 (git 661107f) | MIT | third-party/rust/libsqlite3-sys-0.38.1/ |
-| rusqlite | 0.40.1 (git 661107f) | MIT | third-party/rust/rusqlite-0.40.1/ |
+| libsqlite3-sys | 0.40.0 | MIT | third-party/rust/libsqlite3-sys-0.40.0/ |
+| rusqlite | 0.43.0 | MIT | third-party/rust/rusqlite-0.43.0/ |
 | smallvec | 1.16.4 | MIT OR Apache-2.0 | third-party/rust/smallvec-1.16.4/ |
 | zeroize | 1.9.1 | Apache-2.0 OR MIT | third-party/rust/zeroize-1.9.1/ |
 
@@ -27,13 +27,13 @@ the LibTomCrypt provider, not Apple CommonCrypto):
 
 | Component | Version | License | Text |
 | --- | --- | --- | --- |
-| SQLCipher | 4.19.0 | BSD-3-Clause (Zetetic LLC) | third-party/native/sqlcipher-4.19.0/LICENSE-sqlcipher |
-| SQLite | 3.53.4 | public-domain blessing | third-party/native/sqlite-3.53.4/LICENSE-sqlite |
+| SQLCipher | 4.20.0 | BSD-3-Clause (Zetetic LLC) | third-party/native/sqlcipher-4.20.0/LICENSE-sqlcipher |
+| SQLite | 3.54.1 | public-domain blessing | third-party/native/sqlite-3.54.1/LICENSE-sqlite |
 | LibTomCrypt | 1.18.2 | public domain OR WTFPL | third-party/native/libtomcrypt-1.18.2/LICENSE-libtomcrypt |
 
 ## Build-only (no code in the shipped library)
 
-sqlcipher-src 419.0.6+sqlcipher-4.19.0-sqlite-3.53.4-libtomcrypt-1.18.2 (MIT;
+sqlcipher-src 420.0.0+sqlcipher-4.20.0-sqlite-3.54.1-libtomcrypt-1.18.2 (MIT;
 build role, supplies the C sources above), cc 1.10.0, find-msvc-tools 0.1.15,
 pkg-config 0.3.34, shlex 2.0.1 and vcpkg 0.2.15 (each MIT OR Apache-2.0). Their
 texts are under third-party/rust/.

@@ -21,7 +21,7 @@ int main(int argc, char **argv) {
     const int writer = strcmp(argv[1], "writer") == 0;
     const int update = strcmp(argv[1], "update") == 0;
     assert(writer || update || strcmp(argv[1], "reader") == 0);
-    assert(strcmp(sqlite3_libversion(), "3.53.4") == 0);
+    assert(strcmp(sqlite3_libversion(), "3.54.1") == 0);
     sqlite3 *db = NULL;
     assert(sqlite3_open_v2(argv[2], &db, SQLITE_OPEN_READWRITE | (writer ? SQLITE_OPEN_CREATE : 0), NULL) == SQLITE_OK);
     /* Exact supplied raw32-byte policy, not a password or implicit KDF. Public
@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
     for (size_t i = 0; i < sizeof(key); i++) secret[i] = 0;
     volatile char *frame = sql;
     for (size_t i = 0; i < sizeof(sql); i++) frame[i] = 0;
-    text(db, "PRAGMA cipher_version", "4.19.0 community");
+    text(db, "PRAGMA cipher_version", "4.20.0 community");
     text(db, "PRAGMA cipher_provider", argv[3]);
     text(db, "PRAGMA cipher_page_size", "4096");
     text(db, "PRAGMA cipher_plaintext_header_size", "0");
@@ -64,6 +64,6 @@ int main(int argc, char **argv) {
         text(db, "SELECT CAST(n AS TEXT) FROM sample", "-9223372036854775808");
     }
     assert(sqlite3_close(db) == SQLITE_OK);
-    puts("HOYA_CROSS_PROVIDER_PROFILE_DATA_GREEN SQLCipher=4.19.0 SQLite=3.53.4 raw-key32");
+    puts("HOYA_CROSS_PROVIDER_PROFILE_DATA_GREEN SQLCipher=4.20.0 SQLite=3.54.1 raw-key32");
     return 0;
 }

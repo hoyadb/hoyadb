@@ -8,7 +8,7 @@ certification or SBOM. The machine-checked inventory is
 byte-for-byte from a verified source recorded there, and the packaging
 validator rejects a missing, changed, unexpected or unclassified entry. Paths
 are relative to the XCFramework root; in the source tree the same files sit
-beside this NOTICE under bindings/native/third-party/.
+beside this NOTICE under crates/hoyadb-native/third-party/.
 
 ## Linked into `libhoyadb_native.a`
 
@@ -20,8 +20,8 @@ Rust crates on the normal dependency graph of every Apple target
 | bitflags | 2.13.2 | MIT OR Apache-2.0 | third-party/rust/bitflags-2.13.2/ |
 | fallible-iterator | 0.3.0 | MIT/Apache-2.0 | third-party/rust/fallible-iterator-0.3.0/ |
 | fallible-streaming-iterator | 0.1.9 | MIT/Apache-2.0 | third-party/rust/fallible-streaming-iterator-0.1.9/ |
-| libsqlite3-sys | 0.38.1 | MIT | third-party/rust/libsqlite3-sys-0.38.1/ |
-| rusqlite | 0.40.1 | MIT | third-party/rust/rusqlite-0.40.1/ |
+| libsqlite3-sys | 0.40.0 | MIT | third-party/rust/libsqlite3-sys-0.40.0/ |
+| rusqlite | 0.43.0 | MIT | third-party/rust/rusqlite-0.43.0/ |
 | smallvec | 1.16.4 | MIT OR Apache-2.0 | third-party/rust/smallvec-1.16.4/ |
 | zeroize | 1.9.1 | Apache-2.0 OR MIT | third-party/rust/zeroize-1.9.1/ |
 
@@ -31,8 +31,8 @@ is not compiled or linked here (no LibTomCrypt symbols in any slice):
 
 | Component | Version | License | Texts |
 | --- | --- | --- | --- |
-| SQLCipher | 4.19.0 | BSD-3-Clause | third-party/native/sqlcipher-4.19.0/LICENSE-sqlcipher |
-| SQLite | 3.53.4 | blessing | third-party/native/sqlite-3.53.4/LICENSE-sqlite |
+| SQLCipher | 4.20.0 | BSD-3-Clause | third-party/native/sqlcipher-4.20.0/LICENSE-sqlcipher |
+| SQLite | 3.54.1 | blessing | third-party/native/sqlite-3.54.1/LICENSE-sqlite |
 
 ## Provided by the operating system (not redistributed)
 
@@ -51,7 +51,7 @@ bound to each library's SHA256.
 | find-msvc-tools | 0.1.15 | MIT OR Apache-2.0 | third-party/rust/find-msvc-tools-0.1.15/ |
 | pkg-config | 0.3.34 | MIT OR Apache-2.0 | third-party/rust/pkg-config-0.3.34/ |
 | shlex | 2.0.1 | MIT OR Apache-2.0 | third-party/rust/shlex-2.0.1/ |
-| sqlcipher-src | 419.0.6+sqlcipher-4.19.0-sqlite-3.53.4-libtomcrypt-1.18.2 | MIT AND BSD-3-Clause AND blessing AND WTFPL | third-party/rust/sqlcipher-src-419.0.6+sqlcipher-4.19.0-sqlite-3.53.4-libtomcrypt-1.18.2/ |
+| sqlcipher-src | 420.0.0+sqlcipher-4.20.0-sqlite-3.54.1-libtomcrypt-1.18.2 | MIT AND BSD-3-Clause AND blessing AND WTFPL | third-party/rust/sqlcipher-src-420.0.0+sqlcipher-4.20.0-sqlite-3.54.1-libtomcrypt-1.18.2/ |
 | vcpkg | 0.2.15 | MIT/Apache-2.0 | third-party/rust/vcpkg-0.2.15/ |
 
 sqlcipher-src supplies the C sources above.

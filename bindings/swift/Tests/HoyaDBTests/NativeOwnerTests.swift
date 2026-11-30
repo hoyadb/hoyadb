@@ -45,7 +45,7 @@ final class NativeOwnerTests: XCTestCase, @unchecked Sendable {
     let protection = try await db.protection()
     XCTAssertTrue(protection.encrypted)
     XCTAssertEqual(protection.cipher, "SQLCipher")
-    XCTAssertEqual(protection.version, "4.19.0")
+    XCTAssertEqual(protection.version, "4.20.0")
     XCTAssertEqual(protection.backup, "host_managed")
     XCTAssertEqual(protection.verifiedBackupExcluded, true)
     XCTAssertEqual(

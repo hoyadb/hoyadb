@@ -181,7 +181,7 @@ fn s02_supplied_key_opens_a_named_cipher_and_protects_real_rows() {
     );
     assert_eq!(info.cipher, "SQLCipher");
     assert!(
-        info.version.starts_with("4.19.0"),
+        info.version.starts_with("4.20.0"),
         "runtime cipher must match the approved source"
     );
     run(store.create_table("items")).unwrap();

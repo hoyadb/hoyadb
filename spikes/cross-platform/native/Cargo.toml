@@ -12,6 +12,6 @@ hoyadb-cross-platform-spike = { path = ".." }
 hoyadb-core = { path = "../../../crates/hoyadb-core" }
 hoyadb-storage-memory = { path = "../../../crates/hoyadb-storage-memory" }
 hoyadb-storage-sqlite = { path = "../../../crates/hoyadb-storage-sqlite" }
-rusqlite = { git = "https://github.com/rusqlite/rusqlite", rev = "661107f6eb5d7477c61be1221744de3ad96c53e7", default-features = false, features = ["bundled-sqlcipher"] }
+rusqlite = { version = "=0.43.0", default-features = false, features = ["bundled-sqlcipher"] }
 
 zeroize = "=1.9.1"

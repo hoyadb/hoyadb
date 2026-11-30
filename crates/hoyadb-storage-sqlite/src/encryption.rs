@@ -55,7 +55,7 @@ pub(super) fn configure(
             .map_err(|_| super::backend("cipher capability unavailable"))
     };
     let version = read("PRAGMA cipher_version")?;
-    if version.split_whitespace().next() != Some("4.19.0")
+    if version.split_whitespace().next() != Some("4.20.0")
         || !read("PRAGMA cipher")?.eq_ignore_ascii_case("aes-256-cbc")
         || read("PRAGMA cipher_page_size")? != "4096"
         || read("PRAGMA cipher_use_hmac")? != "1"
@@ -69,7 +69,7 @@ pub(super) fn configure(
     Ok(StorageProtection {
         encrypted: true,
         cipher: "SQLCipher",
-        version: "4.19.0",
+        version: "4.20.0",
     })
 }
 
@@ -77,6 +77,68 @@ pub(super) fn configure(
 mod tests {
     use super::*;
     use crate::SqliteStorage;
+
+    #[test]
+    fn reviewed_cipher_release_contains_the_sqlite_security_fix() {
+        let connection = rusqlite::Connection::open_in_memory().unwrap();
+        let cipher: String = connection
+            .query_row("PRAGMA cipher_version", [], |row| row.get(0))
+            .unwrap();
+        let sqlite: String = connection
+            .query_row("SELECT sqlite_version()", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(cipher.split_whitespace().next(), Some("4.20.0"));
+        assert_eq!(sqlite, "3.54.1");
+    }
+
+    #[test]
+    fn legacy_format4_fixture_retains_its_key_and_wrong_key_nonmutation() {
+        let fixture = include_bytes!("../tests/fixtures/sqlcipher-4.19-format4.sqlite");
+        let root = std::env::temp_dir().join(format!("hoya-cipher-upgrade-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let path = root.join("legacy.sqlite");
+        std::fs::write(&path, fixture).unwrap();
+        {
+            let connection = rusqlite::Connection::open(&path).unwrap();
+            configure(&connection, EncryptionKey::from_bytes([0x48; 32])).unwrap();
+            assert!(
+                connection
+                    .query_row("SELECT value FROM release_upgrade_probe", [], |row| row
+                        .get::<_, String>(
+                        0
+                    ))
+                    .is_err()
+            );
+        }
+        assert_eq!(std::fs::read(&path).unwrap(), fixture);
+        {
+            let connection = rusqlite::Connection::open(&path).unwrap();
+            configure(&connection, EncryptionKey::from_bytes([0x47; 32])).unwrap();
+            let value: String = connection
+                .query_row("SELECT value FROM release_upgrade_probe", [], |row| {
+                    row.get(0)
+                })
+                .unwrap();
+            assert_eq!(value, "format-4 compatibility");
+            connection
+                .execute(
+                    "INSERT INTO release_upgrade_probe VALUES ('upgrade write')",
+                    [],
+                )
+                .unwrap();
+        }
+        {
+            let connection = rusqlite::Connection::open(&path).unwrap();
+            configure(&connection, EncryptionKey::from_bytes([0x47; 32])).unwrap();
+            let count: i64 = connection
+                .query_row("SELECT COUNT(*) FROM release_upgrade_probe", [], |row| {
+                    row.get(0)
+                })
+                .unwrap();
+            assert_eq!(count, 2);
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn s01_s02_s05_options_key_debug_and_actual_temp_profile() {
@@ -162,7 +224,7 @@ mod tests {
             StorageProtection {
                 encrypted: true,
                 cipher: "SQLCipher",
-                version: "4.19.0"
+                version: "4.20.0"
             }
         );
         drop(store);

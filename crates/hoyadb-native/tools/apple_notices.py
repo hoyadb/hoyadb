@@ -324,6 +324,12 @@ def _check_provider_binding(native, providers):
             raise NoticeError('stale-provider-evidence', f'{name} evidence does not cover shipped libraries: {missing}')
 
 
+def _check_notice_binding(parent_bytes, summary):
+    bound = json.loads(parent_bytes).get('notice_index_sha256')
+    if bound is not None and bound != summary['index_sha256']:
+        raise NoticeError('notice-mismatch', 'notice index differs from the trusted compilation parent')
+
+
 def _packaging_record(framework, parent_bytes, members):
     record = {'format': 1, 'framework': framework.name, 'parent': {'file': PARENT_COPY, 'sha256': _sha(parent_bytes)},
               'notice_index': {'file': f'{CORPUS_DIR}/{INDEX}', 'sha256': members[f'{CORPUS_DIR}/{INDEX}']},
@@ -338,6 +344,7 @@ def finalize_framework(framework, parent, corpus, lock):
         raise NoticeError('missing', 'framework directory and compilation parent record must exist')
     parent_bytes = parent.read_bytes()
     native = _native_expected(framework, parent_bytes)
+    _check_notice_binding(parent_bytes, corpus_summary)
     actual = _files(framework)
     extra = sorted(set(actual) - set(native))
     if extra:
@@ -379,6 +386,7 @@ def validate_framework(framework, corpus, lock, expected_parent_sha256):
     if _sha(parent_bytes) != expected_parent_sha256:
         raise NoticeError('parent-mismatch', f'{PARENT_COPY} is not the trusted compilation parent {expected_parent_sha256}')
     native = _native_expected(framework, parent_bytes)
+    _check_notice_binding(parent_bytes, corpus_summary)
     notices = {relative: _sha(data) for relative, data in _notice_members(Path(corpus)).items()}
     expected = dict(native)
     expected[PARENT_COPY] = expected_parent_sha256

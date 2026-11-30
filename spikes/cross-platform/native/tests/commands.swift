@@ -2854,7 +2854,7 @@ private func protectedSnapshot(_ root: String, _ name: String) throws -> [String
         let status = try dictionary(owner.rpc("protection"))
         try require(
           status["encrypted"] as? Bool == true
-            && text(status["cipher"] as Any).contains("4.19.0")
+            && text(status["cipher"] as Any).contains("4.20.0")
             && status["backup_exclusion"] as? String == "host-managed",
           "protected capability reports actual cipher and host-managed backup")
         try require(try backupValue(root), "protected owner verifies default backup hint")

@@ -16,21 +16,30 @@ Rust graph, then capture the compilation-parent digest from that successful
 local build before checking or distributing a copy:
 
 ```sh
-python3 bindings/swift/build-artifacts.py
+rustup component add llvm-tools
+HOYADB_RUST_SYSROOT="$(rustc --print sysroot)"
+python3 bindings/swift/build-artifacts.py \
+  --provider-nm "$HOYADB_RUST_SYSROOT/lib/rustlib/x86_64-apple-darwin/bin/llvm-nm" \
+  --rust-sysroot "$HOYADB_RUST_SYSROOT"
 HOYADB_APPLE_PARENT_SHA256="$(shasum -a 256 bindings/swift/Artifacts/native-build.json | cut -d ' ' -f 1)"
-python3 bindings/swift/check_artifacts.py --expected-parent-sha256 "$HOYADB_APPLE_PARENT_SHA256"
+python3 bindings/swift/check_artifacts.py --expected-parent-sha256 "$HOYADB_APPLE_PARENT_SHA256" \
+  --corpus bindings/swift/Artifacts/provider-review/third-party \
+  --lock bindings/swift/Artifacts/provider-review/Cargo.lock
 swift test --package-path bindings/swift -Xswiftc -warnings-as-errors
 xcrun swift-format lint --strict --recursive bindings/swift/Sources bindings/swift/Tests bindings/swift/Examples
 ```
 
-This requires the pinned Rust toolchain and installed Apple Rust targets/Xcode.
+This recipe requires an Intel Mac, the pinned Rust toolchain and installed Apple Rust targets/Xcode.
 The script fetches no packages and publishes nothing. Generated artifacts are
 ignored. The current recipe builds macOS x86_64, iOS arm64, and a universal
 x86_64/arm64 simulator slice. Arm64 macOS is not included by this recipe.
 Continue only after the build succeeds: its notice finalizer also requires the
 reviewed provider evidence to match the newly built libraries. A
 `stale-provider-evidence` failure needs fresh reviewed build evidence; supplying
-a digest to the checker does not override that failure.
+a digest to the checker does not override that failure. The explicit provider
+review inspects each freshly built architecture and verifies the reviewed Rust
+link-input bytes. Its generated `Artifacts/provider-review` directory must be
+fresh; preserve a previous task-owned result separately before rebuilding.
 Every slice uses the same `libhoyadb_native.a` basename because CocoaPods
 rejects vendored static XCFrameworks whose slice binary names differ;
 Each slice's headers keep `hoyadb.h` at the top level, so `#include <hoyadb.h>`
@@ -43,7 +52,10 @@ two-copy `import HoyaNative` and the recorded hashes. It also accepts the path
 of a packed copy of the framework after the required digest argument:
 
 ```sh
-python3 bindings/swift/check_artifacts.py --expected-parent-sha256 "$HOYADB_APPLE_PARENT_SHA256" /path/to/packed/HoyaNative.xcframework
+python3 bindings/swift/check_artifacts.py --expected-parent-sha256 "$HOYADB_APPLE_PARENT_SHA256" \
+  --corpus bindings/swift/Artifacts/provider-review/third-party \
+  --lock bindings/swift/Artifacts/provider-review/Cargo.lock \
+  /path/to/packed/HoyaNative.xcframework
 ```
 
 Keep the digest from the trusted local build separately from the distributed
@@ -56,7 +68,7 @@ compilation alone does not establish runtime support.
 The builder captures the root and five native crate manifests, lockfiles,
 Rust toolchain pin, all files below their `src` directories, conventional
 `build.rs` files, repository Cargo configuration, C headers and the builder
-itself. It re-enumerates these inputs after compilation, so additions and
+itself, native Python tools and the complete notice/provider policy corpus. It re-enumerates these inputs after compilation, so additions and
 removals also invalidate the build. Changes to the local dependency graph or
 build scripts reading resources outside `src` require an inventory review;
 toolchain, environment and external dependency evidence remains separate.
@@ -65,6 +77,13 @@ Before claiming that an existing artifact verifies current source, compare its
 captured inputs with the complete current build inventory, including additions,
 removals, Cargo manifests and build scripts. The artifact checker binds its
 compilation parent; it does not perform that current-source comparison.
+
+Remote distribution is prepared by the [GitHub candidate workflow](../../docs/guides/github-delivery.md).
+It generates a root `Package.swift` with an immutable versioned GitHub ZIP URL
+and the exact candidate archive checksum. The release tag must include that
+manifest and its candidate pointer; promotion checks both and reuses the same
+ZIP. No root manifest or public release is claimed before that step completes.
+No separate Swift registry account or signing secret is used by this path.
 
 Use a local SwiftPM dependency on this directory and the `HoyaDB` product. The
 ordinary consumer under `Examples/GeneralConsumer` imports only public APIs and

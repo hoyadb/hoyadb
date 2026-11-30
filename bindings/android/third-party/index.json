@@ -2,8 +2,8 @@
   "scope": "Notices for the local unpublished dev.hoyadb:hoyadb-android:0.1.0 AAR: exact active native Rust graph (linked, build-only and C-source roles), SQLCipher/SQLite/LibTomCrypt C provider and approved Kotlin runtime.",
   "project_distribution_license": "MIT",
   "lock_sha256": {
-    "Cargo.lock": "a7385544aa00356ebdc3e1fad3e95ca61722d1a85333f19bae18049cd77ac507",
-    "crates/hoyadb-native/Cargo.lock": "a96a5481be73dc5ab125b4cec4b441bedd256f7a1d834694073cba5f342cb951"
+    "Cargo.lock": "e590757ce2881f320a99f80d89c71749ca5a25560497c9fea31f60e695619b08",
+    "crates/hoyadb-native/Cargo.lock": "40c6e6d368c91ed7060958091b6711eea9d5143ea11daa2cccebeb8762192516"
   },
   "not_enumerated": [],
   "packages": [
@@ -139,18 +139,18 @@
     },
     {
       "name": "libsqlite3-sys",
-      "version": "0.38.1",
-      "source": "git+https://github.com/rusqlite/rusqlite?rev=661107f6eb5d7477c61be1221744de3ad96c53e7#661107f6eb5d7477c61be1221744de3ad96c53e7",
-      "checksum": null,
+      "version": "0.40.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215",
       "license": "MIT",
       "role": "linked_rust",
       "files": [
         {
-          "file": "rust/libsqlite3-sys-0.38.1/LICENSE",
+          "file": "rust/libsqlite3-sys-0.40.0/LICENSE",
           "sha256": "c10c1f27337546471e5f7e4e97fdd398b35b9d4e126115dcd22de8d8e65abf6f",
           "origin": {
             "kind": "js_corpus",
-            "file": "libsqlite3-sys-0.38.1/LICENSE"
+            "file": "libsqlite3-sys-0.40.0/LICENSE"
           }
         }
       ]
@@ -183,18 +183,18 @@
     },
     {
       "name": "rusqlite",
-      "version": "0.40.1",
-      "source": "git+https://github.com/rusqlite/rusqlite?rev=661107f6eb5d7477c61be1221744de3ad96c53e7#661107f6eb5d7477c61be1221744de3ad96c53e7",
-      "checksum": null,
+      "version": "0.43.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "f172c4812a19b26d1c23cdb0070e69db335503dfa378b910eb857386e5b8beba",
       "license": "MIT",
       "role": "linked_rust",
       "files": [
         {
-          "file": "rust/rusqlite-0.40.1/LICENSE",
+          "file": "rust/rusqlite-0.43.0/LICENSE",
           "sha256": "c10c1f27337546471e5f7e4e97fdd398b35b9d4e126115dcd22de8d8e65abf6f",
           "origin": {
             "kind": "js_corpus",
-            "file": "rusqlite-0.40.1/LICENSE"
+            "file": "rusqlite-0.43.0/LICENSE"
           }
         }
       ]
@@ -253,18 +253,18 @@
     },
     {
       "name": "sqlcipher-src",
-      "version": "419.0.6+sqlcipher-4.19.0-sqlite-3.53.4-libtomcrypt-1.18.2",
+      "version": "420.0.0+sqlcipher-4.20.0-sqlite-3.54.1-libtomcrypt-1.18.2",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "checksum": "ab732d48ebf2a1449e94d071b26544f99845834c75c3c210e927ace097b49aa4",
+      "checksum": "fd6b5280ed2593d07b2816ec531821c15c306903bcca224716f1fbcc2bbfedfe",
       "license": "MIT AND BSD-3-Clause AND blessing AND WTFPL",
       "role": "build_native_c_source",
       "files": [
         {
-          "file": "rust/sqlcipher-src-419.0.6+sqlcipher-4.19.0-sqlite-3.53.4-libtomcrypt-1.18.2/LICENSE",
+          "file": "rust/sqlcipher-src-420.0.0+sqlcipher-4.20.0-sqlite-3.54.1-libtomcrypt-1.18.2/LICENSE",
           "sha256": "413f82e0f4f8191a8624a7b7b2c9809466f7f3d930ad52a74ad29f2dd907881d",
           "origin": {
             "kind": "js_corpus",
-            "file": "sqlcipher-src-419.0.6+sqlcipher-4.19.0-sqlite-3.53.4-libtomcrypt-1.18.2/LICENSE"
+            "file": "sqlcipher-src-420.0.0+sqlcipher-4.20.0-sqlite-3.54.1-libtomcrypt-1.18.2/LICENSE"
           }
         }
       ]
@@ -323,13 +323,13 @@
     },
     {
       "name": "SQLCipher",
-      "version": "4.19.0",
+      "version": "4.20.0",
       "license": "BSD-3-Clause",
       "role": "linked_native_c",
       "via": "sqlcipher-src",
       "files": [
         {
-          "file": "native/sqlcipher-4.19.0/LICENSE-sqlcipher",
+          "file": "native/sqlcipher-4.20.0/LICENSE-sqlcipher",
           "sha256": "2a2826f6acf46fa650730cf42cbb22a642be33a7ef119c9c4f4bf6daf3bef48e",
           "origin": {
             "kind": "crate_entry",
@@ -341,13 +341,13 @@
     },
     {
       "name": "SQLite",
-      "version": "3.53.4",
+      "version": "3.54.1",
       "license": "blessing",
       "role": "linked_native_c",
       "via": "sqlcipher-src",
       "files": [
         {
-          "file": "native/sqlite-3.53.4/LICENSE-sqlite",
+          "file": "native/sqlite-3.54.1/LICENSE-sqlite",
           "sha256": "85806d613cfda5901f848b3b5b4b04396c8c64e89c97c0af3706c42b0c44bb47",
           "origin": {
             "kind": "crate_entry_prefix",

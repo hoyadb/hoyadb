@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE))
 import init_script_guard as I  # noqa: E402
 
 SCRIPT = HERE / 'r1-compile-alignment.init.gradle'
-APPROVED = {'com.google.guava:guava:33.3.1-jre', 'com.google.code.gson:gson:2.11.0',
+APPROVED = {'com.google.guava:guava:33.8.0-jre', 'com.google.code.gson:gson:2.11.0',
             'com.google.errorprone:error_prone_annotations:2.30.0'}
 
 
@@ -31,7 +31,7 @@ class InitScript(unittest.TestCase):
         self.assertEqual(result.build, 'gradle-plugin-root')
         self.assertEqual(result.projects, [':react-native-gradle-plugin', ':settings-plugin', ':shared'])
         self.assertEqual(result.configuration, 'compileClasspath')
-        self.assertEqual(result.constraints, {'com.google.guava:guava': '33.3.1-jre', 'com.google.code.gson:gson': '2.11.0',
+        self.assertEqual(result.constraints, {'com.google.guava:guava': '33.8.0-jre', 'com.google.code.gson:gson': '2.11.0',
                                               'com.google.errorprone:error_prone_annotations': '2.30.0'})
 
     def test_forbidden_resolution_overrides_reject(self):
@@ -42,9 +42,13 @@ class InitScript(unittest.TestCase):
             self.assertFalse(result.ok, bad)
 
     def test_unapproved_version_rejects(self):
-        result = self.check(SCRIPT.read_text().replace("'33.3.1-jre'", "'32.0.0-jre'"))
+        result = self.check(SCRIPT.read_text().replace("'33.8.0-jre'", "'32.0.0-jre'"))
         self.assertFalse(result.ok)
         self.assertIn('unapproved constraint', ' '.join(result.problems))
+
+    def test_vulnerable_legacy_guava_floor_is_rejected(self):
+        legacy = SCRIPT.read_text().replace("'33.8.0-jre'", "'33.3.1-jre'")
+        self.assertFalse(self.check(legacy).ok)
 
     def test_unnamed_configuration_or_extra_project_rejects(self):
         self.assertFalse(self.check(SCRIPT.read_text().replace("'compileClasspath'", "'runtimeClasspath'")).ok)
@@ -54,7 +58,7 @@ class InitScript(unittest.TestCase):
     # Follow-up 4 (review issue 4).
     def test_exact_constraint_set_required(self):
         text = SCRIPT.read_text()
-        for line in ["    'com.google.guava:guava'                        : '33.3.1-jre',\n",
+        for line in ["    'com.google.guava:guava'                        : '33.8.0-jre',\n",
                      "    'com.google.errorprone:error_prone_annotations' : '2.30.0',\n"]:
             self.assertIn(line, text)
             result = self.check(text.replace(line, ''))

@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, macOS, X64, hoyadb-native-reviewed]
+    runs-on: macos-15-intel
     environment: documentation-build
     concurrency:
       group: native-reviewed
@@ -29,6 +29,19 @@ jobs:
         with:
           persist-credentials: false
           submodules: false
+      - uses: ./.github/actions/native-tools
+      - name: Provision documentation execution tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo install wasm-bindgen-cli --version 0.2.129 --locked --root "$RUNNER_TEMP/wasm-bindgen"
+          printf 'HOYADB_WASM_BINDGEN=%s\n' "$RUNNER_TEMP/wasm-bindgen/bin/wasm-bindgen" >> "$GITHUB_ENV"
+          sdkmanager 'emulator' 'system-images;android-37.0;google_apis_playstore_ps16k;x86_64'
+          export ANDROID_USER_HOME="$PWD/target/phase-seven-native/android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | avdmanager create avd --name hoyadb_phase7_owned_ps16k \
+            --package 'system-images;android-37.0;google_apis_playstore_ps16k;x86_64'
       - name: Verify and build the complete public documentation
         shell: bash
         run: |

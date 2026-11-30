@@ -8,8 +8,8 @@ import hashlib
 from pathlib import Path
 import re
 
-R1_SCRIPT_SHA256 = '74aa545a6c82cbdc434e71328653979715659818603a6c0d60627245e8d1f9a0'
-EXPECTED_CONSTRAINTS = {'com.google.guava:guava': '33.3.1-jre', 'com.google.code.gson:gson': '2.11.0',
+R1_SCRIPT_SHA256 = '50250d6edea7fdc55418271900bcfa145634a400ab05f0db704673f536dadf0d'
+EXPECTED_CONSTRAINTS = {'com.google.guava:guava': '33.8.0-jre', 'com.google.code.gson:gson': '2.11.0',
                         'com.google.errorprone:error_prone_annotations': '2.30.0'}
 
 BUILD = 'gradle-plugin-root'

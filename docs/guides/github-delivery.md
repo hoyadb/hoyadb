@@ -1,120 +1,146 @@
 # GitHub delivery
 
-Scope: SPEC-0050 / TC-0054. Destination: `hoyadb/hoyadb`. Workflows are preparation,
-not evidence of passing hosted jobs, configured accounts or mobile conformance.
+Scope: SPEC-0050 / TC-0054 and SPEC-0052 / TC-0056. Destination:
+`hoyadb/hoyadb`. Workflow definitions do not prove hosted execution, registry
+permissions or mobile runtime acceptance. Packages remain unpublished.
 
 ## Implementation
 
 [CI](../../.github/workflows/ci.yml) runs on PRs, main, version tags, merge queues
-and manual requests. It retains the [GitLab](../../.gitlab-ci.yml) verification
-commands, fetches locked graphs before offline execution, builds ordinary WASM
-before JavaScript tests, then validates installed client/testing tarballs. Each
-candidate records checksums and its source revision. Coverage/mutation evidence
-is uploaded even when validation fails. `CI / Required checks` accepts only
-successful prerequisite jobs; coverage floors and mutation scope are unchanged.
-Android consumer guard unit tests use synthetic, hash-bound compiler/runtime
-files so clean hosted runners test the actual rejection reasons without local
-Android Studio. Native runtime and toolchain acceptance remains separate.
+and manual requests. It retains the GitLab verification commands, fetches locked
+graphs before offline execution, builds ordinary WASM before JavaScript tests,
+and validates installed client/testing tarballs. `Required checks` succeeds only
+when every prerequisite job succeeds. Coverage and mutation gates are unchanged.
+PR jobs have read-only repository access, no secrets and no submodules.
 
-[Release](../../.github/workflows/release.yml) is dispatched **from main** with
-an existing strict `vMAJOR.MINOR.PATCH` tag. Preflight checks main ancestry,
-versions, MIT/public metadata, dependencies and GitHub provenance identity. It
-resolves the tag once; CI and native builds use that exact commit. Start with
-`publish: false` to produce candidates. The [native recipe](../../tools/ci/native.sh)
-uses the existing Apple builder/validators, Swift tests/API comparison, reviewed
-Android provider/JNI/class builders, final AAR certification and RN packer.
-Stale source/provider/notice evidence remains a failure, never an override.
+[Release candidate](../../.github/workflows/release-candidate.yml) is dispatched
+from main with a planned version such as `v0.1.0`. It runs CI and builds Apple,
+Android, Maven and RN artifacts from that exact commit, without creating a tag
+or publishing. The native job uses **GitHub-hosted `macos-15-intel`** and the
+[native tool setup](../../.github/actions/native-tools/action.yml). A dedicated
+self-hosted Mac is no longer required by these workflow definitions.
 
-With `publish: true`, separate environments govern Central, GitHub Releases and
-npm. Central artifacts get POM metadata, sources, real usage documentation,
-notices, signatures and checksums. Downstream publication waits for Central's
-`PUBLISHED` state. GitHub Releases receives the Apple XCFramework ZIP and build
-evidence. npm receives the checked client, testing and RN tarballs in dependency
-order, with provenance. Cross-registry publication is not atomic: inspect partial
-results before retrying; never overwrite, unpublish or silently skip a version.
+The setup selects Xcode 26.3 and JDK 17, installs SDK 37.0/build-tools 37.0.0,
+NDK 27.1.12297006 and pinned Rust targets, and obtains LLVM 22.1.8 tools from
+Rust 1.98.1's checksum-verified `llvm-tools` component. WASM C compilation
+selects the hosted image's LLVM 18.1.8 explicitly, as the Linux lane already uses
+its WASM-capable clang rather than Apple's clang. It installs the official
+Kotlin 2.4.21 compiler ZIP only after checking its archive hash and reviewed
+launcher/compiler closure. Runtime JARs and POMs retain their reviewed hashes.
+Node 22.23.5, npm 11.21.3 and Python 3.14.10 replace the older CI versions.
+TypeScript remains 7.0.2; wasm-bindgen remains 0.2.129.
 
-[Documentation](../../.github/workflows/pages.yml) runs only on main. It executes
-the complete existing documentation verification, site/reference build, real
-Chrome inspection and report-bundling rebuild before uploading `docs/public/dist`.
-A hosted deploy job sends that artifact to Pages. The expected project URL is
-`https://hoyadb.github.io/hoyadb/`; it is not claimed deployed. Relative links
-support the project prefix. Full verification currently needs the native tools
-and task-owned Android emulator; hosted Python alone cannot replace those checks.
+Explicit roots (`ANDROID_SDK_ROOT`, `JAVA_HOME`, `HOYADB_KOTLIN_HOME`,
+`HOYADB_KOTLIN_RUNTIME_DIR`, `HOYADB_RUST_SYSROOT`, `HOYADB_NATIVE_NM`) replace
+workstation paths. Relocation never accepts different compiler/runtime/link-input
+bytes. Java injection, source drift, provider, notice, export, ELF alignment,
+ABI and package-content checks remain failures. JNI outputs use the fresh
+release-owned directory, passed to the AAR verifier with `--jni-root`; existing
+local JNI artifacts are preserved.
+
+The [native recipe](../../tools/ci/native.sh) retains Swift tests and API checks,
+reviewed Android provider/JNI/class builds, final AAR certification and RN tarball
+inspection. Fresh Apple provider review inspects every library architecture,
+checks approved OS crypto imports and rejects LibTomCrypt. It creates a separate
+generated corpus, records inspector/command/output hashes, and binds its notice
+index to the trusted compilation parent. Old evidence is never refreshed by
+merely copying new library hashes.
+
+A successful candidate artifact contains `Package.swift`,
+`release-candidate.json` and `candidate.json`. The generated root Swift manifest
+points to the immutable versioned GitHub release ZIP and uses **that exact ZIP's
+SHA256**. Copy its first two files to repository `Package.swift` and
+`.github/release-candidate.json`, review and commit them, then create the version
+tag. Changing any other tracked source requires a new candidate.
+
+[Release](../../.github/workflows/release.yml) is then dispatched from main with
+that existing strict tag and the successful candidate workflow run ID. Preflight
+checks tag ancestry, package metadata, the candidate run's repository/workflow/
+branch/event/success, exact artifact inventory, unchanged source inventory and
+the generated Swift manifest. It reruns CI on the tag. Promotion downloads the
+original candidate artifacts; it never rebuilds a different Apple ZIP behind
+an already reviewed checksum. Start with `publish: false` to verify promotion. Its main-restricted `npm` and
+`maven-central` jobs request environment review, then check npm token identity,
+Central authentication and a signature over task-owned probe text. They upload
+nothing. The protected Central lookup distinguishes anonymous denial from an
+authenticated not-found response; this is evidence of token acceptance, not
+namespace publication permission. `npm whoami` likewise does not prove package
+creation permission. Real candidate validation/publication remains separate.
+
+With `publish: true`, main-restricted environments govern Central, GitHub
+Releases and npm. Signing requires the primary fingerprint
+`4F3C1E0A0E7B85E827CADC64944BED2E944562B7`; an unexpected imported key rejects.
+A disposable keyring signs and locally verifies every detached signature before
+Central upload. Key/passphrase values are never command arguments or artifacts.
+Central receives POM metadata, sources, usage documentation, notices, signatures
+and checksums. Downstream publication waits for Central's `PUBLISHED` state.
+GitHub Releases receives the candidate Apple ZIP and build evidence; npm receives
+the checked client, testing and RN tarballs in dependency order with provenance.
+Publication across registries is not atomic. Inspect partial results before a
+retry; never overwrite or silently skip an already published version.
+
+[Documentation](../../.github/workflows/pages.yml) runs only on main. The hosted
+Intel Mac provisions the same tools, wasm-bindgen and a task-owned Android 16KB
+system-image AVD. It executes the complete existing documentation verification,
+site/reference build, real Chrome inspection and report-bundling rebuild before
+uploading `docs/public/dist`. Deploy sends only that verified artifact to Pages.
+The configured custom domain is `https://www.hoyadb.dev/` (with the project
+URL `https://hoyadb.github.io/hoyadb/`). DNS and GitHub's approved certificate
+were checked on 2026-11-30; HTTPS enforcement is enabled. No successful
+documentation deployment has been observed yet. No native or browser checks
+are skipped.
 
 ## Rules
 
-PR jobs use hosted Ubuntu, read-only contents access, no secrets and no submodules.
-External actions are SHA-pinned; Dependabot proposes updates. The reviewed
-checkout 7.0.1, setup-python 7.1.0, upload-artifact 7.0.2, configure-pages 6.0.0
-and deploy-pages 5.0.1 updates are included. Node 24 actions require Actions
-Runner 2.327.1 or newer; keep the reviewed self-hosted runner current (see the
-[official checkout requirements](https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/README.md)). First-party code
-and npm packages carry MIT; existing third-party terms remain. Root npm stays private.
-Both native notice corpora carry the same MIT text and bind its digest. Their
-validators require MIT rather than the former no-license state; third-party
-notice/provider/lock checks remain enforced.
+External actions are SHA-pinned and tracked by Dependabot. Native and Pages jobs
+run only from trusted main, without publishing secrets. Publication environments
+require review and disallow administrator bypass. Candidate archives are retained
+for 14 days; if they expire, build and review a new candidate.
 
-Native and complete documentation builds need a **dedicated reviewed Intel Mac
-runner**, newly labelled `self-hosted`, `macOS`, `X64`, `hoyadb-native-reviewed`.
-This is a provisioning requirement, not an already registered runner. Restrict
-it to the main-only release/documentation workflows, isolate it from contributor
-PR execution, and use disposable runner/work directories without unrelated
-stores or credentials. Native/Pages builds share `native-reviewed` concurrency
-to serialize access to their task-owned emulator. They receive no publishing secrets.
-
-Existing absolute paths and hash checks in
-[toolchain-review.json](../../bindings/android/toolchain-review.json),
-[Android build.py](../../bindings/android/tools/build.py),
-[package-aar.py](../../bindings/android/tools/package-aar.py) and documentation
-language runners remain authoritative. Provision their exact compiler/runtime
-closure, JDK 17, SDK 37 and NDK 27.1.12297006 at the recorded locations. Also
-provide the pinned Rust targets/caches, Xcode/Swift, LLVM 22, Chrome,
-Node 22.18.0/npm 11.17.0 and TypeScript 7.0.2. Set `HOYADB_WASM_BINDGEN` to an
-independently installed wasm-bindgen **0.2.129** outside the disposable checkout.
-The ordinary web builder otherwise expects it under `target/tools/wasm-bindgen`.
+Native recipes do not establish ordinary RN application conformance. Execute
+the exact packed candidate through the current iOS/Android activation consumers
+before approving publication. The official RN Gradle included-build graph still
+needs its own resolved dependency review and execution: changing the root Kotlin
+plugin does not prove that every included build uses the fixed version. Existing
+cache prohibitions remain in place. Physical/arm64 runtime support requires its
+own evidence; built slices and environment approval do not supply that evidence.
 See [activation](../../packages/react-native/ACTIVATION.md),
 [Swift](../../bindings/swift/README.md) and [docs verification](../public/README.md).
 
-`stale-provider-evidence` and lock/notice mismatches require fresh reviewed
-evidence through the original process. Do not update expected hashes just to
-pass. The native release recipe does not automate ordinary RN app conformance:
-execute the current packed candidate through the iOS/Android activation consumers
-before approving publication. Physical/arm64 support needs its own evidence;
-host tests and environment review do not supply runtime acceptance.
-
 ## Repository and account setup
 
-1. Enable Actions on public `hoyadb/hoyadb`, allow pinned official `actions/*`,
-   keep default token permissions read-only and require `CI / Required checks`
-   on main. Protect `v*` release tags from changes/deletion. GitLab's server
-   history is independent of changing local remotes.
-2. Provision the reviewed native runner above. Create `native-build` and
-   `documentation-build` environments restricted to main, with source/runner
-   review before allowing native execution.
-3. In Settings → Pages choose **GitHub Actions**. Restrict `github-pages` to main.
-   Pages uses the scoped workflow token; it needs no personal access token.
-4. Create the `npm` environment. Configure a GitHub trusted publisher on **each**
-   package: owner `hoyadb`, repository `hoyadb`, workflow **`release.yml`**,
-   environment **`npm`**. First-time package creation needs bootstrap: publish the
-   reviewed tarballs interactively with 2FA, then configure OIDC, or temporarily
-   set environment secret `NPM_TOKEN` to a narrowly scoped granular publishing
-   token. Remove it after trust is configured. Public source access does not grant
-   publishing rights. See [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/).
-5. Verify `dev.hoyadb` in Sonatype Central. Ownership of `hoyadb.dev` is **not yet
-   confirmed**. If unavailable, explicitly change the coordinate across Android,
-   RN and packaging first. In `maven-central`, set `CENTRAL_TOKEN` (the Portal
-   username/password encoded as its documented Bearer token),
-   `MAVEN_GPG_PRIVATE_KEY` (armored key) and `MAVEN_GPG_PASSPHRASE`. Publish the
-   signing public key. See the [API](https://central.sonatype.org/publish/publish-portal-api/)
-   and [Central requirements](https://central.sonatype.org/publish/requirements/).
-6. Create main-restricted `github-release`, `npm` and `maven-central` environments
-   with publication review. Review current artifacts and native runtime evidence
-   before approving. Enable private vulnerability reporting and update
-   [SECURITY.md](../../SECURITY.md) with the actual configured channel before launch.
+Checked during this release preparation on 2026-11-30:
 
-No workflow creates these accounts/settings. CI/Pages need no publishing secrets;
-Central needs credentials/signing, and npm uses OIDC after bootstrap. Never commit
-credential values. A public repository still requires write authentication to push.
+- Private vulnerability reporting is enabled; [SECURITY.md](../../SECURITY.md)
+  links to the repository's private advisory form.
+- `native-build`, `documentation-build`, `github-release`, `npm` and
+  `maven-central` environments allow only main. The three publication
+  environments require the configured maintainer's review.
+- The user confirmed that Sonatype has verified `dev.hoyadb`.
+- Environment secret names `NPM_TOKEN`, `CENTRAL_TOKEN`,
+  `MAVEN_GPG_PRIVATE_KEY` and `MAVEN_GPG_PASSPHRASE` are present. Their values,
+  registry permissions and signing usability have not yet been validated.
+- The public signing key was uploaded to Ubuntu's keyserver and downloaded
+  again with the matching full fingerprint. This does not validate the private
+  key stored in GitHub.
+
+Require `Required checks` on main and protect `v*` tags from changes/deletion.
+In Settings → Pages select **GitHub Actions**, with `github-pages` restricted to
+main. Pages uses its scoped workflow token and needs no personal access token.
+Check the actual settings and hosted runs before declaring delivery ready.
+
+For npm's first publication, the `npm` environment's granular `NPM_TOKEN` must
+allow package creation/publication for `@hoyadb`. Once packages exist, configure
+a trusted publisher **on each package**: owner `hoyadb`, repository `hoyadb`,
+workflow `release.yml`, environment `npm`; then remove the bootstrap token.
+See [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/).
+
+Central's token is the Portal token username/password joined with `:` and base64
+encoded, supplied as its Bearer token. Keep the armored private signing key and
+passphrase in environment secrets. See the [Portal API](https://central.sonatype.org/publish/publish-portal-api/)
+and [Central requirements](https://central.sonatype.org/publish/requirements/).
+Never commit secret values. No additional Swift registry account or GPG key is
+used by this GitHub Release/SwiftPM distribution path.
 
 ## Required checks
 
@@ -122,6 +148,8 @@ credential values. A public repository still requires write authentication to pu
 python3 -m unittest discover -s tools/ci -p 'test_*.py'
 python3 -m unittest discover -s tests/packaging -p 'test_*.py'
 python3 -m unittest discover -s tools/release -p 'test_*.py'
+python3 -m unittest discover -s bindings/android/tools -p 'test_*.py'
+python3 -m unittest discover -s crates/hoyadb-native/tools -p 'test_*.py'
 python3 tools/release/compatibility.py sources
 python3 tools/ci/delivery.py release --tag v0.1.0 --repository hoyadb/hoyadb
 actionlint
@@ -130,14 +158,12 @@ python3 tools/traceability/trace_check.py docs/design
 python3 tools/traceability/rtm_gen.py docs/design --check
 ```
 
-Install `actionlint` with `go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12`.
-CI also installs ShellCheck. Run the normal contribution/package checks. The local
-release command checks metadata, not tag existence or native/account acceptance;
-GitHub preflight checks ancestry separately. Hosted and registry outcomes must
-actually be observed before claiming delivery passed.
+Install actionlint with `go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12`.
+Run normal contribution and package checks too. Local metadata checks do not
+prove tags, installed consumers, registry permissions or hosted execution.
 
 ## Update this page when
 
-Update with workflow triggers, permissions, runner requirements, versions,
-credentials, destinations or native evidence requirements. Preserve historical
-verification packets and accepted ADR bodies.
+Update workflow triggers, tool versions, permissions, runner requirements,
+registry configuration, signing identity, candidate format or acceptance gates.
+Preserve accepted ADR bodies and recorded historical evidence.

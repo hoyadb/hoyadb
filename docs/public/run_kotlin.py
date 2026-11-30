@@ -41,15 +41,15 @@ ARCHIVED = ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates', 'crates
 TRIPLE = 'x86_64-linux-android'
 LIBRARY = NATIVE / TRIPLE / 'release/libhoyadb_native.a'
 
-ANDROID_SDK = Path.home() / 'Library/Android/sdk'
+ANDROID_SDK = Path(os.environ.get('ANDROID_SDK_ROOT') or Path.home() / 'Library/Android/sdk')
 NDK = ANDROID_SDK / 'ndk/27.1.12297006'
 NDK_BIN = NDK / 'toolchains/llvm/prebuilt/darwin-x86_64/bin'
 ANDROID_JAR = ANDROID_SDK / 'platforms/android-37.0/android.jar'
 D8 = ANDROID_SDK / 'build-tools/37.0.0/d8'
 ADB = ANDROID_SDK / 'platform-tools/adb'
 EMULATOR = ANDROID_SDK / 'emulator/emulator'
-JAVA = Path.home() / '.sdkman/candidates/java/17.0.1-tem/bin'
-KOTLINC = Path('/Applications/Android Studio.app/Contents/plugins/Kotlin/kotlinc')
+JAVA = Path(os.environ.get('JAVA_HOME') or Path.home() / '.sdkman/candidates/java/17.0.1-tem') / 'bin'
+KOTLINC = Path(os.environ.get('HOYADB_KOTLIN_HOME') or REPO / 'target/native-tools/kotlinc')
 ANDROID_USER_HOME = REPO / 'target/phase-seven-native/android-user'
 AVD = 'hoyadb_phase7_owned_ps16k'
 PORT = '5588'
@@ -83,6 +83,10 @@ def reviewed_tools():
     runtime = []
     for artifact in review['runtime_artifacts']:
         path = Path(artifact['path'])
+        if os.environ.get('HOYADB_KOTLIN_RUNTIME_DIR'):
+            path = Path(os.environ['HOYADB_KOTLIN_RUNTIME_DIR']) / path.name
+        elif not path.is_absolute():
+            path = REPO / path
         if sha256(path) != artifact['sha256']:
             fail(f'reviewed Kotlin runtime archive changed: {path}')
         runtime.append(path)

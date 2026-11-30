@@ -16,7 +16,7 @@ static void text(sqlite3 *db, const char *sql, const char *expected) {
 
 int main(int argc, char **argv) {
   assert(argc == 3);
-  assert(strcmp(sqlite3_libversion(), "3.53.4") == 0);
+  assert(strcmp(sqlite3_libversion(), "3.54.1") == 0);
   unsigned char key[32];
   for (int i = 0; i < 32; i++) key[i] = (unsigned char)(i * 7);
   sqlite3 *db = NULL;
@@ -33,7 +33,7 @@ int main(int argc, char **argv) {
     puts("PROVIDER_FAIL_CLOSED_GREEN");
     return 0;
   }
-  text(db, "PRAGMA cipher_version", "4.19.0 community");
+  text(db, "PRAGMA cipher_version", "4.20.0 community");
   text(db, "PRAGMA cipher_provider", "libtomcrypt");
   text(db, "PRAGMA cipher_provider_version", "1.18.2");
   text(db, "PRAGMA cipher_page_size", "4096");
@@ -51,6 +51,6 @@ int main(int argc, char **argv) {
   text(db, "SELECT label FROM sample", "HOYA_ANDROID_CIPHER_CANARY_λ");
   text(db, "SELECT CAST(n AS TEXT) FROM sample", "9223372036854775807");
   assert(sqlite3_close(db) == SQLITE_OK);
-  puts("PROVIDER_PROFILE_AND_DATA_GREEN SQLCipher=4.19.0 SQLite=3.53.4 provider=LibTomCrypt1.18.2");
+  puts("PROVIDER_PROFILE_AND_DATA_GREEN SQLCipher=4.20.0 SQLite=3.54.1 provider=LibTomCrypt1.18.2");
   return 0;
 }

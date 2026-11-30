@@ -66,7 +66,7 @@ try{
    }
   }
   const c=client();await c.open(filename,{encryptionKey:key()});
-  equal(await c.call('protection'),{encrypted:true,cipher:'SQLCipher 4.19.0',backup_exclusion:'unsupported'},'actual cipher and truthful backup capability');
+  equal(await c.call('protection'),{encrypted:true,cipher:'SQLCipher 4.20.0',backup_exclusion:'unsupported'},'actual cipher and truthful backup capability');
   await c.configureEntities('synthetic protected scope',['customers']);
   await c.pullOnce(async()=>JSON.stringify({checkpoint:'synthetic protected checkpoint',complete:false,changes:[{table:'customers',record_id:'server:protected-pull',op:'create',changes:{country:j.string('protected field clock')},removed_fields:[],timestamp_ms:'20',field_timestamps:{country:'20'}}]}));
   let rejected=0;
@@ -93,7 +93,7 @@ try{
   await new Promise(resolve=>setTimeout(resolve,100));const raw=await files();
   for(const item of raw)for(const secret of [canary,'synthetic protected identity','synthetic protected result','synthetic protected checkpoint',keyHex(),key(),'SQLite format 3\0'])assert(!contains(item.bytes,secret),'encrypted main/sidecars contain no protected canaries or plaintext header');
   state.protectedFiles=await digest(raw);
-  report('S02/S05/S09/S11/S12 protected contents, postcommit worker termination, context and diagnostics',{files:state.protectedFiles,contextRejections:rejected,cipher:'SQLCipher 4.19.0',backupExclusion:'unsupported'});
+  report('S02/S05/S09/S11/S12 protected contents, postcommit worker termination, context and diagnostics',{files:state.protectedFiles,contextRejections:rejected,cipher:'SQLCipher 4.20.0',backupExclusion:'unsupported'});
   // Correct key is supplied again by the app on every independent worker open.
   await boot();const unkeyed=client();await reject(unkeyed.openUnprotected(filename),'BackendFailure');await stop();await unchanged(state.protectedFiles,'independent unkeyed adapter cannot read cipher schema');
   await boot();const wrong=client();await reject(wrong.open(filename,{encryptionKey:new Uint8Array(32).fill(249)}),'BackendFailure');await stop();await unchanged(state.protectedFiles,'wrong key never mutates physical files');

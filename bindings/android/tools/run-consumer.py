@@ -3,11 +3,12 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
 
-ADB = '/Users/boristacyniak/Library/Android/sdk/platform-tools/adb'
+ADB = str(Path(os.environ.get('ANDROID_SDK_ROOT') or Path.home() / 'Library/Android/sdk') / 'platform-tools/adb')
 SERIAL = 'emulator-5588'
 
 

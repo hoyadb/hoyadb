@@ -29,12 +29,12 @@ hoyadb-storage-sqlite = { path = ".", features = ["work-counters"] }
 hoyadb-storage-sqlite = { path = ".", features = ["test-hooks"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-rusqlite = { git = "https://github.com/rusqlite/rusqlite", rev = "661107f6eb5d7477c61be1221744de3ad96c53e7", default-features = false, features = ["bundled-sqlcipher"] }
+rusqlite = { version = "=0.43.0", default-features = false, features = ["bundled-sqlcipher"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-rusqlite = { git = "https://github.com/rusqlite/rusqlite", rev = "661107f6eb5d7477c61be1221744de3ad96c53e7", default-features = false, features = ["ffi-sqlite-wasm-rs"] }
+rusqlite = { version = "=0.43.0", default-features = false, features = ["ffi-sqlite-wasm-rs"] }
 # Pin the backend and its transitive bridge family to the reviewed CLI graph.
-sqlite-wasm-rs = { version = "=0.6.2", default-features = false, features = ["wasm-bindgen", "sqlcipher"] }
+sqlite-wasm-rs = { version = "=0.6.3", default-features = false, features = ["wasm-bindgen", "sqlcipher"] }
 wasm-bindgen = "=0.2.129"
 js-sys = "=0.3.106"
 

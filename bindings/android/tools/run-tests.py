@@ -3,12 +3,13 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 from runtime_cache import require, validate_cache
 
 ROOT = Path(__file__).resolve().parents[3]
-ADB = '/Users/boristacyniak/Library/Android/sdk/platform-tools/adb'
+ADB = str(Path(os.environ.get('ANDROID_SDK_ROOT') or Path.home() / 'Library/Android/sdk') / 'platform-tools/adb')
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, required=True)

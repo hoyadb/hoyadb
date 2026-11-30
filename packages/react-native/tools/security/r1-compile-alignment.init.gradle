@@ -4,14 +4,14 @@
 // Supported Gradle API only: one dedicated declarable, non-resolvable, non-consumable configuration
 // holds `require` (upgrade-only) dependency constraints, and only the named projects' main
 // `compileClasspath` extends from it. No force, exclusion, substitution, rule or source change.
-// Versions are the already-approved identities (ADR-0035 union) also selected by the plugin runtime.
+// ADR-0039 raises the reviewed Guava floor; every resolved graph still needs its own review.
 // Validated statically by init_script_guard.py; the resolved graph is proved by the runner (SR-01/02).
 
 def HOYADB_R1_BUILD = 'gradle-plugin-root'
 def HOYADB_R1_PROJECTS = [':react-native-gradle-plugin', ':settings-plugin', ':shared']
 def HOYADB_R1_CONFIGURATION = 'compileClasspath'
 def HOYADB_R1_CONSTRAINTS = [
-    'com.google.guava:guava'                        : '33.3.1-jre',
+    'com.google.guava:guava'                        : '33.8.0-jre',
     'com.google.code.gson:gson'                     : '2.11.0',
     'com.google.errorprone:error_prone_annotations' : '2.30.0',
 ]

@@ -46,8 +46,11 @@ class ConsumerTools(unittest.TestCase):
         (android / 'toolchain-review.json').write_text(json.dumps({
             'installed_tool_closure': {'bin/kotlinc': sha(compiler)},
             'runtime_artifacts': [{'path': str(self.runtime), 'sha256': sha(self.runtime)}]}))
-    def build_guard(self, project=None, reason=None):
-        with patch.object(BUILD, 'ROOT', self.checkout), patch.object(BUILD, 'TOOL', self.tool), \
+    def build_guard(self, project=None, reason=None, configured=False):
+        environment = {name: '' for name in ['HOYADB_KOTLIN_HOME', 'HOYADB_KOTLIN_RUNTIME_DIR']}
+        if configured:
+            environment.update(HOYADB_KOTLIN_HOME=str(self.tool), HOYADB_KOTLIN_RUNTIME_DIR=str(self.runtime.parent))
+        with patch.dict(os.environ, environment), patch.object(BUILD, 'ROOT', self.checkout), patch.object(BUILD, 'TOOL', self.root / 'absent' if configured else self.tool), \
                 patch.object(sys, 'argv', ['build-consumer.py', '--maven-repo', str(self.maven), '--project', str(project or self.project)]), patch.object(subprocess, 'run') as execute:
             with self.assertRaises(SystemExit) as failure: BUILD.main()
             if reason is not None: self.assertEqual(str(failure.exception), reason)
@@ -65,6 +68,16 @@ class ConsumerTools(unittest.TestCase):
     def test_c02_bad_compiler_stops_before_activation(self):
         (self.tool / 'bin/kotlinc').write_bytes(b'synthetic compiler drift')
         self.build_guard(reason='installed compiler closure changed')
+    def test_c02_relocated_runtime_preserves_digest_guard(self):
+        review = self.checkout / 'bindings/android/toolchain-review.json'
+        data = json.loads(review.read_text())
+        data['runtime_artifacts'][0]['path'] = 'target/runtime/' + self.runtime.name
+        review.write_text(json.dumps(data))
+        self.runtime.write_bytes(b'synthetic relocated runtime drift')
+        self.build_guard(reason='approved runtime changed', configured=True)
+    def test_c02_relocated_compiler_preserves_digest_guard(self):
+        (self.tool / 'bin/kotlinc').write_bytes(b'synthetic relocated compiler drift')
+        self.build_guard(reason='installed compiler closure changed', configured=True)
     def runtime_fixture(self, app='dev.hoyadb.consumer.paaaaaaaaaaaaaaaa'):
         self.project.mkdir(); (self.project / 'consumer.apk').write_bytes(b'synthetic APK; mocked adb only')
         (self.project / 'expected-cases.json').write_bytes((HERE.parent / 'consumer/expected-cases.json').read_bytes())

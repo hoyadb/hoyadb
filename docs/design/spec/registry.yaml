@@ -1269,3 +1269,15 @@
 - id: TC-0055
   title: Public snapshot retains contracts without development archives
   file: tests/cases/TC-0055-public-source-snapshot.md
+
+- id: SPEC-0052
+  title: Reproducible hosted release candidates and remote Swift distribution
+  file: spec/SPEC-0052-hosted-release-candidates.md
+
+- id: TC-0056
+  title: Hosted candidates retain provenance and publish exact checked artifacts
+  file: tests/cases/TC-0056-hosted-release-candidates.md
+
+- id: ADR-0039
+  title: Security-fixed engine and portable reviewed release tools
+  file: decisions/ADR-0039-security-fixed-release-dependencies.md

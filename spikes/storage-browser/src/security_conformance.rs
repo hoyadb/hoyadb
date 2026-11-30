@@ -29,7 +29,7 @@ pub(super) fn fixture_open(
             let protection = storage.storage_protection();
             assert!(protection.encrypted);
             assert_eq!(protection.cipher, "SQLCipher");
-            assert_eq!(protection.version, "4.19.0");
+            assert_eq!(protection.version, "4.20.0");
             Ok(storage)
         }
     })

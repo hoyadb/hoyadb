@@ -7,19 +7,20 @@ test "$(uname -m)" = x86_64
 test ! -e target/github-release
 mkdir -p target/github-release/native target/github-release/npm
 
-# The Kotlin/Android recipes deliberately use the locally reviewed tool graph.
-# Keep these paths aligned with toolchain-review.json and the existing builders.
-ndk=/Users/boristacyniak/Library/Android/sdk/ndk/27.1.12297006
+# Tool roots come from native-tools; every reviewed archive still needs matching bytes.
+ndk="${ANDROID_SDK_ROOT:?}/ndk/27.1.12297006"
 ndk_bin="$ndk/toolchains/llvm/prebuilt/darwin-x86_64/bin"
 test -x "$ndk_bin/clang"
-test -x /Users/boristacyniak/.sdkman/candidates/java/17.0.1-tem/bin/javac
-test -x /Applications/Android\ Studio.app/Contents/plugins/Kotlin/kotlinc/bin/kotlinc
+test -x "${JAVA_HOME:?}/bin/javac"
+test -x "${HOYADB_KOTLIN_HOME:?}/bin/kotlinc"
+test -x "${HOYADB_NATIVE_NM:?}"
 
 cargo fetch --manifest-path crates/hoyadb-native/Cargo.toml --locked
 rustup target add x86_64-apple-ios aarch64-apple-ios-sim aarch64-apple-ios x86_64-linux-android aarch64-linux-android
-python3 bindings/swift/build-artifacts.py
+python3 bindings/swift/build-artifacts.py --provider-nm "$HOYADB_NATIVE_NM" --rust-sysroot "${HOYADB_RUST_SYSROOT:?}"
 parent_sha=$(shasum -a 256 bindings/swift/Artifacts/native-build.json | cut -d ' ' -f 1)
-python3 bindings/swift/check_artifacts.py --expected-parent-sha256 "$parent_sha"
+review="$PWD/bindings/swift/Artifacts/provider-review"
+python3 bindings/swift/check_artifacts.py --expected-parent-sha256 "$parent_sha" --corpus "$review/third-party" --lock "$review/Cargo.lock"
 MACOSX_DEPLOYMENT_TARGET=13.0 cargo test --manifest-path crates/hoyadb-native/Cargo.toml --offline --locked
 cargo fmt --manifest-path crates/hoyadb-native/Cargo.toml --check
 MACOSX_DEPLOYMENT_TARGET=13.0 cargo clippy --manifest-path crates/hoyadb-native/Cargo.toml --all-targets --offline --locked -- -D warnings
@@ -45,7 +46,7 @@ for abi in x86_64 arm64-v8a; do
         "CC_${lower}=$ndk_bin/${triple}24-clang" "AR_${lower}=$ndk_bin/llvm-ar" \
         CARGO_TARGET_DIR="$build_target" cargo build --manifest-path crates/hoyadb-native/Cargo.toml \
         --target "$triple" --release --offline --locked
-    jni="target/phase-seven-native/jni-current/$abi"
+    jni="target/github-release/jni/$abi"
     test ! -e "$jni"
     python3 crates/hoyadb-native/android/build-jni.py --abi "$abi" --ndk "$ndk" \
         --archive "$build_target/$triple/release/libhoyadb_native.a" --out "$jni"
@@ -54,9 +55,10 @@ for abi in x86_64 arm64-v8a; do
 done
 python3 bindings/android/tools/build.py --out target/github-release/kotlin
 python3 bindings/android/tools/package-aar.py --classes target/github-release/kotlin/classes.jar \
-    --out target/github-release/maven --abis x86_64 arm64-v8a
+    --out target/github-release/maven --abis x86_64 arm64-v8a --jni-root target/github-release/jni
 python3 packages/react-native/tools/pack.py \
     --source-framework bindings/swift/Artifacts/HoyaNative.xcframework \
+    --corpus "$review/third-party" --lock "$review/Cargo.lock" \
     --expected-parent-sha256 "$parent_sha" --pack-destination target/github-release/npm \
     --extract-to target/github-release/rn-consumer --record target/github-release/native/rn-pack.json
 cp bindings/swift/Artifacts/native-build.json target/github-release/native/

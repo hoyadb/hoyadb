@@ -5,7 +5,7 @@ type: test-case
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-25
-updated: 2026-10-26
+updated: 2026-11-30
 parents: [TP-0001]
 verifies: [REQ-0046, SPEC-0034]
 tags: [sdk, security, build-tooling]
@@ -22,7 +22,7 @@ Feature: Approved build remediation preserves exact runtime packages
   Scenario: SR-01 compile alignment uses already reviewed fixed components
     Given the official unchanged RN plugin and a frozen approved graph
     When the pinned init script resolves its named compile classpath
-    Then Guava33.3.1-jre and Gson2.11.0 replace the old compile-only versions
+    Then Guava33.8.0-jre (ADR-0039) and Gson2.11.0 replace the old compile-only versions
     And the entire named closure including all new support transitives matches approved coordinates and bytes
     And any unapproved transitive stops before compilation rather than passing on the two direct pins
     And unrelated configurations and app runtime coordinates and bytes do not change

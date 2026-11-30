@@ -3,6 +3,7 @@
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -85,11 +86,13 @@ class FinalCertificate(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.fixture = Fixture(Path(self.temp.name).resolve())
 
-    def package(self, abis=None):
+    def package(self, abis=None, jni_root=None):
         fixture = self.fixture
         argv = ['package-aar.py', '--classes', str(fixture.classes), '--out', str(fixture.out)]
         if abis is not None:
             argv += ['--abis', *abis]
+        if jni_root is not None:
+            argv += ['--jni-root', str(jni_root)]
         with patch.object(PACKAGE, 'ROOT', fixture.root), patch.object(PACKAGE, 'READELF', fixture.readelf), \
                 patch.object(PACKAGE, 'CRATES', fixture.crates), \
                 patch.object(subprocess, 'run', side_effect=fixture.execute), \
@@ -134,6 +137,41 @@ class FinalCertificate(unittest.TestCase):
             self.assertEqual(record['exports'], sorted(self.fixture.elf[abi]['exports']))
         self.assertEqual(certificate['sources'], self.fixture.production_sources())
         self.assertFalse(list(out.parent.glob('final-repo.pending-*')))
+
+    def test_certificate_records_actual_compiler(self):
+        path = self.fixture.classes.parent / 'manifest.json'
+        manifest = json.loads(path.read_text())
+        manifest['compiler'] = '2.4.21'
+        path.write_text(json.dumps(manifest))
+        self.package()
+        certificate = json.loads((self.fixture.out / 'certificate.json').read_text())
+        self.assertEqual(certificate['compiler'], '2.4.21 language/API/metadata2.1')
+
+    def test_relocated_reviewed_toolchain_bytes_are_accepted(self):
+        source = self.fixture.root / 'toolchains/rust-1.98.1'
+        relocated = self.fixture.root / 'hosted-sysroot'
+        import shutil
+        shutil.copytree(source, relocated)
+        shutil.rmtree(source)
+        with patch.dict(os.environ, {'HOYADB_RUST_SYSROOT': str(relocated)}): self.package()
+        self.assertTrue((self.fixture.out / 'certificate.json').is_file())
+
+    def test_relocated_toolchain_with_different_bytes_is_rejected(self):
+        source = self.fixture.root / 'toolchains/rust-1.98.1'
+        relocated = self.fixture.root / 'hosted-sysroot'
+        import shutil
+        shutil.copytree(source, relocated)
+        next((relocated / 'lib').rglob('*.rlib')).write_bytes(b'different installed compiler archive')
+        with patch.dict(os.environ, {'HOYADB_RUST_SYSROOT': str(relocated)}):
+            with self.assertRaisesRegex(SystemExit, 'toolchain link input changed'): self.package()
+
+    def test_explicit_native_output_retains_source_and_binary_checks(self):
+        import shutil
+        old = self.fixture.root / 'target/phase-seven-native/jni-current'
+        custom = self.fixture.root / 'release-jni'
+        shutil.move(old, custom)
+        self.package(jni_root=custom)
+        self.assertTrue((self.fixture.out / 'certificate.json').is_file())
 
 
 class FinalGuards(unittest.TestCase):

@@ -5,10 +5,10 @@ type: spec
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-25
-updated: 2026-10-26
+updated: 2026-11-30
 parents: [ARC-0002]
 satisfies: [REQ-0046]
-depends_on: [ADR-0035, SPEC-0033, DEF-0028]
+depends_on: [ADR-0035, SPEC-0033, DEF-0028, ADR-0039]
 tags: [sdk, security, build-tooling, dependency-integrity]
 ---
 
@@ -18,7 +18,7 @@ tags: [sdk, security, build-tooling, dependency-integrity]
 
 1. Keep official RN plugin sources unchanged. A pinned first-party init script
    applies upgrade-only constraints to the included plugin compile classpath
-   using already-approved Guava33.3.1-jre and Gson2.11.0. Record the exact
+   using Guava33.8.0-jre selected by ADR-0039 and existing Gson2.11.0. Record the exact
    configuration scope and resulting graphs. No force-all rule, dependency
    exclusion, source patch or scan suppression substitutes for a compatible
    resolution. Earlier compiler-bundle identities remain historical; record

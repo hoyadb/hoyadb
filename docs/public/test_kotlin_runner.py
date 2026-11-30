@@ -3,6 +3,8 @@
 Pure logic with fakes for adb and the device: no compiler, emulator or JVM runs here.
 """
 import json
+import os
+import runpy
 import sys
 import tempfile
 import types
@@ -12,6 +14,33 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_kotlin  # noqa: E402
+
+
+class HostedTools(unittest.TestCase):
+    def test_explicit_roots_select_hosted_tools(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch.dict(os.environ, {'ANDROID_SDK_ROOT': str(root / 'sdk'), 'JAVA_HOME': str(root / 'jdk'),
+                                         'HOYADB_KOTLIN_HOME': str(root / 'kotlinc')}):
+                module = runpy.run_path(str(Path(run_kotlin.__file__)))
+            self.assertEqual(module['ANDROID_SDK'], root / 'sdk')
+            self.assertEqual(module['JAVA'], root / 'jdk/bin')
+            self.assertEqual(module['KOTLINC'], root / 'kotlinc')
+
+    def test_relocated_runtime_still_requires_exact_reviewed_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'archived/bindings/android'
+            source.mkdir(parents=True)
+            runtime = root / 'runtime'; runtime.mkdir()
+            (runtime / 'kotlin-stdlib.jar').write_bytes(b'different runtime')
+            (source / 'toolchain-review.json').write_text(json.dumps({
+                'installed_tool_closure': {}, 'runtime_artifacts': [
+                    {'path': 'target/runtime/kotlin-stdlib.jar', 'sha256': '0' * 64}]}))
+            with patch.object(run_kotlin, 'SOURCE', root / 'archived'), \
+                    patch.dict(os.environ, {'HOYADB_KOTLIN_RUNTIME_DIR': str(runtime)}):
+                with self.assertRaisesRegex(SystemExit, 'reviewed Kotlin runtime archive changed'):
+                    run_kotlin.reviewed_tools()
 
 
 class Process:

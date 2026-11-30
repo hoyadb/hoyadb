@@ -1,0 +1,42 @@
+name: Native build tools
+description: Provision the reviewed compiler archives and explicit SDK roots on hosted Intel macOS
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.14.10'
+    - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+      with:
+        node-version: '22.23.5'
+        package-manager-cache: false
+    - shell: bash
+      run: |
+        set -euo pipefail
+        test "$(uname -s)" = Darwin
+        test "$(uname -m)" = x86_64
+        export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
+        test -d "$DEVELOPER_DIR"
+        export JAVA_HOME="${JAVA_HOME_17_X64:?JDK 17 is required}"
+        export ANDROID_SDK_ROOT="${ANDROID_HOME:?Android SDK is required}"
+        export PATH="$JAVA_HOME/bin:$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
+        xcodebuild -version
+        java -version
+        printf 'y\n%.0s' {1..100} | sdkmanager --licenses > "$RUNNER_TEMP/android-licenses.txt"
+        sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.1.12297006' 'platform-tools'
+        rustup show active-toolchain
+        rustup component add llvm-tools rust-src
+        rustup target add x86_64-apple-ios aarch64-apple-ios-sim aarch64-apple-ios x86_64-linux-android aarch64-linux-android i686-linux-android armv7-linux-androideabi
+        task_sysroot=$(rustc --print sysroot)
+        task_nm="$task_sysroot/lib/rustlib/x86_64-apple-darwin/bin/llvm-nm"
+        "$task_nm" --version
+        task_wasm_llvm="$(brew --prefix llvm@18)/bin"
+        "$task_wasm_llvm/clang" --version
+        printf 'DEVELOPER_DIR=%s\nJAVA_HOME=%s\nANDROID_SDK_ROOT=%s\nHOYADB_RUST_SYSROOT=%s\nHOYADB_NATIVE_NM=%s\n' \
+          "$DEVELOPER_DIR" "$JAVA_HOME" "$ANDROID_SDK_ROOT" "$task_sysroot" "$task_nm" >> "$GITHUB_ENV"
+        printf 'CC_wasm32_unknown_unknown=%s\nAR_wasm32_unknown_unknown=%s\n' \
+          "$task_wasm_llvm/clang" "$task_wasm_llvm/llvm-ar" >> "$GITHUB_ENV"
+        printf '%s\n' "$JAVA_HOME/bin" "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+        mkdir -p target
+        python3 tools/ci/native_tools.py --out target/native-tools --github-env "$GITHUB_ENV"
+        npm install --global npm@11.21.3 typescript@7.0.2 --ignore-scripts --no-audit --no-fund

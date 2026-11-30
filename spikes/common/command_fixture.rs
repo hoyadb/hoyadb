@@ -1157,7 +1157,7 @@ fn operation(owner: &mut Owner, op: &str, args: &Json) -> Result<Json> {
                 (
                     "cipher",
                     text(if protection.encrypted {
-                        "SQLCipher 4.19.0"
+                        "SQLCipher 4.20.0"
                     } else {
                         "SQLite unprotected"
                     }),
@@ -2251,7 +2251,7 @@ mod tests {
         let capability = host.ok("protection", object([]));
         let fields = exact(&capability, &["encrypted", "cipher", "backup_exclusion"]).unwrap();
         assert_eq!(fields["encrypted"], Json::Bool(true));
-        assert_eq!(fields["cipher"], text("SQLCipher 4.19.0"));
+        assert_eq!(fields["cipher"], text("SQLCipher 4.20.0"));
         assert_eq!(fields["backup_exclusion"], text("host-managed"));
         host.enqueue(
             "protected-rpc-args-canary",

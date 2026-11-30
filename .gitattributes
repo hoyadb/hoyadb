@@ -3,4 +3,5 @@
 bindings/*/third-party/** -text
 crates/hoyadb-native/third-party/** -text
 licenses/javascript/** -text
+licenses/sqlcipher/** -text
 tests/tooling/testdata/upstream-crlf.txt -text

@@ -442,6 +442,17 @@ class AN02Framework(Base):
             result = run_tool(mode, 'finalize', '--framework', framework, '--parent', parent, '--corpus', corpus, '--lock', lock)
             self.expect_rejected(result, 'stale-provider-evidence', mode)
 
+    def test_parent_bound_review_index_cannot_be_substituted(self):
+        for mode in MODES:
+            base = self.fresh(f'{mode}-bound-review')
+            corpus, lock = make_corpus(base)
+            framework, parent = make_framework(base)
+            value = json.loads(parent.read_bytes())
+            value['notice_index_sha256'] = '0' * 64
+            write(parent, json.dumps(value))
+            result = run_tool(mode, 'finalize', '--framework', framework, '--parent', parent, '--corpus', corpus, '--lock', lock)
+            self.expect_rejected(result, 'notice-mismatch', mode)
+
     def test_finalize_refuses_unexpected_input_tree(self):
         for mode in MODES:
             base = self.fresh(f'{mode}-dirty')
@@ -649,6 +660,27 @@ class AN02ReactNativePack(Base):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(tree(root / 'extracted/Artifacts' / NAME), tree(framework))
 
+    def test_pack_validates_parent_bound_generated_corpus_for_all_copies(self):
+        root = self.fresh('pack-generated-corpus')
+        package, framework, parent = pack_layout(root, finalize=False)
+        corpus, lock = root / 'crates/hoyadb-native/third-party', root / 'crates/hoyadb-native/Cargo.lock'
+        value = json.loads(parent.read_bytes())
+        value['notice_index_sha256'] = sha((corpus / 'index.json').read_bytes())
+        write(parent, json.dumps(value))
+        self.expect_ok(run_tool('normal', 'finalize', '--framework', framework, '--parent', parent,
+                                '--corpus', corpus, '--lock', lock), 'normal')
+        generated = root / 'generated'; generated.mkdir()
+        shutil.copytree(corpus, generated / 'third-party')
+        shutil.copyfile(lock, generated / 'Cargo.lock')
+        shutil.rmtree(corpus)
+        result = run_tool('normal', '--source-framework', framework, '--expected-parent-sha256', sha(parent.read_bytes()),
+                          '--corpus', generated / 'third-party', '--lock', generated / 'Cargo.lock',
+                          '--pack-destination', root / 'packed', '--extract-to', root / 'extracted', '--record', root / 'pack.json',
+                          tool=package / 'tools/pack.py', env=self.npm_env(root), cwd=root)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        record = json.loads((root / 'pack.json').read_bytes())
+        self.assertEqual([v['label'] for v in record['validations']], ['source', 'package-copy', 'extracted'])
+
     def test_pack_refuses_notice_free_source_before_npm(self):
         for mode in MODES:
             root = self.fresh(f'{mode}-pack-free')
@@ -679,7 +711,7 @@ class AN02ReactNativePack(Base):
 class AN02CheckArtifacts(Base):
     """check_artifacts.py verifies the closure against the trusted parent digest; no packed-copy skip."""
 
-    def check(self, mode, *args):
+    def check(self, mode, *args, relocated=False):
         root = self.fresh(f'{mode}-check')
         native = root / 'crates/hoyadb-native'
         corpus, lock = make_corpus(native)
@@ -687,10 +719,20 @@ class AN02CheckArtifacts(Base):
         checker = write(root / 'bindings/swift/check_artifacts.py', b'')
         shutil.copyfile(CHECK, checker)
         framework, parent = make_framework(root / 'packed-copy')
+        value = json.loads(parent.read_bytes())
+        value['notice_index_sha256'] = sha((corpus / 'index.json').read_bytes())
+        write(parent, json.dumps(value))
         finalized = run_tool('normal', 'finalize', '--framework', framework, '--parent', parent, '--corpus', corpus, '--lock', lock)
         self.assertEqual(finalized.returncode, 0, finalized.stderr)
         parent.unlink()  # A packed copy carries no adjacent native-build.json.
         values = {'parent': sha((framework / 'native-build-parent.json').read_bytes())}
+        if relocated:
+            generated = root / 'generated-review'
+            generated.mkdir()
+            shutil.copytree(corpus, generated / 'third-party')
+            shutil.copyfile(lock, generated / 'Cargo.lock')
+            shutil.rmtree(corpus)
+            args = (*args, '--corpus', str(generated / 'third-party'), '--lock', str(generated / 'Cargo.lock'))
         argv = [a.format(**values) for a in args] + [framework, 'XCFrameworkPackaging.test_notice_packaging_closure']
         return run_tool(mode, *argv, tool=checker, cwd=root)
 
@@ -700,6 +742,10 @@ class AN02CheckArtifacts(Base):
             self.assertEqual(result.returncode, 0, f'{mode}: {result.stdout}{result.stderr}')
             self.assertIn('test_notice_packaging_closure', result.stderr)
             self.assertNotIn('skipped', result.stderr)
+
+    def test_explicit_parent_bound_generated_corpus_passes(self):
+        result = self.check('normal', '--expected-parent-sha256', '{parent}', relocated=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_missing_or_wrong_parent_digest_fails_instead_of_skipping(self):
         for mode in MODES:

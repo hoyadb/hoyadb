@@ -15,9 +15,19 @@ final artifacts. Preserve [NOTICE.md](NOTICE.md) and [third-party/](third-party/
 
 The package has no mandatory kotlinx-coroutines, networking or serialization
 library. Its runtime graph is the approved Kotlin stdlib2.1.20 and annotations13.
-The installed compiler2.2.20 is used with language/API2.1 and naturally emitted
+The reviewed compiler2.4.21 is used with language/API2.1 and naturally emitted
 metadata2.1. Building a resource-free AAR manually does not claim an AGP build;
 the RN Android consumer separately checks actual Gradle consumption.
+
+## Build tools
+
+Install the exact reviewed compiler/runtime archives with
+`python3 tools/ci/native_tools.py --out target/native-tools` after creating
+`target/`. The installer verifies archive and file hashes before any compiler
+activation. Configure `ANDROID_SDK_ROOT` and `JAVA_HOME` for SDK37.0 and JDK17.
+Optional `HOYADB_KOTLIN_HOME` and `HOYADB_KOTLIN_RUNTIME_DIR` relocate the same
+reviewed bytes. `HOYADB_RUST_SYSROOT` relocates reviewed Rust notice/link inputs;
+their hashes remain mandatory. See [GitHub delivery](../../docs/guides/github-delivery.md).
 
 ## Opening and closing
 

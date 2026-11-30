@@ -71,6 +71,14 @@ class AppleSourceTests(unittest.TestCase):
                 self.write(name, "[build]\njobs=2\n")
                 self.assertNotEqual(before, self.sources(), f"unobserved config: {name}")
 
+    def test_provider_reviewer_and_notice_policy_are_observed(self):
+        for name in ("crates/hoyadb-native/tools/apple_provider_review.py",
+                     "crates/hoyadb-native/tools/apple_notices.py",
+                     "crates/hoyadb-native/third-party/index.json"):
+            before = self.sources()
+            self.write(name, "policy input")
+            self.assertNotEqual(before, self.sources(), f"unobserved provider input: {name}")
+
     def test_generated_outputs_and_credentials_are_excluded(self):
         before = self.sources()
         for name in ("target/debug/fixture", "crates/hoyadb-native/target/lib.a",

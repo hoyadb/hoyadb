@@ -1,0 +1,37 @@
+---
+id: TC-0056
+title: Hosted candidates retain provenance and publish exact checked artifacts
+type: test-case
+status: draft
+owner: contact@btk-consulting.fr
+created: 2026-11-30
+updated: 2026-11-30
+parents: [TP-0001]
+verifies: [SPEC-0052]
+tags: [distribution, regression, security]
+---
+
+# TC-0056: Hosted release candidates
+
+1. Relocate a synthetic reviewed Android compiler/runtime closure and select it
+   through explicit environment roots. Build the fixture without consulting an
+   installed developer toolchain. Changed bytes and Java injection still fail
+   before compiler activation; no regression test activates synthetic binaries.
+2. Generate a remote Swift package from a task-owned XCFramework ZIP. Reject
+   malformed versions, unexpected archive contents, wrong checksums, changed
+   source inventories and untrusted or unsuccessful candidate workflow runs.
+3. Inspect freshly built Apple provider imports and Android ELF slices. Reject
+   stale evidence, unapproved providers, missing exports and insufficient page
+   alignment while retaining every existing notice and source-identity check.
+4. Run protected storage and installed-consumer compatibility checks against the
+   security-fixed engine; old format-4 fixtures open with the original key and
+   wrong keys or malformed database/WAL inputs never mutate the original files.
+5. Run the final workflows on GitHub-hosted machines. Verify registry credentials
+   and a disposable signature without releasing artifacts; publication remains
+   a separately reviewed operation on the exact candidate.
+6. Execute complete Pages verification, including native language examples and
+   browser checks. Do not infer platform execution from a source-only check.
+
+Run the contribution, CI-tooling, packaging, native-tooling, compatibility and
+traceability checks. Report hosted/native execution and external account gates
+separately from local fixture tests.

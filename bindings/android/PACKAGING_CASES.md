@@ -53,7 +53,7 @@ this adds neither a dependency nor a new public SDK operation.
    AAR/POM only, ordinary complete D8, both native slices, real ZIP16KiB validation
    and actual owned16KiB emulator execution. The RN Gradle consumer must also use
    this same refreshed AAR; standalone manual packaging is not an AGP-build claim.
-8. **P08 — honest certificate.** Record actual compiler2.2.20 with
+8. **P08 — honest certificate.** Record actual compiler version from the build manifest with
    language/API/metadata2.1, manual SDK build, source/artifact/tool hashes and
    executed x86_64 versus build-only arm64. Development builds remain explicitly
    development-only and cannot be mistaken for a final certificate. Prior native

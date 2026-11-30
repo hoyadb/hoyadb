@@ -1855,7 +1855,7 @@ fn g16_protected_native_open_rejects_wrong_keys_and_reopens_schema() {
         object([
             ("encrypted", Json::Bool(true)),
             ("cipher", text("SQLCipher")),
-            ("version", text("4.19.0")),
+            ("version", text("4.20.0")),
             ("backup", text("host_managed")),
         ])
     );

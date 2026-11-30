@@ -4,3 +4,31 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: cargo
+    directories:
+      - /
+      - /crates/hoyadb-native
+      - /crates/hoyadb-web
+      - /benchmarks/native
+      - /examples
+      - /spikes/cross-platform
+      - /spikes/cross-platform/native
+      - /spikes/cross-platform/web
+      - /spikes/storage-browser
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /packages/react-native
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+  - package-ecosystem: gradle
+    directories:
+      - /packages/react-native/android
+      - /packages/react-native/Examples/GeneralConsumer/android
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10

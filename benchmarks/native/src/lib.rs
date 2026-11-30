@@ -1403,7 +1403,7 @@ mod tests {
             map(&harness.protection).unwrap()["cipher"],
             text("SQLCipher")
         );
-        assert_eq!(map(&harness.protection).unwrap()["version"], text("4.19.0"));
+        assert_eq!(map(&harness.protection).unwrap()["version"], text("4.20.0"));
         harness.verify().unwrap();
         for operation in [
             "point",

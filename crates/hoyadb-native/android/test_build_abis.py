@@ -49,7 +49,7 @@ class AndroidCompilerTargets(unittest.TestCase):
         return subprocess.CompletedProcess(argv, 0)
 
     def provider_source(self):
-        version = '419.0.6+sqlcipher-4.19.0-sqlite-3.53.4-libtomcrypt-1.18.2'
+        version = '420.0.0+sqlcipher-4.20.0-sqlite-3.54.1-libtomcrypt-1.18.2'
         package = 'sqlcipher-src-' + version
         source = self.root / 'registry/src/index' / package
         entries = {'Cargo.toml': '[package]\n', 'sqlcipher/sqlcipher.c': 'synthetic SQLCipher C',
@@ -119,6 +119,31 @@ class AndroidCompilerTargets(unittest.TestCase):
                     'crates/hoyadb-native/Cargo.toml': hashlib.sha256(b'[package]\nname = "synthetic"\n').hexdigest(),
                     'crates/hoyadb-native/include/hoyadb.h': hashlib.sha256((HERE.parent / 'include/hoyadb.h').read_bytes()).hexdigest(),
                     'crates/hoyadb-native/src/lib.rs': hashlib.sha256(b'// synthetic facade\n').hexdigest()})
+
+    def run_optimized_provider(self, metadata, output):
+        script = self.android / 'build-provider.py'
+        argv = ['build-provider.py', '--abi', 'x86_64', '--ndk', str(self.ndk), '--output', str(output)]
+        with patch.object(sys, 'argv', argv), patch.object(subprocess, 'check_output', return_value=metadata), \
+                patch.object(subprocess, 'run', side_effect=self.compile):
+            exec(compile(script.read_text(), str(script), 'exec', optimize=1),
+                 {'__name__': '__main__', '__file__': str(script)})
+
+    def test_unreviewed_engine_rejects_before_activation_even_with_python_optimization(self):
+        metadata = json.loads(self.provider_source())
+        metadata['packages'][0]['version'] = '419.0.6+sqlcipher-4.19.0-sqlite-3.53.4-libtomcrypt-1.18.2'
+        with self.assertRaises(SystemExit) as failure:
+            self.run_optimized_provider(json.dumps(metadata).encode(), self.root / 'unreviewed-provider')
+        self.assertEqual(str(failure.exception), 'unreviewed SQLCipher source version')
+        self.assertEqual(self.calls, [])
+
+    def test_changed_source_rejects_before_activation_even_with_python_optimization(self):
+        metadata = self.provider_source()
+        source = Path(json.loads(metadata)['packages'][0]['manifest_path']).parent
+        (source / 'sqlcipher/sqlcipher.c').write_bytes(b'changed source')
+        with self.assertRaises(SystemExit) as failure:
+            self.run_optimized_provider(metadata, self.root / 'changed-provider')
+        self.assertEqual(str(failure.exception), 'SQLCipher source differs from locked archive: sqlcipher/sqlcipher.c')
+        self.assertEqual(self.calls, [])
 
     def test_jni_refuses_archive_older_than_a_rust_source(self):
         archive = write(self.root / 'input.a', b'synthetic Rust archive; never linked')

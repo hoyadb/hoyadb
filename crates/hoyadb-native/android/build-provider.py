@@ -19,6 +19,11 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def require(value, reason):
+    if not value:
+        raise SystemExit(reason)
+
+
 def run(command, log):
     log.write(json.dumps([str(part) for part in command]) + "\n")
     log.flush()
@@ -40,27 +45,29 @@ def main():
         "--format-version", "1",
     ]))
     versions = [p for p in meta["packages"] if p["name"] == "sqlcipher-src"]
-    assert len(versions) == 1
+    require(len(versions) == 1, 'exactly one reviewed SQLCipher source is required')
     package = versions[0]
-    expected = "419.0.6+sqlcipher-4.19.0-sqlite-3.53.4-libtomcrypt-1.18.2"
-    assert package["version"] == expected
+    expected = "420.0.0+sqlcipher-4.20.0-sqlite-3.54.1-libtomcrypt-1.18.2"
+    require(package['version'] == expected, 'unreviewed SQLCipher source version')
     source = Path(package["manifest_path"]).parent
     locked = tomllib.loads((here.parent / "Cargo.lock").read_text())
     lock = next(p for p in locked["package"] if p["name"] == "sqlcipher-src")
     archive = source.parents[2] / "cache" / source.parent.name / (source.name + ".crate")
-    assert sha(archive) == lock["checksum"]
+    require(sha(archive) == lock['checksum'], 'SQLCipher archive differs from Cargo.lock')
     # Cargo's cache may omit the old per-file checksum marker. Verify source
     # bytes directly against its exact locked archive, without unpacking it.
     with tarfile.open(archive, "r:gz") as package_archive:
         for member in package_archive.getmembers():
             if member.isfile():
                 relative = Path(member.name).relative_to(source.name)
-                assert ".." not in relative.parts
+                require('..' not in relative.parts, 'unsafe SQLCipher source archive path')
                 content = package_archive.extractfile(member).read()
-                assert sha(source / relative) == hashlib.sha256(content).hexdigest(), str(relative)
+                require(sha(source / relative) == hashlib.sha256(content).hexdigest(),
+                        'SQLCipher source differs from locked archive: ' + str(relative))
     sources = re.findall(r'"(libtomcrypt/[^"\n]+\.c)"', (source / "src/libtomcrypt_sources.rs").read_text())
     excluded = "libtomcrypt/prngs/rng_get_bytes.c"
-    assert sources.count(excluded) == 1 and len(sources) == len(set(sources))
+    require(sources.count(excluded) == 1 and len(sources) == len(set(sources)),
+            'SQLCipher entropy source inventory differs from the reviewed profile')
     sources.remove(excluded)
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -103,8 +110,8 @@ def main():
     (output / "include/sqlite3.h").write_bytes((source / "sqlcipher/sqlite3.h").read_bytes())
     (output / "lib/pkgconfig/sqlcipher.pc").write_text(
         f"prefix={output}\nlibdir=${{prefix}}/lib\nincludedir=${{prefix}}/include\n"
-        "Name: SQLCipher\nDescription: approved SQLCipher4.19.0 with native LibTomCrypt1.18.2\n"
-        "Version: 4.19.0\nLibs: -L${libdir} -lsqlcipher\nLibs.private: -ldl -lm\nCflags: -I${includedir}\n")
+        "Name: SQLCipher\nDescription: approved SQLCipher4.20.0 with native LibTomCrypt1.18.2\n"
+        "Version: 4.20.0\nLibs: -L${libdir} -lsqlcipher\nLibs.private: -ldl -lm\nCflags: -I${includedir}\n")
     evidence = {
         "runtime_verified": False, "abi": args.abi, "min_sdk": 24, "triple": triple,
         "package": expected, "package_sha256": lock["checksum"], "excluded": excluded,

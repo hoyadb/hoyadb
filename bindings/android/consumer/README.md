@@ -21,7 +21,7 @@ material only, not production defaults or developer credentials.
 coordinate dev.hoyadb:hoyadb-android:0.1.0 AAR/POM digests, installed reviewed
 compiler closure and exact approved stdlib2.1.20/annotations13.0 archives before
 activation. It copies only these independent consumer sources outside checkout.
-It compiles language/API2.1 using the reviewed installed2.2.20 compiler and only
+It compiles language/API2.1 using the reviewed Kotlin2.4.21 compiler and only
 AAR classes.jar + the two runtime JARs + Android platform library as classpath.
 No Gradle/plugin/cache/download is used; this is honestly a manual APK build.
 

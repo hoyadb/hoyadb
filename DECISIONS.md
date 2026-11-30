@@ -40,3 +40,4 @@
 | [ADR-0036](docs/design/decisions/ADR-0036-near-total-code-coverage.md) | Require code coverage close to 100 percent with justified gaps |
 | [ADR-0037](docs/design/decisions/ADR-0037-per-database-command-serialization.md) | Serialize handlers per database while independent databases progress |
 | [ADR-0038](docs/design/decisions/ADR-0038-stable-entity-metadata-identities.md) | Use stable metadata identities for new entity ledgers with explicit offline conversion |
+| [ADR-0039](docs/design/decisions/ADR-0039-security-fixed-release-dependencies.md) | Select security-fixed engine/build dependencies while retaining format-4 compatibility and reviewed native gates |

@@ -120,11 +120,11 @@ def _extract(archive, destination):
                 packed.extract(member, destination, filter='data')
 
 
-def pack(source, expected, destination, extract_to, record_path, package_root=PACKAGE, repo_root=REPO):
+def pack(source, expected, destination, extract_to, record_path, package_root=PACKAGE, repo_root=REPO, corpus=None, lock=None):
     record = {}
     try:
         return _pack(source, expected, destination, extract_to, record_path, Path(package_root).resolve(),
-                     Path(repo_root).resolve(), record)
+                     Path(repo_root).resolve(), record, corpus, lock)
     except PackError as error:
         if 'pack' in record:  # Preserve failure evidence once npm ran.
             record['error'] = str(error)
@@ -132,13 +132,18 @@ def pack(source, expected, destination, extract_to, record_path, package_root=PA
         raise
 
 
-def _pack(source, expected, destination, extract_to, record_path, package_root, repo_root, record):
+def _pack(source, expected, destination, extract_to, record_path, package_root, repo_root, record, corpus=None, lock=None):
     # npm runs from the package directory: every caller path is made absolute first.
     source, destination, extract_to, record_path = (Path(p).resolve() for p in (source, destination, extract_to, record_path))
     if extract_to.exists() or record_path.exists():
         raise PackError('output-exists', 'extraction directory and record must not exist yet')
     head = _check_git_root(package_root, repo_root)  # Before loading any validator code from repo_root.
     notices = _load_notices(repo_root)
+    if bool(corpus) != bool(lock):
+        raise PackError('invalid-input', '--corpus and --lock are required together')
+    generated = corpus is not None
+    corpus = Path(corpus).resolve() if generated else repo_root / NATIVE / 'third-party'
+    lock = Path(lock).resolve() if generated else repo_root / NATIVE / 'Cargo.lock'
     manifest = json.loads((package_root / 'package.json').read_bytes())
     archive = destination / (manifest['name'].lstrip('@').replace('/', '-') + f'-{manifest["version"]}.tgz')
     if archive.exists():
@@ -148,7 +153,9 @@ def _pack(source, expected, destination, extract_to, record_path, package_root, 
 
     def validate(framework, label):
         try:
-            summary = notices.validate_framework(framework, repo_root / NATIVE / 'third-party', repo_root / NATIVE / 'Cargo.lock',
+            if generated and 'notice_index_sha256' not in json.loads((framework / notices.PARENT_COPY).read_bytes()):
+                raise PackError('parent-mismatch', 'generated corpus requires a parent-bound notice index')
+            summary = notices.validate_framework(framework, corpus, lock,
                                                  expected)
         except notices.NoticeError as error:
             raise PackError(error.reason, f'{label} copy: {error}')
@@ -189,10 +196,12 @@ def main(argv=None):
         parser.add_argument(name, required=True)
     parser.add_argument('--package-root', default=str(PACKAGE), help='package directory (default: this tool\'s package)')
     parser.add_argument('--repo-root', default=str(REPO), help='Git work tree root (default: this tool\'s repository)')
+    parser.add_argument('--corpus', help='fresh provider-reviewed corpus bound to the trusted parent')
+    parser.add_argument('--lock', help='native lock beside the generated corpus')
     args = parser.parse_args(argv)
     try:
         summary = pack(args.source_framework, args.expected_parent_sha256, args.pack_destination, args.extract_to, args.record,
-                       args.package_root, args.repo_root)
+                       args.package_root, args.repo_root, args.corpus, args.lock)
     except PackError as error:
         print(f'REJECTED {error}', file=sys.stderr)
         return 2

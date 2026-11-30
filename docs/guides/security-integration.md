@@ -23,7 +23,7 @@ pub fn open(path: &Path, application_key: [u8; 32]) -> Result<SqliteStorage, Sto
 ```
 
 `SqliteStorage::open(path)` and options without a supplied key reject before path
-inspection. A protected open verifies SQLCipher4.19.0 and its authenticated v4
+inspection. A protected open verifies SQLCipher4.20.0 and its authenticated v4
 AES-256-CBC/HMAC-SHA512 profile before inspecting/initializing the private schema.
 Wrong keys, plaintext stores and foreign/corrupt formats reject without conversion
 or reset. Keep the original key and a compatible reader when reverting source.

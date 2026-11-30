@@ -3,6 +3,10 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
+      candidate_run_id:
+        description: Successful Release candidate workflow run ID
+        required: true
+        type: string
       tag:
         description: Existing vMAJOR.MINOR.PATCH tag on main
         required: true
@@ -14,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: release
@@ -31,6 +36,8 @@ jobs:
     outputs:
       commit: ${{ steps.source.outputs.commit }}
       version: ${{ steps.source.outputs.version }}
+      source_commit: ${{ steps.candidate.outputs.source_commit }}
+      candidate_run_id: ${{ inputs.candidate_run_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,47 +56,88 @@ jobs:
           version=$(python3 tools/ci/delivery.py release --root "$RUNNER_TEMP/release-source" --tag "$RELEASE_TAG")
           printf 'commit=%s\nversion=%s\n' "$commit" "$version" >> "$GITHUB_OUTPUT"
 
+      - name: Resolve the candidate workflow run
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+        run: |
+          [[ "$CANDIDATE_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID" > "$RUNNER_TEMP/candidate-run.json"
+          candidate_commit=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["head_sha"])' "$RUNNER_TEMP/candidate-run.json")
+          [[ "$candidate_commit" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$candidate_commit" "${{ steps.source.outputs.commit }}"
+          printf 'source_commit=%s\n' "$candidate_commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: native-${{ steps.candidate.outputs.source_commit }}
+          path: candidate
+          run-id: ${{ inputs.candidate_run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify the exact candidate and tagged Swift manifest
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+        run: |
+          python3 tools/ci/release_candidate.py verify --root "$RUNNER_TEMP/release-source" \
+            --directory candidate --run-json "$RUNNER_TEMP/candidate-run.json" --tag "$RELEASE_TAG" \
+            --repository "$GITHUB_REPOSITORY" --run-id "$CANDIDATE_RUN_ID"
+
   checks:
     needs: preflight
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.preflight.outputs.commit }}
 
-  native:
+  verify-maven-credentials:
+    if: ${{ !inputs.publish }}
     needs: [preflight, checks]
-    runs-on: [self-hosted, macOS, X64, hoyadb-native-reviewed]
-    environment: native-build
-    concurrency:
-      group: native-reviewed
-      cancel-in-progress: false
-    timeout-minutes: 180
+    runs-on: ubuntu-24.04
+    environment: maven-central
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.preflight.outputs.commit }}
           persist-credentials: false
           submodules: false
-      - run: bash tools/ci/native.sh
-      - name: Record artifact checksums
+      - name: Check Central authentication and the real signing identity without uploading
+        env:
+          CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
+          MAVEN_GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
         run: |
-          cd target/github-release
-          find native npm maven central -type f -print0 | sort -z | xargs -0 shasum -a 256 > SHA256SUMS
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          python3 tools/ci/central_auth.py
+          probe="$RUNNER_TEMP/hoyadb-signing-probe"
+          mkdir "$probe"
+          trap 'rm -rf "$probe"' EXIT
+          printf 'HoyaDB release signing credential check\n' > "$probe/probe.txt"
+          python3 tools/ci/gpg_signing.py --directory "$probe" \
+            --fingerprint 4F3C1E0A0E7B85E827CADC64944BED2E944562B7
+
+  verify-npm-credentials:
+    if: ${{ !inputs.publish }}
+    needs: [preflight, checks]
+    runs-on: ubuntu-24.04
+    environment: npm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
         with:
-          name: native-${{ needs.preflight.outputs.commit }}
-          path: |
-            target/github-release/native/
-            target/github-release/npm/
-            target/github-release/maven/
-            target/github-release/central/
-            target/github-release/SHA256SUMS
-            target/github-release/SOURCE_REVISION
-          if-no-files-found: error
-          retention-days: 14
+          node-version: '22.23.5'
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+      - run: npm install --global npm@11.21.3 --ignore-scripts --no-audit --no-fund --userconfig /dev/null
+      - name: Check bootstrap token identity without publishing
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          test -n "$NODE_AUTH_TOKEN"
+          npm whoami --registry https://registry.npmjs.org
 
   maven:
     if: inputs.publish
-    needs: [preflight, native]
+    needs: [preflight, checks]
     runs-on: ubuntu-24.04
     environment: maven-central
     timeout-minutes: 20
@@ -101,29 +149,26 @@ jobs:
           submodules: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          name: native-${{ needs.preflight.outputs.commit }}
+          name: native-${{ needs.preflight.outputs.source_commit }}
           path: release
+          run-id: ${{ needs.preflight.outputs.candidate_run_id }}
+          github-token: ${{ github.token }}
       - name: Verify, sign and upload to Central
         working-directory: release
         env:
-          EXPECTED_COMMIT: ${{ needs.preflight.outputs.commit }}
+          EXPECTED_COMMIT: ${{ needs.preflight.outputs.source_commit }}
           CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
           MAVEN_GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+          GPG_FINGERPRINT: 4F3C1E0A0E7B85E827CADC64944BED2E944562B7
         run: |
           test "$(cat SOURCE_REVISION)" = "$EXPECTED_COMMIT"
           sha256sum --check SHA256SUMS
           test -n "$CENTRAL_TOKEN"
           test -n "$MAVEN_GPG_PRIVATE_KEY"
-          export GNUPGHOME="$RUNNER_TEMP/gnupg"
-          install -d -m 700 "$GNUPGHOME"
-          trap 'rm -rf "$GNUPGHOME"' EXIT
-          gpg --batch --import <<< "$MAVEN_GPG_PRIVATE_KEY"
           mapfile -d '' primary_files < <(find central -type f -print0)
           test "${#primary_files[@]}" -gt 0
-          for file in "${primary_files[@]}"; do
-            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --armor --detach-sign "$file" <<< "$MAVEN_GPG_PASSPHRASE"
-          done
+          python3 ../tools/ci/gpg_signing.py --directory central --fingerprint "$GPG_FINGERPRINT"
           for file in "${primary_files[@]}"; do
             sha1sum "$file" | cut -d ' ' -f 1 > "$file.sha1"
             md5sum "$file" | cut -d ' ' -f 1 > "$file.md5"
@@ -152,18 +197,21 @@ jobs:
     environment: github-release
     permissions:
       contents: write
+      actions: read
     timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          name: native-${{ needs.preflight.outputs.commit }}
+          name: native-${{ needs.preflight.outputs.source_commit }}
           path: release
+          run-id: ${{ needs.preflight.outputs.candidate_run_id }}
+          github-token: ${{ github.token }}
       - name: Publish Apple binaries and native build evidence
         working-directory: release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
-          EXPECTED_COMMIT: ${{ needs.preflight.outputs.commit }}
+          EXPECTED_COMMIT: ${{ needs.preflight.outputs.source_commit }}
         run: |
           test "$(cat SOURCE_REVISION)" = "$EXPECTED_COMMIT"
           sha256sum --check SHA256SUMS
@@ -178,29 +226,34 @@ jobs:
     environment: npm
     permissions:
       contents: read
+      actions: read
       id-token: write
     timeout-minutes: 15
     steps:
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
         with:
-          node-version: '22.18.0'
+          node-version: '22.23.5'
           package-manager-cache: false
           registry-url: https://registry.npmjs.org
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          name: javascript-${{ needs.preflight.outputs.commit }}
+          name: javascript-${{ needs.preflight.outputs.source_commit }}
           path: javascript
+          run-id: ${{ needs.preflight.outputs.candidate_run_id }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          name: native-${{ needs.preflight.outputs.commit }}
+          name: native-${{ needs.preflight.outputs.source_commit }}
           path: native
+          run-id: ${{ needs.preflight.outputs.candidate_run_id }}
+          github-token: ${{ github.token }}
       - name: Publish the checked tarballs in dependency order
         env:
-          EXPECTED_COMMIT: ${{ needs.preflight.outputs.commit }}
+          EXPECTED_COMMIT: ${{ needs.preflight.outputs.source_commit }}
           RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
           BOOTSTRAP_NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          npm install --global npm@11.17.0 --ignore-scripts --no-audit --no-fund
+          npm install --global npm@11.21.3 --ignore-scripts --no-audit --no-fund --userconfig /dev/null
           if [[ -n "$BOOTSTRAP_NPM_TOKEN" ]]; then
             export NODE_AUTH_TOKEN="$BOOTSTRAP_NPM_TOKEN"
           else

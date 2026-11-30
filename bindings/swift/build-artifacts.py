@@ -4,6 +4,7 @@
 After xcodebuild creates the native framework and native-build.json records its native members, the
 shared DEF-0030 notice finalizer always adds and validates the notice closure; a failure fails the build.
 """
+import argparse
 import hashlib
 import importlib.util
 import json
@@ -14,6 +15,12 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[2]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--provider-nm', type=Path, help='independently inspect fresh provider symbols using this llvm-nm')
+parser.add_argument('--rust-sysroot', type=Path, help='relocate reviewed Rust link inputs without changing their digests')
+args = parser.parse_args()
+if bool(args.provider_nm) != bool(args.rust_sysroot):
+    parser.error('--provider-nm and --rust-sysroot are required together')
 stage = root / "target/phase-seven-native"
 manifest = root / "crates/hoyadb-native/Cargo.toml"
 headers = root / "crates/hoyadb-native/include"
@@ -40,6 +47,8 @@ def sources():
         for directory in (root, root / "crates", crate):
             paths.update(p for p in (directory / ".cargo/config", directory / ".cargo/config.toml") if p.exists())
     paths.update(p for p in headers.rglob("*") if p.is_file())
+    paths.update(p for p in (root / "crates/hoyadb-native/tools").glob("*.py") if p.is_file())
+    paths.update(p for p in (root / "crates/hoyadb-native/third-party").rglob("*") if p.is_file())
     return {str(p.relative_to(root)): digest(p) for p in sorted(paths)}
 
 
@@ -78,7 +87,7 @@ run(["xcodebuild", "-create-xcframework", "-library", str(mac), "-headers", str(
 after = sources()
 if before != after:
     raise RuntimeError("Source changed during build; artifact certification refused")
-evidence = {"profile": "optimized approved-source SQLCipher4.19.0; no LTO/size threshold claim",
+evidence = {"profile": "optimized approved-source SQLCipher4.20.0; no LTO/size threshold claim",
             "runtime_verified": False, "macos_architectures": ["x86_64"], "ios_device_architectures": ["arm64"],
             "ios_simulator_architectures": ["x86_64", "arm64"], "source_sha256": after, "commands": commands,
             "artifact_files_sha256": {str(p.relative_to(artifacts)): digest(p) for p in sorted(output.rglob("*")) if p.is_file()}}
@@ -88,8 +97,18 @@ spec = importlib.util.spec_from_file_location("apple_notices", root / "crates/ho
 notices = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(notices)
 try:
-    packaged = notices.finalize_framework(output, artifacts / "native-build.json", root / "crates/hoyadb-native/third-party",
-                                          root / "crates/hoyadb-native/Cargo.lock")
+    corpus, lock = root / "crates/hoyadb-native/third-party", root / "crates/hoyadb-native/Cargo.lock"
+    if args.provider_nm:
+        spec = importlib.util.spec_from_file_location("provider_review", root / "crates/hoyadb-native/tools/apple_provider_review.py")
+        reviewer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(reviewer)
+        corpus, lock = reviewer.review(output, artifacts / "native-build.json", corpus, lock,
+                                       args.provider_nm.resolve(), artifacts / "provider-review", args.rust_sysroot.resolve())
+        evidence["notice_index_sha256"] = digest(corpus / "index.json")
+        if sources() != before:
+            raise RuntimeError("Source changed during provider review; certification refused")
+        (artifacts / "native-build.json").write_text(json.dumps(evidence, indent=2) + "\n")
+    packaged = notices.finalize_framework(output, artifacts / "native-build.json", corpus, lock)
 except notices.NoticeError as error:
     sys.exit(f"Notice packaging rejected; the framework is not releasable: {error}")
 print("HOYA_APPLE_ARTIFACT_BUILD_GREEN source_files=" + str(len(after)) + " " + json.dumps(packaged, sort_keys=True))
