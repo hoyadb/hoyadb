@@ -5,10 +5,10 @@ type: test-case
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-26
-updated: 2026-10-31
+updated: 2026-12-01
 parents: [TP-0001]
 verifies: [SPEC-0037, REQ-0011, NFR-0001, NFR-0003, DEF-0034, DEF-0035]
-regression_for: [DEF-0034, DEF-0035]
+regression_for: [DEF-0034, DEF-0035, DEF-0074]
 tags: [purpose-audit, storage, ownership, admission, scaling]
 ---
 
@@ -36,6 +36,9 @@ phase's review.
 - **"Fullscan-free":** `sqlite_fullscan_steps == 0`, excluding statements on
   `__hoya_meta` and `__hoya_tables`.
 - **No timing assertion appears anywhere.**
+- Unrelated `Unproven` fixtures sharing one process run inside a single test;
+  their coordinator is deliberately global. SI-A07 separately checks the
+  intended `Busy` protection. Exclusive-memory fixtures remain parallel.
 
 Phase-3 review clarification (2026-10-31, SPEC-0047): comparisons run the same
 adapter and workload at each size, including `sqlite_rows_written`; memory and
