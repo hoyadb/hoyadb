@@ -32,6 +32,11 @@ TypeScript remains 7.0.2; wasm-bindgen remains 0.2.129.
 The official ripgrep 16.0.0 Intel macOS binary is downloaded with a pinned
 SHA256 and added to PATH. It is required by the ordinary WASM artifact guard;
 its absence fails the build rather than skipping the inspection.
+The Kotlin guide retains language/API 2.1 and Java 8 bytecode. Its strict
+compiler flags suppress only version diagnostics for this intentionally older
+compatibility profile. Provisioning executes two compiler probes: ordinary
+code must compile to Java 8, and a source deprecation must still fail with
+`-Werror`. The SDK runtime and language/API floor are unchanged.
 
 Explicit roots (`ANDROID_SDK_ROOT`, `JAVA_HOME`, `HOYADB_KOTLIN_HOME`,
 `HOYADB_KOTLIN_RUNTIME_DIR`, `HOYADB_RUST_SYSROOT`, `HOYADB_NATIVE_NM`) replace
@@ -153,6 +158,7 @@ python3 -m unittest discover -s tests/packaging -p 'test_*.py'
 python3 -m unittest discover -s tools/release -p 'test_*.py'
 python3 -m unittest discover -s bindings/android/tools -p 'test_*.py'
 python3 -m unittest discover -s crates/hoyadb-native/tools -p 'test_*.py'
+python3 docs/public/check_kotlin_compiler.py
 python3 tools/release/compatibility.py sources
 python3 tools/ci/delivery.py release --tag v0.1.0 --repository hoyadb/hoyadb
 actionlint

@@ -51,4 +51,5 @@ runs:
         printf '%s\n' "$JAVA_HOME/bin" "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
         mkdir -p target
         python3 tools/ci/native_tools.py --out target/native-tools --github-env "$GITHUB_ENV"
+        python3 docs/public/check_kotlin_compiler.py
         npm install --global npm@11.21.3 typescript@7.0.2 --ignore-scripts --no-audit --no-fund
