@@ -36,9 +36,11 @@ phase's review.
 - **"Fullscan-free":** `sqlite_fullscan_steps == 0`, excluding statements on
   `__hoya_meta` and `__hoya_tables`.
 - **No timing assertion appears anywhere.**
-- Unrelated `Unproven` fixtures sharing one process run inside a single test;
-  their coordinator is deliberately global. SI-A07 separately checks the
-  intended `Busy` protection. Exclusive-memory fixtures remain parallel.
+- Unrelated `Unproven` fixtures sharing one process are serialized at their
+  fixture boundary; their coordinator is deliberately global. The overlay
+  scenarios share one test, while other fixtures can use a scoped guard.
+  SI-A07 separately checks the intended `Busy` protection. Exclusive-memory
+  fixtures remain parallel.
 
 Phase-3 review clarification (2026-10-31, SPEC-0047): comparisons run the same
 adapter and workload at each size, including `sqlite_rows_written`; memory and

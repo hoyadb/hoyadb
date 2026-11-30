@@ -101,8 +101,9 @@ and persisted state rather than successful method invocation. Use shared adapter
 conformance cases for database behavior, and host doubles only for host policy.
 Keep a regression test and defect record for every confirmed fix. The browser
 bootstrap recovery regression is [DEF-0041](../design/defects/DEF-0041-browser-bootstrap-retry.md).
-Unrelated fixtures using the process-wide `Unproven` coordinator must run in
-one test per binary. Parallel Exclusive-memory cases remain independent; do not
+Unrelated fixtures using the process-wide `Unproven` coordinator must be
+isolated through one test or a fixture-scoped serialization guard.
+Parallel Exclusive-memory cases remain independent; do not
 retry `Busy` results or change production admission to hide fixture contention.
 The overlay fixture correction is [DEF-0074](../design/defects/DEF-0074-parallel-unproven-overlay-fixtures.md).
 
