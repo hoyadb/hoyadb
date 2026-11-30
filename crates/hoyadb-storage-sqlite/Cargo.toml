@@ -7,7 +7,7 @@ publish.workspace = true
 
 [dependencies]
 hoyadb-core = { path = "../hoyadb-core" }
-zeroize = "=1.9.1"
+zeroize = "=1.9.2"
 
 # SPEC-0037 R2.3/R4: test instrumentation only; never enabled by production builds.
 [features]
