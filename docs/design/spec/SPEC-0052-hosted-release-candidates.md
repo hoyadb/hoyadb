@@ -31,6 +31,12 @@ native runtime acceptance. Preserve unrelated documentation and branding edits.
    Documentation's Android execution uses a separate Ubuntu KVM job; admit
    only its same-run/current-commit verified evidence before the macOS site
    build. This changes neither native release nor ordinary RN app gates.
+   A default-off manual boot observation may run only after a failed Pages
+   preflight, retaining the failed job and all dependent gates. It measures
+   a fresh owned boot within the existing 900-second guide budget, validates
+   actual device facts and cleans up without creating guide evidence. Keep
+   the normal preflight at 300 seconds. Bounded failure diagnostics summarize
+   numeric effective hardware and sampled guest service events (DEF-0075).
 2. Resolve Android SDK/JDK/compiler/runtime locations from explicit tool roots
    without changing the approved archive hashes or allowing Java injection.
    A relocated compiler is accepted only when its reviewed closure matches.

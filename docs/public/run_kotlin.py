@@ -3,6 +3,7 @@
   python3 docs/public/run_kotlin.py build   # Android core, JNI bridge, binding and guide DEX, manifest
   python3 docs/public/run_kotlin.py run     # run the guide DEX on the task-owned Android emulator
   python3 docs/public/run_kotlin.py probe   # boot health only; never certifies guide execution
+  python3 docs/public/run_kotlin.py observe-boot  # diagnostic only; cannot admit a failed CI job
   python3 docs/public/run_kotlin.py export-evidence  # verified payload only; excludes emulator logs
   python3 docs/public/run_kotlin.py check-evidence   # same-source execution admission, no device access
 
@@ -362,6 +363,23 @@ def sanitized_emulator_text(text):
         for line in text.splitlines())
 
 
+def startup_summary(prefix):
+    """Numeric hardware and service-event counts from a bounded complete-line sample."""
+    hardware = dict(re.findall(
+        r'^\s*INFO\s*\|\s*(hw\.cpu\.ncore|hw\.ramSize|vm\.heapSize) = ([0-9]{1,9})\s*$', prefix, re.M))
+    selected = ', '.join(f'{key}={hardware.get(key, "not recorded")}'
+                         for key in ['hw.cpu.ncore', 'hw.ramSize', 'vm.heapSize'])
+    events = []
+    for service in ['zygote', 'adbd']:
+        beginning = r'^\[\s*[0-9.]+\] init: '
+        starts = len(re.findall(beginning + f"starting service '{service}'", prefix, re.M))
+        exits = len(re.findall(beginning + f"Service '{service}' \\(pid [0-9]+\\) (?:exited|received)", prefix, re.M))
+        events.append(f'{service} starts={starts} exits={exits}')
+    completed = bool(re.search(r'^\[\s*[0-9.]+\] init: processing action \(sys\.boot_completed=1', prefix, re.M))
+    events.append('boot_completed=' + ('observed' if completed else 'not observed'))
+    return f'Effective emulator hardware: {selected}\nGuest startup sample (first MiB): ' + '; '.join(events)
+
+
 def boot_diagnostics(log_path):
     """Only this serial and bounded owned-process output; no global device inventory."""
     state = 'unavailable'
@@ -378,9 +396,10 @@ def boot_diagnostics(log_path):
     except (OSError, subprocess.TimeoutExpired):
         pass
     memory = 'not recorded'
+    prefix = ''
     try:
         with log_path.open('rb') as handle:
-            prefix = handle.read(1048576).decode(errors='replace')
+            prefix = handle.read(1048576).rpartition(b'\n')[0].decode(errors='replace')
             match = re.search(r'^\[\s*[0-9.]+\] Memory: ([0-9]+)K/([0-9]+)K available', prefix, re.M)
             if match:
                 memory = f'{match[1]}K/{match[2]}K available'
@@ -401,6 +420,7 @@ def boot_diagnostics(log_path):
     except OSError:
         context = 'Owned emulator log unavailable'
     output = (f'Owned emulator {SERIAL}; ADB state: {state}\nGuest kernel memory: {memory}\n'
+              + startup_summary(prefix) + '\n'
               + sanitized_emulator_text(context) + '\n')
     log_path.with_name('emulator-diagnostics.txt').write_text(output)
     print(output, flush=True)
@@ -409,7 +429,7 @@ def boot_diagnostics(log_path):
 def start_emulator(boot_timeout=900):
     log_path = KOTLIN / 'logs/emulator.log'
     command = [EMULATOR, '-avd', AVD, '-port', PORT, '-no-window', '-no-audio', '-no-snapshot', '-gpu', 'swiftshader',
-               '-memory', '4096', '-read-only', '-show-kernel']
+               '-memory', '4096', '-read-only', '-show-kernel', '-verbose']
     print('$', ' '.join(str(a) for a in command), flush=True)
     with log_path.open('w') as log:
         process = subprocess.Popen([str(a) for a in command], env=emulator_env(), stdout=log, stderr=subprocess.STDOUT)
@@ -477,6 +497,23 @@ def probe():
             stop_emulator(process)
 
 
+def observe_boot():
+    """Measure a fresh boot without producing guide evidence or changing a failed CI result."""
+    require_inside(KOTLIN)
+    (KOTLIN / 'logs').mkdir(parents=True, exist_ok=True)
+    if running_avd() is not None:
+        fail('boot observation requires an unused selected serial')
+    started = time.monotonic()
+    process = start_emulator(boot_timeout=900)
+    try:
+        probe()
+        print(f'OBSERVATION ONLY: owned API37/16KiB boot ready after {time.monotonic() - started:.1f} seconds; '
+              'no guide execution evidence', flush=True)
+    finally:
+        stop_emulator(process)
+        boot_diagnostics(KOTLIN / 'logs/emulator.log')
+
+
 def run():
     RUN_REPORT.unlink(missing_ok=True)
     adb_already_running = adb_server_running()
@@ -525,8 +562,8 @@ def run():
 
 
 if __name__ == '__main__':
-    commands = {'build': build, 'run': run, 'probe': probe,
+    commands = {'build': build, 'run': run, 'probe': probe, 'observe-boot': observe_boot,
                 'export-evidence': export_evidence, 'check-evidence': check_evidence}
     if len(sys.argv) != 2 or sys.argv[1] not in commands:
-        raise SystemExit('usage: python3 docs/public/run_kotlin.py build|run|probe|export-evidence|check-evidence')
+        raise SystemExit('usage: python3 docs/public/run_kotlin.py build|run|probe|observe-boot|export-evidence|check-evidence')
     commands[sys.argv[1]]()

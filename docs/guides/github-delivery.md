@@ -151,6 +151,14 @@ guide execution evidence. Actual guide execution retains its separate
 artifact for seven days; raw emulator logs are not uploaded. The helper reaps
 only its launched process and leaves the shared ADB server running.
 
+For startup investigation, manually dispatch `pages.yml` with `observe_boot=true`.
+It defaults off and runs only after a failure. The separate fresh boot may take
+up to the existing 900-second guide budget, reports elapsed time and actual
+API37/16KiB facts, then stops its owned process. It creates no guide evidence;
+the failed job still blocks the site and deployment. Numeric effective hardware
+and guest service counts describe only the first MiB of owned startup output.
+An unobserved event is not proof that it never occurred outside that sample.
+
 ## Rules
 
 External actions are SHA-pinned and tracked by Dependabot. Native and Pages jobs
