@@ -124,6 +124,11 @@ class StartupDiagnostics(unittest.TestCase):
         _, process = self.startup(False)
         self.assertIn('-show-kernel', process.command)
 
+    def test_effective_hardware_initialization_is_available_without_logcat(self):
+        _, process = self.startup(False)
+        self.assertIn('-verbose', process.command)
+        self.assertNotIn('-logcat', process.command)
+
     def test_api37_boot_requests_the_documented_four_gibibyte_memory_profile(self):
         _, process = self.startup(False)
         self.assertIn('-memory', process.command)
@@ -183,6 +188,75 @@ class StartupDiagnostics(unittest.TestCase):
             output = path.with_name('emulator-diagnostics.txt').read_text()
             self.assertTrue('Guest kernel memory: 3994464K/4193744K available' in output,
                             'effective guest memory was not retained')
+
+    def test_diagnostics_summarize_only_numeric_hardware_and_sampled_service_events(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'emulator.log'
+            path.write_text('ordinary startup\n' * 2000 +
+                            'INFO | hw.cpu.ncore = 2\nINFO | hw.ramSize = 4096\n'
+                            'INFO | vm.heapSize = 576\nINFO | vm.heapSize = SYNTHETIC_SECRET\n' +
+                            "[ 1.0] init: starting service 'zygote'...\n"
+                            "[ 2.0] init: Service 'zygote' (pid 10) exited with status 1\n"
+                            "[ 3.0] init: starting service 'adbd'...\n"
+                            "[ 4.0] init: Service 'adbd' (pid 20) received SIGKILL\n"
+                            "[ 5.0] init: starting service 'adbd'...\n"
+                            '[ 6.0] init: processing action (sys.boot_completed=1) from (fixture)\n' +
+                            'ordinary guest startup\n' * 2000)
+            reply = types.SimpleNamespace(stdout='offline', stderr='', returncode=1)
+            with patch.object(run_kotlin.subprocess, 'run', return_value=reply), redirect_stdout(io.StringIO()):
+                run_kotlin.boot_diagnostics(path)
+            output = path.with_name('emulator-diagnostics.txt').read_text()
+            self.assertIn('hw.cpu.ncore=2, hw.ramSize=4096, vm.heapSize=576', output)
+            self.assertIn('zygote starts=1 exits=1; adbd starts=2 exits=1; boot_completed=observed', output)
+            self.assertNotIn('SYNTHETIC_SECRET', output)
+
+    def test_diagnostics_do_not_infer_completion_outside_the_bounded_sample(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'emulator.log'
+            path.write_text('ordinary startup\n' * 70000 +
+                            '[ 1000.0] init: processing action (sys.boot_completed=1) from (fixture)\n')
+            reply = types.SimpleNamespace(stdout='offline', stderr='', returncode=1)
+            with patch.object(run_kotlin.subprocess, 'run', return_value=reply), redirect_stdout(io.StringIO()):
+                run_kotlin.boot_diagnostics(path)
+            output = path.with_name('emulator-diagnostics.txt').read_text()
+            self.assertIn('vm.heapSize=not recorded', output)
+            self.assertIn('boot_completed=not observed', output)
+
+
+class BootObservation(unittest.TestCase):
+    def test_observation_checks_actual_facts_cleans_up_and_never_writes_guide_evidence(self):
+        for succeeds in [True, False]:
+            with self.subTest(succeeds=succeeds), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                report = root / 'run.json'; report.write_text('existing evidence')
+                process = Process(True)
+                with patch.multiple(run_kotlin, KOTLIN=root, RUN_REPORT=report,
+                                    require_inside=lambda path: None, running_avd=lambda: None), \
+                        patch.object(run_kotlin, 'start_emulator', return_value=process) as start, \
+                        patch.object(run_kotlin, 'probe', side_effect=None if succeeds else SystemExit('bad ABI')) as probe, \
+                        patch.object(run_kotlin, 'stop_emulator') as stop, \
+                        patch.object(run_kotlin, 'boot_diagnostics') as diagnostics, \
+                        redirect_stdout(io.StringIO()) as output:
+                    if succeeds:
+                        run_kotlin.observe_boot()
+                    else:
+                        with self.assertRaises(SystemExit):
+                            run_kotlin.observe_boot()
+                start.assert_called_once_with(boot_timeout=900)
+                probe.assert_called_once_with()
+                stop.assert_called_once_with(process)
+                diagnostics.assert_called_once_with(root / 'logs/emulator.log')
+                self.assertEqual(report.read_text(), 'existing evidence')
+                self.assertEqual('OBSERVATION ONLY' in output.getvalue(), succeeds)
+
+    def test_observation_refuses_to_reuse_or_stop_an_existing_device(self):
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(run_kotlin, 'KOTLIN', Path(directory)), patch.object(run_kotlin, 'require_inside'), \
+                patch.object(run_kotlin, 'running_avd', return_value=run_kotlin.AVD), \
+                patch.object(run_kotlin, 'start_emulator') as start, \
+                patch.object(run_kotlin, 'stop_emulator') as stop, self.assertRaises(SystemExit):
+            run_kotlin.observe_boot()
+        start.assert_not_called(); stop.assert_not_called()
 
 
 class EmulatorPreflight(unittest.TestCase):

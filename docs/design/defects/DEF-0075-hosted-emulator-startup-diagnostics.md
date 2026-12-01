@@ -145,3 +145,29 @@ retain the same redacted head/tail context. Do not add a guessed available-memor
 threshold: kernel-reserved memory makes that different from configured RAM.
 Fresh hosted boot and actual guide execution remain the acceptance gates; this
 resource configuration is not yet a confirmed explanation of the timeout.
+
+## Distinguish stalled startup from a slow cold boot (2026-12-01)
+
+[Run 46575327002](https://github.com/hoyadb/hoyadb/actions/runs/46575327002)
+confirms generated RAM96M, CPU2 and the current r08 image (embedded revision7).
+The explicit override actually supplies 4GB: kernel memory is
+`3729576K/4193744K available`. Guest initialization reaches system services at
+294 seconds, but ADB remains offline and the five-minute preflight fails.
+Fresh local controls pass with that image, CPU2 and explicit 4GB; this does not
+prove hosted startup will finish within either existing budget.
+
+Record only numeric effective CPU/RAM/heap settings and owned guest service
+start/exit counts from the bounded log scan. Include whether that sample
+observes the boot-completed action. A manual, default-off observation may run
+only after failure, with the original 900-second guide boot budget. It prints
+actual elapsed time and device facts, stops its owned process, and creates no
+guide receipt. It cannot change the failed job or admit Pages/publishing.
+Preserve the normal 300-second preflight and all actual execution gates.
+
+The local 37.3.10 experiment confirms `-verbose` exposes effective CPU2,
+RAM4096 and heap576 and still boots. Combined terminal kernel/Logcat flags
+conflict; a separate Logcat file avoids that conflict, but the image denies
+its boot-time Logcat service permission to start. A synthetic guest message
+was not captured. Do not enable that unsuccessful capture or change SELinux.
+Regression tests must cover missing/invalid numeric settings, middle-of-log
+service events, bounded redaction and the failure-only observation boundary.

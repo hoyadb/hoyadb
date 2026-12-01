@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      observe_boot:
+        description: Observe a fresh cold boot after failure; cannot admit Pages
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -65,6 +70,9 @@ jobs:
           python3 docs/public/run_kotlin.py probe
           mkdir -p target
           python3 tools/ci/native_tools.py --out target/native-tools --github-env "$GITHUB_ENV"
+      - name: Observe cold boot after failed preflight
+        if: failure() && github.event_name == 'workflow_dispatch' && inputs.observe_boot
+        run: python3 docs/public/run_kotlin.py observe-boot
       - name: Execute the real Kotlin guide
         shell: bash
         run: |

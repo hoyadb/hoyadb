@@ -66,6 +66,19 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('path: target/documentation-languages/kotlin/logs/emulator-diagnostics.txt', diagnostic)
         self.assertNotIn('emulator.log', diagnostic)
 
+    def test_manual_boot_observation_runs_only_after_failure_and_cannot_admit_pages(self):
+        pages = (ROOT / '.github/workflows/pages.yml').read_text()
+        self.assertIn('observe_boot:', pages)
+        observation = pages.split('- name: Observe cold boot after failed preflight', 1)[1].split('- name:', 1)[0]
+        self.assertIn("if: failure() && github.event_name == 'workflow_dispatch' && inputs.observe_boot", observation)
+        self.assertIn('python3 docs/public/run_kotlin.py observe-boot', observation)
+        self.assertNotIn('continue-on-error', pages)
+        self.assertNotIn('secrets.', observation)
+        inputs = pages.split('workflow_dispatch:', 1)[1].split('permissions:', 1)[0]
+        self.assertIn('default: false', inputs)
+        self.assertIn('type: boolean', inputs)
+        self.assertIn('needs: kotlin', pages)
+
     def test_pages_requires_same_run_linux_kotlin_execution_before_the_macos_site(self):
         pages = (ROOT / '.github/workflows/pages.yml').read_text()
         kotlin = pages.split('  kotlin:\n', 1)[1].split('  build:\n', 1)[0]

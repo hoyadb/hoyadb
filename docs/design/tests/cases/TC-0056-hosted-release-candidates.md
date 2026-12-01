@@ -42,6 +42,13 @@ tags: [distribution, regression, security]
    Run the unchanged two-package-manager Swift import that failed on Xcode
    26.3, the complete native checks and the actual WASM build (DEF-0076).
    No compiler flag, duplicate-map check or provider gate is weakened.
+9. Boot diagnostics retain numeric effective CPU/RAM/heap settings and service
+   start/exit counts from a bounded complete-line sample. Missing/invalid
+   settings stay unknown; completion outside the sample is not inferred.
+   The manual observation defaults off and runs only after failure. Success
+   and failure both clean up only the launched process and leave existing
+   guide evidence unchanged. Existing devices reject before launch or stop.
+   A measured late boot never changes the failed job or admits Pages.
 
 Run the contribution, CI-tooling, packaging, native-tooling, compatibility and
 traceability checks. Report hosted/native execution and external account gates
