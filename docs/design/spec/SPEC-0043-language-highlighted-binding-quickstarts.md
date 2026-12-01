@@ -5,7 +5,7 @@ type: spec
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-28
-updated: 2026-10-28
+updated: 2026-12-01
 parents: [ARC-0001]
 satisfies: [REQ-0047]
 depends_on: [SPEC-0041, SPEC-0042, API-0011, API-0012, UX-0003]
@@ -13,6 +13,22 @@ tags: [documentation, bindings, syntax-highlighting]
 ---
 
 # SPEC-0043: Readable examples for every binding
+
+## Hosted emulator health (DEF-0075, 2026-12-01)
+
+Pages selects console port 5584 so its paired ADB port is within the default
+discovery range. Explicit ports must be canonical even integers in 5554–5584;
+the existing local default remains 5588. Reject foreign AVDs before interaction.
+Check owned x86_64 API37/16KiB boot health within 300 seconds before expensive
+documentation builds. This probe preserves guide execution reports and stops
+only a process it started. Actual guide execution keeps its 900-second boot
+budget, artifact validation and completion marker.
+
+Startup exit/timeout retains only bounded, redacted owned-process diagnostics
+and selected-serial state. Reap the launched emulator; preserve other emulators
+and the shared ADB server. CI may upload this sanitized diagnostic file on
+failure, never the raw emulator log. Full guide, native and browser checks
+remain required before Pages upload/deployment.
 
 ## Origin and scope
 The operator requests syntax colors appropriate to each example language and

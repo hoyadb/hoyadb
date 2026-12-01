@@ -1285,3 +1285,7 @@
 - id: DEF-0074
   title: Parallel overlay fixtures compete for the unproven coordinator
   file: defects/DEF-0074-parallel-unproven-overlay-fixtures.md
+
+- id: DEF-0075
+  title: Hosted documentation emulator boot times out without usable diagnostics
+  file: defects/DEF-0075-hosted-emulator-startup-diagnostics.md

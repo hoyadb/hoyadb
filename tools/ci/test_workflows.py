@@ -53,6 +53,19 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("needs: build", pages)
         self.assertIn("path: docs/public/dist", pages)
 
+    def test_pages_preflights_discoverable_emulator_before_expensive_builds(self):
+        pages = (ROOT / '.github/workflows/pages.yml').read_text()
+        commands = ['avdmanager create avd', 'python3 docs/public/run_kotlin.py probe',
+                    'cargo install wasm-bindgen-cli', 'python3 docs/public/verify.py']
+        positions = [pages.index(command) for command in commands]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn('export HOYADB_EMULATOR_PORT=5584', pages)
+        self.assertIn('HOYADB_EMULATOR_PORT=%s', pages)
+        diagnostic = pages.split('- name: Retain redacted emulator startup diagnostics', 1)[1]
+        self.assertIn('if: failure()', diagnostic)
+        self.assertIn('path: target/documentation-languages/kotlin/logs/emulator-diagnostics.txt', diagnostic)
+        self.assertNotIn('emulator.log', diagnostic)
+
     def test_native_jobs_provision_tools_on_hosted_intel_macos(self):
         for name in ['release-candidate.yml', 'pages.yml']:
             workflow = (ROOT / '.github/workflows' / name).read_text()

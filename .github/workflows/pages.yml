@@ -34,14 +34,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo install wasm-bindgen-cli --version 0.2.129 --locked --root "$RUNNER_TEMP/wasm-bindgen"
-          printf 'HOYADB_WASM_BINDGEN=%s\n' "$RUNNER_TEMP/wasm-bindgen/bin/wasm-bindgen" >> "$GITHUB_ENV"
           sdkmanager 'emulator' 'system-images;android-37.0;google_apis_playstore_ps16k;x86_64'
           export ANDROID_USER_HOME="$PWD/target/phase-seven-native/android-user"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           printf 'no\n' | avdmanager create avd --name hoyadb_phase7_owned_ps16k \
             --package 'system-images;android-37.0;google_apis_playstore_ps16k;x86_64'
+          export HOYADB_EMULATOR_PORT=5584
+          printf 'HOYADB_EMULATOR_PORT=%s\n' "$HOYADB_EMULATOR_PORT" >> "$GITHUB_ENV"
+          python3 docs/public/run_kotlin.py probe
+          cargo install wasm-bindgen-cli --version 0.2.129 --locked --root "$RUNNER_TEMP/wasm-bindgen"
+          printf 'HOYADB_WASM_BINDGEN=%s\n' "$RUNNER_TEMP/wasm-bindgen/bin/wasm-bindgen" >> "$GITHUB_ENV"
       - name: Verify and build the complete public documentation
         shell: bash
         run: |
@@ -60,6 +63,14 @@ jobs:
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: docs/public/dist
+      - name: Retain redacted emulator startup diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: documentation-emulator-diagnostics-${{ github.run_id }}
+          path: target/documentation-languages/kotlin/logs/emulator-diagnostics.txt
+          if-no-files-found: ignore
+          retention-days: 7
 
   deploy:
     needs: build

@@ -105,6 +105,15 @@ were checked on 2026-11-30; HTTPS enforcement is enabled. No successful
 documentation deployment has been observed yet. No native or browser checks
 are skipped.
 
+Before expensive documentation builds, a five-minute owned-emulator health
+probe checks x86_64/API37/16KiB boot on console port 5584 (ADB port 5585, within
+default discovery). `HOYADB_EMULATOR_PORT` selects this explicit CI port; an
+unset variable preserves the existing local default. Boot health creates no
+guide execution evidence. Actual guide execution retains its separate
+900-second boot budget. Startup failures retain a bounded, redacted diagnostic
+artifact for seven days; raw emulator logs are not uploaded. The helper reaps
+only its launched process and leaves the shared ADB server running.
+
 ## Rules
 
 External actions are SHA-pinned and tracked by Dependabot. Native and Pages jobs
