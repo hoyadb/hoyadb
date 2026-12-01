@@ -5,7 +5,7 @@ type: spec
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 parents: [ARC-0001]
 satisfies: [REQ-0048, NFR-0005]
 depends_on: [SPEC-0050, SPEC-0047, ADR-0034, ADR-0035]
@@ -42,6 +42,9 @@ native runtime acceptance. Preserve unrelated documentation and branding edits.
 6. Restrict release environments to main and require publication review. Enable
    private vulnerability reporting and document the actual channel. Test registry
    authentication and signing without publishing a package as a probe.
+   This check is independently dispatchable before creating an immutable tag
+   and does not require candidate artifacts. It uses the same protected
+   environments and checks as release promotion.
 7. Release only after fresh hosted verification, installed package checks,
    required native runtime acceptance and review of the final source cut. Tags
    and published versions are immutable. Never overwrite a release on retry.
