@@ -61,10 +61,12 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(positions, sorted(positions))
         self.assertIn('export HOYADB_EMULATOR_PORT=5584', pages)
         self.assertIn('HOYADB_EMULATOR_PORT=%s', pages)
-        diagnostic = pages.split('- name: Retain redacted emulator startup diagnostics', 1)[1]
+        diagnostic = pages.split('- name: Retain redacted emulator startup diagnostics', 1)[1].split('\n  build:', 1)[0]
         self.assertIn('if: failure()', diagnostic)
-        self.assertIn('path: target/documentation-languages/kotlin/logs/emulator-diagnostics.txt', diagnostic)
+        self.assertIn('path: |\n            target/documentation-languages/kotlin/logs/emulator-diagnostics.txt\n'
+                      '            target/documentation-languages/kotlin/logs/emulator-startup-sample.txt', diagnostic)
         self.assertNotIn('emulator.log', diagnostic)
+        self.assertNotIn('*', diagnostic)
 
     def test_manual_boot_observation_runs_only_after_failure_and_cannot_admit_pages(self):
         pages = (ROOT / '.github/workflows/pages.yml').read_text()

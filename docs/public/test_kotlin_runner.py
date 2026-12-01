@@ -222,6 +222,39 @@ class StartupDiagnostics(unittest.TestCase):
             self.assertIn('vm.heapSize=not recorded', output)
             self.assertIn('boot_completed=not observed', output)
 
+    def test_startup_sample_keeps_middle_failures_and_redacts_complete_authentication_lines(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'emulator.log'
+            path.write_text('ordinary startup\n' * 2000 +
+                            'pubkey=SYNTHETIC_PUBLIC_KEY\nauthorization=SYNTHETIC_TOKEN\n'
+                            "[ 30.0] init: Service 'zygote' (pid 400) exited with status 1\n" +
+                            'ordinary guest startup\n' * 70000 + 'OUTSIDE_INPUT_SAMPLE\n')
+            reply = types.SimpleNamespace(stdout='offline', stderr='', returncode=1)
+            with patch.object(run_kotlin.subprocess, 'run', return_value=reply), redirect_stdout(io.StringIO()):
+                run_kotlin.boot_diagnostics(path)
+            sample = path.with_name('emulator-startup-sample.txt').read_bytes()
+            self.assertIn(b"Service 'zygote' (pid 400) exited with status 1", sample)
+            self.assertNotIn(b'SYNTHETIC_PUBLIC_KEY', sample)
+            self.assertNotIn(b'SYNTHETIC_TOKEN', sample)
+            self.assertNotIn(b'OUTSIDE_INPUT_SAMPLE', sample)
+            self.assertLessEqual(len(sample), 1048576)
+
+    def test_startup_sample_discards_boundary_authentication_and_bounds_utf8_output(self):
+        for content in [b'FIRST_LINE\nauthorization=' + b'SYNTHETIC_BOUNDARY_SECRET' * 60000 + b'\nLAST_LINE\n',
+                        b'FIRST_LINE\n' + b'\xff\n' * 524288]:
+            with self.subTest(prefix=content[:10]), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / 'emulator.log'; path.write_bytes(content)
+                reply = types.SimpleNamespace(stdout='offline', stderr='', returncode=1)
+                with patch.object(run_kotlin.subprocess, 'run', return_value=reply), redirect_stdout(io.StringIO()):
+                    run_kotlin.boot_diagnostics(path)
+                sample = path.with_name('emulator-startup-sample.txt').read_bytes()
+                self.assertIn(b'FIRST_LINE', sample)
+                self.assertNotIn(b'SYNTHETIC_BOUNDARY_SECRET', sample)
+                self.assertNotIn(b'LAST_LINE', sample)
+                self.assertLessEqual(len(sample), 1048576)
+                sample.decode(errors='strict')
+                self.assertTrue(sample.endswith(b'\n'), 'partial output line was retained')
+
 
 class BootObservation(unittest.TestCase):
     def test_observation_checks_actual_facts_cleans_up_and_never_writes_guide_evidence(self):

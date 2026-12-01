@@ -171,3 +171,25 @@ its boot-time Logcat service permission to start. A synthetic guest message
 was not captured. Do not enable that unsuccessful capture or change SELinux.
 Regression tests must cover missing/invalid numeric settings, middle-of-log
 service events, bounded redaction and the failure-only observation boundary.
+
+## Confirmed guest restart loop (2026-12-01)
+
+[Run 46582136057](https://github.com/hoyadb/hoyadb/actions/runs/46582136057)
+records effective CPU2/RAM4096/heap576, matching the passing local control.
+Its bounded guest sample contains 11 Zygote starts and 10 exits, no adbd start
+and no boot-completed action. A longer timeout alone does not explain that
+restart loop. The precise crash cause is still unknown; head/tail output omits
+the intervening exit details. Do not retry an unchanged longer boot as a fix.
+
+Retain a separate complete-line sample of at most the first MiB of this owned
+startup log, applying authentication redaction before any output-size bound.
+Cap the UTF-8 artifact to one MiB too, dropping any partial final line. Upload
+only the two explicitly named sanitized text files, never the raw log or a
+directory/glob. A synthetic middle-of-log failure must survive in the sample;
+authentication fields and a long field crossing the input boundary must not.
+This changes diagnostics only, without modifying guest security or any gate.
+
+A fresh local control of the documented emulator `-shell` flag did not observe
+execution of its synthetic read-only identity/log command within 180 seconds.
+It killed and reaped only its own process. This unsuccessful console option is
+not enabled in CI; the image's security settings remain unchanged.
