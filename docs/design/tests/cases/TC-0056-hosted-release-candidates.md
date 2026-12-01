@@ -49,6 +49,10 @@ tags: [distribution, regression, security]
    and failure both clean up only the launched process and leave existing
    guide evidence unchanged. Existing devices reject before launch or stop.
    A measured late boot never changes the failed job or admits Pages.
+   A separate startup sample retains a middle-of-log failure while excluding
+   authentication fields, a long field crossing the input boundary and bytes
+   beyond the first MiB. UTF-8 expansion still respects the one-MiB output cap
+   and complete-line boundary. CI names only the two sanitized artifacts.
 
 Run the contribution, CI-tooling, packaging, native-tooling, compatibility and
 traceability checks. Report hosted/native execution and external account gates

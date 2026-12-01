@@ -422,6 +422,11 @@ def boot_diagnostics(log_path):
     output = (f'Owned emulator {SERIAL}; ADB state: {state}\nGuest kernel memory: {memory}\n'
               + startup_summary(prefix) + '\n'
               + sanitized_emulator_text(context) + '\n')
+    sample = (sanitized_emulator_text(prefix) + '\n').encode() if prefix else b''
+    if len(sample) > 1048576:
+        # Redact before bounding output; replacement characters may expand UTF-8 bytes.
+        sample = sample[:1048576].rpartition(b'\n')[0] + b'\n'
+    log_path.with_name('emulator-startup-sample.txt').write_bytes(sample)
     log_path.with_name('emulator-diagnostics.txt').write_text(output)
     print(output, flush=True)
 

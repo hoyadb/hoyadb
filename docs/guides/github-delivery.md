@@ -147,9 +147,12 @@ without inventing a threshold for memory remaining after kernel reservations.
 `HOYADB_EMULATOR_PORT` selects this explicit CI port; an unset variable preserves
 the existing local default. Boot health creates no
 guide execution evidence. Actual guide execution retains its separate
-900-second boot budget. Startup failures retain a bounded, redacted diagnostic
-artifact for seven days; raw emulator logs are not uploaded. The helper reaps
-only its launched process and leaves the shared ADB server running.
+900-second boot budget. Startup failures retain `emulator-diagnostics.txt` and
+`emulator-startup-sample.txt` for seven days. The latter preserves intervening
+startup failures, with both input and UTF-8 output bounded to one MiB. Both use
+complete lines and authentication redaction; raw logs and directory/glob uploads
+are forbidden. The helper reaps only its launched process and leaves the shared
+ADB server running.
 
 For startup investigation, manually dispatch `pages.yml` with `observe_boot=true`.
 It defaults off and runs only after a failure. The separate fresh boot may take

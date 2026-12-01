@@ -37,6 +37,9 @@ native runtime acceptance. Preserve unrelated documentation and branding edits.
    actual device facts and cleans up without creating guide evidence. Keep
    the normal preflight at 300 seconds. Bounded failure diagnostics summarize
    numeric effective hardware and sampled guest service events (DEF-0075).
+   Retain a separate complete-line, authentication-redacted startup sample,
+   bounding input and UTF-8 output to one MiB each. Upload only the two named
+   sanitized text files; raw logs and directory/glob uploads remain forbidden.
 2. Resolve Android SDK/JDK/compiler/runtime locations from explicit tool roots
    without changing the approved archive hashes or allowing Java injection.
    A relocated compiler is accepted only when its reviewed closure matches.
