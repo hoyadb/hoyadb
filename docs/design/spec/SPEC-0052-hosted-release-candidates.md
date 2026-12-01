@@ -24,6 +24,10 @@ native runtime acceptance. Preserve unrelated documentation and branding edits.
 1. Use GitHub-hosted Intel macOS for Apple builds. Install pinned build inputs
    explicitly; no developer account, local checkout path or persistent private
    cache may be required. Keep untrusted jobs isolated from publishing secrets.
+   Use the documented Intel macOS 26 image with Xcode 26.5 (17F42) and LLVM
+   20.1.8 for WASM C compilation (DEF-0076). Retain the actual two-copy Swift
+   import check and every existing packaging/provider check. A local pass with
+   that compiler is not hosted acceptance or older-Xcode compatibility proof.
 2. Resolve Android SDK/JDK/compiler/runtime locations from explicit tool roots
    without changing the approved archive hashes or allowing Java injection.
    A relocated compiler is accepted only when its reviewed closure matches.

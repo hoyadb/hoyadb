@@ -70,12 +70,19 @@ class WorkflowTests(unittest.TestCase):
         for name in ['release-candidate.yml', 'pages.yml']:
             workflow = (ROOT / '.github/workflows' / name).read_text()
             self.assertNotIn('self-hosted', workflow)
-            self.assertIn('runs-on: macos-15-intel', workflow)
+            self.assertIn('runs-on: macos-26-intel', workflow)
             self.assertIn('uses: ./.github/actions/native-tools', workflow)
         recipe = (ROOT / 'tools/ci/native.sh').read_text()
         self.assertNotIn('/Users/boristacyniak/', recipe)
         self.assertIn('--provider-nm', recipe)
         self.assertIn('--corpus', recipe)
+
+    def test_native_tool_profile_matches_the_verified_swift_compiler(self):
+        action = (ROOT / '.github/actions/native-tools/action.yml').read_text()
+        self.assertIn('DEVELOPER_DIR=/Applications/Xcode_26.5.app/Contents/Developer', action)
+        self.assertIn('brew --prefix llvm@20', action)
+        self.assertIn('xcodebuild -version', action)
+        self.assertIn('task_nm="$task_sysroot/lib/rustlib/x86_64-apple-darwin/bin/llvm-nm"', action)
 
     def test_required_status_covers_all_jobs_even_when_a_dependency_fails(self):
         ci = (ROOT / ".github/workflows/ci.yml").read_text()

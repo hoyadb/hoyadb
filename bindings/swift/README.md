@@ -45,8 +45,10 @@ rejects vendored static XCFrameworks whose slice binary names differ;
 Each slice's headers keep `hoyadb.h` at the top level, so `#include <hoyadb.h>`
 is unchanged. The `HoyaNative` module map lives in `Headers/HoyaNative/`. An app
 that receives the framework through both SwiftPM and the React Native pod
-therefore has two copies on its search paths; clang uses the first module map
-it finds rather than reporting `redefinition of module 'HoyaNative'`.
+therefore has two copies on its search paths. The actual two-copy import passes
+with the Xcode 26.5 (17F42) CI profile. Xcode 26.3 rejected those duplicate maps
+in the hosted candidate (DEF-0076); this layout does not establish mixed-manager
+compatibility with that older compiler.
 `check_artifacts.py` checks the slices, basenames, header layout, a
 two-copy `import HoyaNative` and the recorded hashes. It also accepts the path
 of a packed copy of the framework after the required digest argument:

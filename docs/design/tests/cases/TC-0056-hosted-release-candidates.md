@@ -38,6 +38,10 @@ tags: [distribution, regression, security]
    runtime inputs. Language/API 2.1 code must compile with strict warnings and
    emit Java 8 bytecode; a source deprecation must still fail. Only the expected
    version diagnostics for this retained compatibility profile are suppressed.
+8. Select Intel macOS 26/Xcode 26.5 (17F42) and LLVM 20.1.8 for hosted builds.
+   Run the unchanged two-package-manager Swift import that failed on Xcode
+   26.3, the complete native checks and the actual WASM build (DEF-0076).
+   No compiler flag, duplicate-map check or provider gate is weakened.
 
 Run the contribution, CI-tooling, packaging, native-tooling, compatibility and
 traceability checks. Report hosted/native execution and external account gates

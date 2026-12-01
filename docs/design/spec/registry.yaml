@@ -1289,3 +1289,7 @@
 - id: DEF-0075
   title: Hosted documentation emulator boot times out without usable diagnostics
   file: defects/DEF-0075-hosted-emulator-startup-diagnostics.md
+
+- id: DEF-0076
+  title: Hosted Xcode 26.3 rejects duplicate Swift package manager module maps
+  file: defects/DEF-0076-hosted-swift-duplicate-module-import.md

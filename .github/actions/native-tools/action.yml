@@ -27,12 +27,13 @@ runs:
         "$task_rg_root/rg" --version
         export PATH="$task_rg_root:$PATH"
         printf '%s\n' "$task_rg_root" >> "$GITHUB_PATH"
-        export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
+        export DEVELOPER_DIR=/Applications/Xcode_26.5.app/Contents/Developer
         test -d "$DEVELOPER_DIR"
         export JAVA_HOME="${JAVA_HOME_17_X64:?JDK 17 is required}"
         export ANDROID_SDK_ROOT="${ANDROID_HOME:?Android SDK is required}"
         export PATH="$JAVA_HOME/bin:$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
         xcodebuild -version
+        test "$(xcodebuild -version)" = $'Xcode 26.5\nBuild version 17F42'
         java -version
         printf 'y\n%.0s' {1..100} | sdkmanager --licenses > "$RUNNER_TEMP/android-licenses.txt"
         sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.1.12297006' 'platform-tools'
@@ -42,8 +43,9 @@ runs:
         task_sysroot=$(rustc --print sysroot)
         task_nm="$task_sysroot/lib/rustlib/x86_64-apple-darwin/bin/llvm-nm"
         "$task_nm" --version
-        task_wasm_llvm="$(brew --prefix llvm@18)/bin"
+        task_wasm_llvm="$(brew --prefix llvm@20)/bin"
         "$task_wasm_llvm/clang" --version
+        [[ "$("$task_wasm_llvm/clang" --version)" == *'version 20.1.8'* ]]
         printf 'DEVELOPER_DIR=%s\nJAVA_HOME=%s\nANDROID_SDK_ROOT=%s\nHOYADB_RUST_SYSROOT=%s\nHOYADB_NATIVE_NM=%s\n' \
           "$DEVELOPER_DIR" "$JAVA_HOME" "$ANDROID_SDK_ROOT" "$task_sysroot" "$task_nm" >> "$GITHUB_ENV"
         printf 'CC_wasm32_unknown_unknown=%s\nAR_wasm32_unknown_unknown=%s\n' \
