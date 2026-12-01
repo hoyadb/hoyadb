@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {spawn} from 'node:child_process';
-import {readFile,mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {readFile,mkdtemp,mkdir,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve,extname,sep} from 'node:path';
 const root=resolve('.'),profile=await mkdtemp(join(tmpdir(),'hoyadb-app-browser-'));
@@ -38,5 +38,6 @@ try{
   if(rows[0]?.body!=='protected'||!protection.encrypted)throw Error('protected reopen failed');return protection;
  })()`);
  const report={status:'passed',date:new Date().toISOString(),browser:await call('Browser.getVersion'),checks:['same public Todo app in real browser dedicated worker','query/observer/async handler/rollback/plain backend/entity patches','protected OPFS create/write/close/reopen with caller key','missing key rejected before storage open'],protection};
+ await mkdir('target/binding-application',{recursive:true});
  await writeFile('target/binding-application/browser.json',JSON.stringify(report,null,2)+'\n');console.log('PASS real Chrome application tutorial + protected OPFS reopen');
 }finally{socket?.close();browser.kill('SIGTERM');await new Promise(r=>browser.once('exit',r));await new Promise(r=>server.close(r));await rm(profile,{recursive:true,force:true});}

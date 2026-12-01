@@ -5,7 +5,7 @@ type: spec
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-28
-updated: 2026-10-28
+updated: 2026-12-01
 parents: [ARC-0002]
 satisfies: [REQ-0046, REQ-0047, REQ-0010, REQ-0011, REQ-0023]
 depends_on: [API-0012, API-0011, SPEC-0041, UX-0003]
@@ -52,6 +52,11 @@ builders/operators, plain values, async scoped atomicity, dependencies, observer
 cleanup, retained recovery, failed transport, pull/epoch timers and wrong key
 preflight. Run existing JS tests, package/type checks and HTML/link/browser
 checks. Source-only Swift/Kotlin reference stays labelled; JVM remains held.
+
+Browser acceptance also runs from a fresh task-owned checkout view with no
+pre-existing output directory. Create the report parent, retain only the actual
+successful browser result, and include the regression runner in verification
+source hashes. Existing browser/worker/protected-storage assertions remain.
 
 ## Rollback
 Revert only the facade additions, exports, tests and docs. No persisted format

@@ -25,6 +25,7 @@ def source_hashes(kotlin_evidence=False):
     for name in ['Cargo.toml','Cargo.lock','rust-toolchain.toml','crates/hoyadb-web/Cargo.toml','crates/hoyadb-web/Cargo.lock','docs/public/site.json','docs/public/symbols.json','crates/hoyadb-native/Cargo.toml','crates/hoyadb-native/Cargo.lock','bindings/swift/Package.swift',
                  'packages/client/package.json','packages/testing/package.json',
                  'tools/javascript/scripts/build.mjs','tools/javascript/scripts/application-browser.mjs',
+                 'tools/javascript/scripts/application-browser.test.mjs',
                  'tests/packaging/javascript/application-row-types.ts','bindings/android/toolchain-review.json']:
         path = REPO/name
         if path.exists(): paths.add(path)
@@ -106,7 +107,7 @@ def main(kotlin_evidence=False):
     run('swift-format', ['xcrun','swift-format','lint','--strict','examples/swift/Sources/TodoGuide/main.swift','examples/swift/Package.swift'])
     run('swift', ['python3','docs/public/run_native.py','swift'])
     run('c', ['python3','docs/public/run_native.py','c'])
-    run('application-browser', ['node','tools/javascript/scripts/application-browser.mjs'])
+    run('application-browser', ['node','--test','tools/javascript/scripts/application-browser.test.mjs'])
     run('example-lint', ['cargo','clippy','--manifest-path','examples/Cargo.toml','--all-targets','--offline','--locked','--','-D','warnings'], env)
     run('search', ['node','docs/public/test_search.mjs'])
     after = source_hashes(kotlin_evidence=kotlin_evidence)
