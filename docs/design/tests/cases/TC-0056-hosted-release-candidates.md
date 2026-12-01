@@ -29,6 +29,9 @@ tags: [distribution, regression, security]
 5. Run the final workflows on GitHub-hosted machines. Verify registry credentials
    and a disposable signature without releasing artifacts; publication remains
    a separately reviewed operation on the exact candidate.
+   Credential verification is independently dispatchable on main before any
+   tag or candidate artifact exists, retains both protected environments, and
+   contains no publishing command.
 6. Execute complete Pages verification, including native language examples and
    browser checks. Do not infer platform execution from a source-only check.
 7. Execute `docs/public/check_kotlin_compiler.py` with the reviewed compiler and

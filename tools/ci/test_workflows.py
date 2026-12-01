@@ -73,6 +73,25 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(set(needs.replace(" ", "").split(",")), jobs - {"required-checks"})
         self.assertIn("CI_JOB_RESULTS: ${{ toJSON(needs) }}", aggregate)
 
+    def test_registry_credentials_can_be_checked_before_tagging_or_publishing(self):
+        eligible = []
+        for path in (ROOT / '.github/workflows').glob('*.yml'):
+            workflow = path.read_text()
+            if ('workflow_dispatch:' in workflow and 'tools/ci/central_auth.py' in workflow
+                    and 'npm whoami' in workflow and not any(value in workflow for value in
+                    ['inputs.tag', 'candidate_run_id', 'download-artifact@'])):
+                eligible.append(workflow)
+        self.assertTrue(eligible, 'Registry credentials require a release tag or candidate artifacts')
+        for workflow in eligible:
+            self.assertIn("github.ref == 'refs/heads/main'", workflow)
+            self.assertIn('environment: npm', workflow)
+            self.assertIn('environment: maven-central', workflow)
+            self.assertIn('tools/ci/gpg_signing.py', workflow)
+            self.assertIn('contents: read', workflow)
+            for forbidden in ['npm publish', 'gh release create', 'publisher/upload', 'contents: write',
+                              'pull_request:', 'secrets: inherit']:
+                self.assertNotIn(forbidden, workflow)
+
     def test_all_npm_packages_include_the_selected_license(self):
         for name in ("client", "testing", "react-native"):
             self.assertEqual((ROOT / "packages" / name / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())

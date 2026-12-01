@@ -13,6 +13,16 @@ and validates installed client/testing tarballs. `Required checks` succeeds only
 when every prerequisite job succeeds. Coverage and mutation gates are unchanged.
 PR jobs have read-only repository access, no secrets and no submodules.
 
+[Registry credentials](../../.github/workflows/registry-check.yml) can be
+dispatched from main before any tag or candidate exists. Its protected `npm`
+and `maven-central` jobs request the existing environment review, then check
+bootstrap npm token identity, Central authentication and the configured GPG
+identity using task-owned probe text. No package is uploaded or published.
+The Central check distinguishes anonymous denial from an authenticated
+not-found response; this proves token acceptance, not namespace publication
+permission. `npm whoami` likewise does not prove package creation permission.
+Run this check before creating an immutable release tag.
+
 [Release candidate](../../.github/workflows/release-candidate.yml) is dispatched
 from main with a planned version such as `v0.1.0`. It runs CI and builds Apple,
 Android, Maven and RN artifacts from that exact commit, without creating a tag
@@ -67,13 +77,10 @@ checks tag ancestry, package metadata, the candidate run's repository/workflow/
 branch/event/success, exact artifact inventory, unchanged source inventory and
 the generated Swift manifest. It reruns CI on the tag. Promotion downloads the
 original candidate artifacts; it never rebuilds a different Apple ZIP behind
-an already reviewed checksum. Start with `publish: false` to verify promotion. Its main-restricted `npm` and
-`maven-central` jobs request environment review, then check npm token identity,
-Central authentication and a signature over task-owned probe text. They upload
-nothing. The protected Central lookup distinguishes anonymous denial from an
-authenticated not-found response; this is evidence of token acceptance, not
-namespace publication permission. `npm whoami` likewise does not prove package
-creation permission. Real candidate validation/publication remains separate.
+an already reviewed checksum. Start with `publish: false` to verify promotion;
+it calls the same protected credential workflow using the checked tagged source.
+Named secrets are passed explicitly and the called jobs select their protected
+environments. Real candidate validation/publication remains separate.
 
 With `publish: true`, main-restricted environments govern Central, GitHub
 Releases and npm. Signing requires the primary fingerprint
