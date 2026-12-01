@@ -129,3 +129,19 @@ redaction. Discard partial lines at byte boundaries so a long authentication
 field cannot lose its identifying label and expose its suffix. Synthetic tests
 must reject missing early context and boundary-field disclosure. No observed
 credential disclosure is claimed. Keep every boot/execution/deployment gate.
+
+## Explicit API37 memory profile (2026-12-01)
+
+The passing local r08 probe reports an increase to 4096MB and guest kernel
+memory `3994464K/4193744K available`. The failed hosted probe still relies on
+AVD defaults; its effective allocation and generated hardware profile were not
+retained. Do not claim a particular CI RAM size from the small kernel tables.
+
+Google's [emulator release notes](https://developer.android.com/studio/releases/emulator)
+require at least 4GB for API37. Request `-memory 4096` explicitly, record selected
+generated AVD settings before boot, and extract only the numeric early kernel
+memory summary for failure diagnostics. Bound that scan to the first MiB and
+retain the same redacted head/tail context. Do not add a guessed available-memory
+threshold: kernel-reserved memory makes that different from configured RAM.
+Fresh hosted boot and actual guide execution remain the acceptance gates; this
+resource configuration is not yet a confirmed explanation of the timeout.

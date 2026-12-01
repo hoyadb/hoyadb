@@ -139,6 +139,11 @@ probe checks x86_64/API37/16KiB boot on console port 5584 (ADB port 5585, within
 default discovery). Installed emulator/image metadata and bounded startup head
 and tail context help distinguish host setup from guest boot failures. Partial
 boundary lines are discarded before authentication redaction.
+The helper explicitly requests 4096MB for API37, matching Google's
+[documented minimum](https://developer.android.com/studio/releases/emulator).
+CI records selected generated AVD settings; failure diagnostics extract only
+numeric guest kernel memory from a bounded scan. This records actual allocation
+without inventing a threshold for memory remaining after kernel reservations.
 `HOYADB_EMULATOR_PORT` selects this explicit CI port; an unset variable preserves
 the existing local default. Boot health creates no
 guide execution evidence. Actual guide execution retains its separate

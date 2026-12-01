@@ -18,6 +18,8 @@ tags: [documentation, syntax-highlighting, bindings]
     Given the task-owned x86_64 API37 emulator with 16KiB pages
     When Pages preflights it on console port 5584 before expensive builds
     Then emulator version and acceleration checks must succeed before boot
+    And API37 startup explicitly requests 4096MB instead of relying on AVD RAM defaults
+    And generated AVD hardware settings and numeric guest kernel memory are recorded
     And missing host libraries or failed acceleration reject without starting a device
     And health success leaves guide execution reports untouched
     And a foreign AVD or malformed explicit port rejects before device interaction
