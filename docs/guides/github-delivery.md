@@ -128,6 +128,9 @@ URL `https://hoyadb.github.io/hoyadb/`). DNS and GitHub's approved certificate
 were checked on 2026-11-30; HTTPS enforcement is enabled. Verify the current
 workflow result and live URL before declaring deployment successful. Every
 native example and browser check remains required.
+Browser application acceptance uses a fresh task-owned checkout view without
+prior output directories, then retains its real result at the usual report path
+(DEF-0077). The regression runner is included in verification source hashes.
 
 Before expensive documentation builds, a five-minute owned-emulator health
 probe first requires successful emulator version and acceleration checks.

@@ -1293,3 +1293,7 @@
 - id: DEF-0076
   title: Hosted Xcode 26.3 rejects duplicate Swift package manager module maps
   file: defects/DEF-0076-hosted-swift-duplicate-module-import.md
+
+- id: DEF-0077
+  title: Browser application acceptance cannot write its report on a clean checkout
+  file: defects/DEF-0077-browser-report-parent-missing.md

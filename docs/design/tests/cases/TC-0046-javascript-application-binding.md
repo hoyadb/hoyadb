@@ -5,7 +5,7 @@ type: test-case
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-28
-updated: 2026-10-28
+updated: 2026-12-01
 parents: [TP-0001]
 verifies: [SPEC-0042, API-0012, REQ-0046, REQ-0047]
 tags: [javascript, application-api, regression]
@@ -80,4 +80,10 @@ Feature: Use the friendly binding without replacing core behavior
     And code regions come from the same executed application file
     And missing, duplicate or nested snippet regions fail the build
     And all previous examples, package types and local links still pass
+  Scenario: APP10 browser acceptance on a clean checkout
+    Given a fresh task-owned checkout view without a target directory
+    When the real browser application and protected OPFS acceptance runs
+    Then its report parent is created and its actual passing result is retained
+    And prior local output is not a prerequisite for success
+    And verification hashes include the regression runner
 ```

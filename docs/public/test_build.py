@@ -13,6 +13,7 @@ class DocumentationTests(unittest.TestCase):
         hashes = verify.source_hashes()
         for path in ['packages/client/package.json', 'packages/testing/package.json',
                      'tools/javascript/scripts/build.mjs', 'tools/javascript/scripts/application-browser.mjs',
+                     'tools/javascript/scripts/application-browser.test.mjs',
                      'docs/public/language-examples.json', 'docs/public/example-completions.json',
                      'examples/typescript.ts', 'examples/react-native-bootstrap.mjs',
                      'examples/swift/Sources/TodoGuide/main.swift',
