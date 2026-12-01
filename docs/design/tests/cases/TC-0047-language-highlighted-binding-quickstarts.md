@@ -24,6 +24,8 @@ tags: [documentation, syntax-highlighting, bindings]
     And health success leaves guide execution reports untouched
     And a foreign AVD or malformed explicit port rejects before device interaction
     And the probe stops only the emulator process it started
+    And an ADB ownership-query or shutdown error still kills and reaps its process before propagating
+    And successful graceful shutdown avoids a forced process kill
     And startup requires three consecutive successful owned-AVD and boot-property checks
     And an ADB restart or timeout resets readiness before any guide preparation
     When startup exits or times out

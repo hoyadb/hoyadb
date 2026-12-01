@@ -24,6 +24,10 @@ documentation builds. This probe preserves guide execution reports and stops
 only a process it started. Actual guide execution keeps its 900-second boot
 budget, artifact validation and completion marker.
 
+Shutdown must kill and reap its launched process even if the ADB ownership query
+or console shutdown raises; retain the original error after cleanup. Never send
+a console shutdown without matching ownership (DEF-0078).
+
 Startup exit/timeout retains only bounded, redacted owned-process diagnostics
 and selected-serial state. Reap the launched emulator; preserve other emulators
 and the shared ADB server. CI may upload this sanitized diagnostic file on

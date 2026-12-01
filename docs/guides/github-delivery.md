@@ -157,6 +157,10 @@ complete lines and authentication redaction; raw logs and directory/glob uploads
 are forbidden. The helper reaps only its launched process and leaves the shared
 ADB server running.
 
+Shutdown also retains its owned-process kill/reap fallback when ADB ownership or
+console shutdown raises, while propagating that error (DEF-0078). This cleanup
+guarantee does not identify or fix the intermittent guest restart loop.
+
 For startup investigation, manually dispatch `pages.yml` with `observe_boot=true`.
 It defaults off and runs only after a failure. The separate fresh boot may take
 up to the existing 900-second guide budget, reports elapsed time and actual
