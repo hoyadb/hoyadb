@@ -5,7 +5,7 @@ type: ux
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-27
-updated: 2026-10-27
+updated: 2026-11-26
 parents: [ARC-0001]
 satisfies: [REQ-0047]
 depends_on: [API-0004, API-0011]
@@ -76,3 +76,21 @@ The tokens and building blocks above are formalized in the
 type, radius, focus, spacing and layout values, and CMP-0001 to CMP-0005 define the page shell, search, verified code
 example, link card and callout. No visual value changed. TOK-0001 records one
 measured gap: the search input border is 2.62:1, below SC 1.4.11's 3:1.
+
+## Botanical refresh — 2026-11-26
+The operator requested inspiration from [Monstera](https://www.monstera-app.com/).
+Its green/pale-panel/rounded-card direction informs original hoyadb styles.
+TOK-0001 supersedes the earlier accent, subtle surface, radius and heading
+weight values; the search control boundary now reaches 3:1. CMP-0001 defines
+the pale homepage introduction and current-page sidebar state. CMP-0004 adds a
+primary getting-started card and hover feedback. Offline assets, system fonts,
+content, language labels and verification boundaries remain part of the contract.
+
+## Validated mint–cyan identity — 2026-11-26
+After logo review, the operator selected the mint–cyan gradient concept and
+requested its documentation application. This supersedes the botanical colors
+and organic panels above. TOK-0001 now defines dark reading surfaces, solid
+mint links, compact corners and the identity gradient. CMP-0001 adds the local
+SVG header mark and favicon; CMP-0004 applies the gradient to the primary card
+with dark text. Reading order, copy and platform/verification boundaries remain.
+Print uses dark text on white, with gradient fills removed.

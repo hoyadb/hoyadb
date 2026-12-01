@@ -53,6 +53,23 @@ try {
     await new Promise(resolve => setTimeout(resolve, 50));
   }
   assert.equal(await evaluate('location.protocol'), 'file:');
+  const design = await evaluate(`(() => {
+    const intro = getComputedStyle(document.querySelector('.home .page-intro'));
+    const primary = document.querySelector('.card-primary');
+    const current = document.querySelectorAll('nav[aria-label="Documentation"] [aria-current="page"]');
+    const logo = document.querySelector('.brand img');
+    return {page:getComputedStyle(document.documentElement).backgroundColor,
+      scheme:getComputedStyle(document.documentElement).colorScheme, corner:intro.borderBottomRightRadius,
+      primary:getComputedStyle(primary).backgroundImage,
+      primaryText:getComputedStyle(primary.querySelector('strong')).color,
+      destination:primary.getAttribute('href'), current:[...current].map(link=>link.getAttribute('href')),
+      logoLoaded:logo.complete && logo.naturalWidth > 0,
+      logoSource:logo.getAttribute('src'), favicon:document.querySelector('link[rel="icon"]').getAttribute('href')};
+  })()`);
+  assert.deepEqual(design, {page:'rgb(11, 13, 18)', scheme:'dark', corner:'12px',
+    primary:'linear-gradient(135deg, rgb(154, 245, 189), rgb(57, 224, 195), rgb(64, 175, 255))',
+    primaryText:'rgb(11, 13, 18)', destination:'getting-started.html', current:['index.html'],
+    logoLoaded:true, logoSource:'assets/hoyadb-mark.svg', favicon:'assets/hoyadb-mark.svg'});
   await evaluate('document.getElementById("search").value="migrations"; document.getElementById("search").dispatchEvent(new Event("input"))');
   assert.ok(await evaluate('document.getElementById("search-results").textContent.includes("Changing a schema")'));
   await evaluate('document.getElementById("search").value="zzzz-no-page"; document.getElementById("search").dispatchEvent(new Event("input"))');
@@ -79,6 +96,15 @@ try {
   await evaluate('scrollTo(0,0)');
   const desktop = await c('Page.captureScreenshot', {format:'png'});
   await writeFile('target/public-documentation/desktop.png', Buffer.from(desktop.data,'base64'));
+  await c('Emulation.setEmulatedMedia', {media:'print'});
+  const primaryBounds = await evaluate('(() => {const r=document.querySelector(".card-primary").getBoundingClientRect();return {x:r.x+10,y:r.y+10};})()');
+  await c('Input.dispatchMouseEvent', {type:'mouseMoved', ...primaryBounds});
+  assert.equal(await evaluate('document.querySelector(".card-primary").matches(":hover")'), true);
+  const printed = await evaluate('({background:getComputedStyle(document.querySelector(".card-primary")).backgroundColor,text:getComputedStyle(document.querySelector(".card-primary strong")).color})');
+  assert.deepEqual(printed, {background:'rgba(0, 0, 0, 0)', text:'rgb(23, 33, 43)'});
+  assert.equal(await evaluate('getComputedStyle(document.documentElement).backgroundColor'), 'rgb(255, 255, 255)');
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".card-primary")).backgroundImage'), 'none');
+  await c('Emulation.setEmulatedMedia', {media:''});
   assert.ok(requests.length > 0);
   assert.ok(requests.every(url => url.startsWith('file:') || url.startsWith('data:')), 'site must load only local/embedded resources');
   const pages = JSON.parse(await readFile('docs/public/site.json', 'utf8'));
@@ -95,6 +121,8 @@ try {
     assert.ok(loaded, page.slug+' must load');
     const bounds = await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');
     assert.ok(bounds.scroll <= bounds.width, page.slug+' overflow '+JSON.stringify(bounds));
+    const current = await evaluate('[...document.querySelectorAll(\'nav[aria-label="Documentation"] [aria-current="page"]\')].map(link=>link.getAttribute("href"))');
+    assert.deepEqual(current, [page.slug+'.html'], page.slug+' current navigation');
   }
   assert.ok(requests.every(url => url.startsWith('file:') || url.startsWith('data:')), 'all pages must load only local/embedded resources');
   // LANG02: inspect the actual generated colors and selectable source in Chrome.
@@ -103,6 +131,9 @@ try {
     if (await evaluate('document.readyState === "complete" && !!document.querySelector(".syntax-keyword")')) break;
     await new Promise(resolve=>setTimeout(resolve,30));
   }
+  await c('Emulation.setEmulatedMedia', {media:'print'});
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".syntax-keyword")).color'), 'rgb(23, 33, 43)');
+  await c('Emulation.setEmulatedMedia', {media:''});
   const syntax = await evaluate(`(() => {
     const selectors=['keyword','string','comment','number','type','callable','punctuation'];
     return selectors.map(kind => {
@@ -134,9 +165,9 @@ try {
   const verification = JSON.parse(await readFile('docs/public/verification.json','utf8'));
   for (const file of Object.keys(verification.source_hashes).filter(path=>path.startsWith('docs/public/')))
     sourceHashes[file] = createHash('sha256').update(await readFile(file)).digest('hex');
-  for (const file of ['docs/public/assets/style.css', 'docs/public/assets/search.js', 'docs/public/site.json', ...pages.filter(p=>!['verification','sdk-declarations','native-reference','swift-reference','kotlin-reference','react-native-reference'].includes(p.slug)).map(p=>`docs/public/pages/${p.slug}.html`)]) sourceHashes[file] = createHash('sha256').update(await readFile(file)).digest('hex');
-  const report = {sourceHashes, executable, syntax, selectableCode:code, resourceSchemes:[...new Set(requests.map(url=>url.split(':')[0]))], pagesCheckedAt320:pages.length, date:new Date().toISOString(), browser:await call('Browser.getVersion'), url:'file:///<checkout>/docs/public/dist/index.html', status:'passed',
-    checks:['actual file:// search match/no-match/clear', 'Tab reaches visible skip link with focus outline', 'home page at 320/768/1440px; all configured pages at 320px without page overflow', 'desktop and mobile screenshots captured', 'all observed resources are local or embedded', 'seven distinct computed syntax colors; language/status labels; selectable source'], sizes,
+  for (const file of ['docs/public/assets/hoyadb-mark.svg', 'docs/public/assets/style.css', 'docs/public/assets/search.js', 'docs/public/site.json', ...pages.filter(p=>!['verification','sdk-declarations','native-reference','swift-reference','kotlin-reference','react-native-reference'].includes(p.slug)).map(p=>`docs/public/pages/${p.slug}.html`)]) sourceHashes[file] = createHash('sha256').update(await readFile(file)).digest('hex');
+  const report = {sourceHashes, executable, design, syntax, selectableCode:code, resourceSchemes:[...new Set(requests.map(url=>url.split(':')[0]))], pagesCheckedAt320:pages.length, date:new Date().toISOString(), browser:await call('Browser.getVersion'), url:'file:///<checkout>/docs/public/dist/index.html', status:'passed',
+    checks:['actual file:// search match/no-match/clear', 'Tab reaches visible skip link with focus outline', 'home page at 320/768/1440px; all configured pages at 320px without page overflow', 'mint–cyan SVG logo/favicon, dark surfaces, gradient primary card and getting-started destination; exactly one current navigation link on every page', 'white print surface, dark syntax and primary card text; no gradient fill when printed while hovered', 'desktop and mobile screenshots captured', 'all observed resources are local or embedded', 'seven distinct computed syntax colors; language/status labels; selectable source'], sizes,
     limitations:['Not a full screen-reader or WCAG audit.', 'No application mobile/browser storage runtime claim.']};
   await writeFile('docs/public/browser-check.json', JSON.stringify(report,null,2)+'\n');
   console.log('PASS real Chrome file:// search, keyboard focus, 320/768/1440px reflow');

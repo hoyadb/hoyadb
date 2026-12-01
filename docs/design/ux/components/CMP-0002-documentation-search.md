@@ -5,7 +5,7 @@ type: component
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-11-04
-updated: 2026-11-04
+updated: 2026-11-26
 parents: [UX-0003]
 tags: [TOK-0001, design-system, documentation]
 ---
@@ -47,7 +47,8 @@ There is no loading or error state: search is synchronous and local.
 - No keyboard trap, modal or custom key handling; results are ordinary links in
   tab order after the field (SC 2.1.1).
 - Focus uses `color.focus.ring`. The field boundary uses `color.border.control`,
-  which does not meet SC 1.4.11 (see TOK-0001 known gaps).
+  which now meets the 3:1 boundary threshold on page and subtle surfaces
+  (TOK-0001, measured by `test_design.py`; supersedes the 2026-11-04 gap).
 
 ## Tokens
 `color.text.default`, `color.surface.page`, `color.border.control`,

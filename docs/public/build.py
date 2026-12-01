@@ -259,6 +259,24 @@ def kotlin_execution_label(report):
     return f'Executed on Android emulator (x86_64, API {sdk}, app_process; not an APK build or device certification)'
 
 
+def navigation(config, current):
+    groups = []
+    for group in dict.fromkeys(page['group'] for page in config):
+        links = []
+        for page in config:
+            if page['group'] == group:
+                active = ' aria-current="page"' if page['slug'] == current else ''
+                links.append(f'<li><a href="{page["slug"]}.html"{active}>{html.escape(page["title"])}</a></li>')
+        groups.append(f'<h2>{html.escape(group)}</h2><ul>{"".join(links)}</ul>')
+    return ''.join(groups)
+
+
+def brand():
+    return ('<a class="brand" href="index.html">'
+            '<img class="mark" src="assets/hoyadb-mark.svg" width="34" height="44" alt="">'
+            ' hoyadb <span>docs</span></a>')
+
+
 def build(rustdoc=True):
     config = json.loads((HERE / 'site.json').read_text())
     symbol_errors = check_symbols(json.loads((HERE/'symbols.json').read_text()), REPO)
@@ -354,18 +372,17 @@ def build(rustdoc=True):
     search_json = json.dumps(search, ensure_ascii=True).replace('<', '\\u003c')
     commit = report['commit'][:12]
     date = report['date'][:10]
-    nav = ''
-    for group in dict.fromkeys(p['group'] for p in config):
-        nav += f'<h2>{html.escape(group)}</h2><ul>' + ''.join(f'<li><a href="{p["slug"]}.html">{html.escape(p["title"])}</a></li>' for p in config if p['group'] == group) + '</ul>'
     for index, page in enumerate(config):
         slug = page['slug']
+        nav = navigation(config, slug)
+        page_class = ' class="home"' if slug == 'index' else ''
         prev = config[index-1] if index else None
         nxt = config[index+1] if index+1 < len(config) else None
         pager = ''.join(f'<a href="{p["slug"]}.html">{label}: {html.escape(p["title"])}</a>' for p,label in [(prev,'Previous'),(nxt,'Next')] if p)
         output = f'''<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{html.escape(page['summary'],quote=True)}"><title>{html.escape(page['title'])} · hoyadb</title><link rel="stylesheet" href="assets/style.css"><script>window.HOYA_SEARCH={search_json};</script><script defer src="assets/search.js"></script></head>
-<body><a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><span class="mark">h</span> hoyadb <span>docs</span></a><span class="version">Unreleased · local packages</span><a href="verification.html">Tested examples ↗</a></header>
-<div class="layout"><aside><label for="search">Search documentation</label><input id="search" type="search" placeholder="Search documentation" autocomplete="off" aria-controls="search-results"><div id="search-results" aria-live="polite"></div><nav aria-label="Documentation">{nav}</nav></aside><main id="main" tabindex="-1"><p class="eyebrow">{html.escape(page['group'])} / hoyadb</p><h1>{html.escape(page['title'])}</h1><p class="lead">{html.escape(page['summary'])}</p>{bodies[slug]}<nav class="pager" aria-label="Adjacent pages">{pager}</nav><footer>Source {commit} + uncommitted working-tree changes · Built {date} · <a href="verification.html">Verification and limitations</a></footer></main></div></body></html>'''
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{html.escape(page['summary'],quote=True)}"><title>{html.escape(page['title'])} · hoyadb</title><link rel="icon" type="image/svg+xml" href="assets/hoyadb-mark.svg"><link rel="stylesheet" href="assets/style.css"><script>window.HOYA_SEARCH={search_json};</script><script defer src="assets/search.js"></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header>{brand()}<span class="version">Unreleased · local packages</span><a href="verification.html">Tested examples ↗</a></header>
+<div class="layout"><aside><label for="search">Search documentation</label><input id="search" type="search" placeholder="Search documentation" autocomplete="off" aria-controls="search-results"><div id="search-results" aria-live="polite"></div><nav aria-label="Documentation">{nav}</nav></aside><main id="main" tabindex="-1"{page_class}><div class="page-intro"><p class="eyebrow">{html.escape(page['group'])} / hoyadb</p><h1>{html.escape(page['title'])}</h1><p class="lead">{html.escape(page['summary'])}</p></div>{bodies[slug]}<nav class="pager" aria-label="Adjacent pages">{pager}</nav><footer>Source {commit} + uncommitted working-tree changes · Built {date} · <a href="verification.html">Verification and limitations</a></footer></main></div></body></html>'''
         (OUT/f'{slug}.html').write_text(output)
     (OUT/'verification.json').write_text(json.dumps(report, indent=2)+'\n')
     (OUT/'native-build.json').write_text(json.dumps(report['native_build'], indent=2)+'\n')

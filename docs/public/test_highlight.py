@@ -65,7 +65,7 @@ class LanguageTests(unittest.TestCase):
         for token in ['keyword','string','comment','number','type','callable','punctuation']:
             match = re.search(r'--syntax-'+token+r':(#[0-9a-fA-F]{6})', css)
             self.assertIsNotNone(match, token)
-            self.assertGreaterEqual((lum(match[1])+.05)/(lum('#152b23')+.05), 4.5, token)
+            self.assertGreaterEqual((lum(match[1])+.05)/(lum(re.search(r'--code:(#[0-9a-fA-F]{6})', css)[1])+.05), 4.5, token)
 
     def test_source_only_status_and_language_are_explicit(self):
         source = {'path':'kotlin/TodoGuide.kt','source':'val n = 12', 'status':'source-checked', 'reason':'JVM execution held'}

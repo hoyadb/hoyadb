@@ -41,3 +41,27 @@
 | [ADR-0037](docs/design/decisions/ADR-0037-per-database-command-serialization.md) | Serialize handlers per database while independent databases progress |
 | [ADR-0038](docs/design/decisions/ADR-0038-stable-entity-metadata-identities.md) | Use stable metadata identities for new entity ledgers with explicit offline conversion |
 | [ADR-0039](docs/design/decisions/ADR-0039-security-fixed-release-dependencies.md) | Select security-fixed engine/build dependencies while retaining format-4 compatibility and reviewed native gates |
+
+- 2026-11-26 — The operator requested Monstera-inspired documentation design.
+  SPEC-0041/UX-0003 and TOK-0001 adapt botanical greens, pale panels, rounded
+  reading cards and a prominent getting-started path using original CSS and
+  system fonts. The shared sidebar identifies its current page; the search
+  border now meets the measured 3:1 threshold. Existing offline search, source
+  evidence and unreleased labels remain. No dependency, library API, storage
+  change or publication is part of this visual refresh.
+
+
+- 2026-11-26 — After reviewing logo concepts, the operator selected the mint–cyan
+  gradient identity and authorized its documentation application. This supersedes
+  the earlier pale botanical presentation: TOK-0001 now defines dark reading
+  surfaces, solid mint links, compact corners and a restricted identity gradient.
+  CMP-0001 uses a local SVG h/leaf/database mark and favicon; CMP-0004 uses dark
+  text on the primary gradient. Offline assets, source evidence and unreleased
+  labels remain. Print uses dark text on white. No library, dependency or
+  publication change is included.
+
+- 2026-12-01 — The operator reported that Pages did not show the approved
+  mint–cyan identity. Ship the prepared SVG, shared styles, shell, tokens and
+  design regressions together (DEF-0079); verify the live source and asset
+  hashes after the existing execution and browser gates. Preserve the selected
+  visual direction and the local unused concept/avatar files.

@@ -1301,3 +1301,7 @@
 - id: DEF-0078
   title: ADB shutdown errors can leave the owned emulator process running
   file: defects/DEF-0078-emulator-shutdown-adb-failure.md
+
+- id: DEF-0079
+  title: Hosted documentation omits the approved mint-cyan identity
+  file: defects/DEF-0079-public-design-not-shipped.md

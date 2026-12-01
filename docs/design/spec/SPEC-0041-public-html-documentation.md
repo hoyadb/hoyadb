@@ -5,7 +5,7 @@ type: spec
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-27
-updated: 2026-10-27
+updated: 2026-12-01
 parents: [ARC-0001]
 satisfies: [REQ-0047]
 depends_on: [API-0004, API-0005, API-0006, API-0009, API-0010, API-0011, UX-0003]
@@ -84,3 +84,44 @@ for every binding. Executed native examples use local artifacts and record their
 hashes. Where execution is held, source-checked snippets carry an explicit
 not-executed label and reason. This replaces the initial native-reference-only
 presentation restriction; it does not lift a platform execution hold.
+
+## Documentation visual refresh — 2026-11-26
+The operator requested design inspiration from https://www.monstera-app.com/.
+Adapt its botanical green, pale panels, rounded cards and spacious hierarchy to
+the existing documentation shell, using original CSS and no copied imagery,
+fonts or page content. TOK-0001 and CMP-0001/CMP-0004 govern the revised values.
+The homepage emphasizes the existing getting-started destination; every page
+marks exactly its own navigation link with `aria-current="page"`.
+
+Acceptance: retain every reading path, offline search, example/source labels,
+provenance and availability text. Text contrast remains at least 4.5:1 and the
+search boundary reaches 3:1. Browser checks cover focus, current navigation,
+homepage emphasis and reflow at 320/768/1440 px, with all pages checked at 320 px.
+No dependency or library behavior changes. Reverting the stylesheet, shell,
+homepage and matching design records restores the previous presentation.
+
+## Validated mint–cyan identity — 2026-11-26
+The operator selected the mint–cyan gradient logo after reviewing the original
+botanical and monochrome concepts, and authorized the documentation refresh
+after logo validation. This supersedes the pale botanical presentation above.
+Use the selected h/leaf/database silhouette as a local scalable SVG, a solid
+wordmark, dark neutral reading surfaces and restrained mint–cyan gradients on
+the identity and homepage primary card. TOK-0001 records the current palette.
+
+Acceptance: the brand link retains a readable name and home destination; the
+logo and favicon load offline. Text, search boundaries and focus retain the
+contrast thresholds above, including dark text across the primary gradient.
+All reading paths, content, execution labels and provenance remain. Print uses
+dark text on white with no gradient card fill. Verify file-open search, current
+navigation, logo loading and reflow across all configured pages at 320 px, plus
+the homepage at 768/1440 px. No dependency, database or publication change.
+Rollback restores the earlier shell/styles and matching current token records;
+retained concept images and append-only decisions preserve the design history.
+
+## Hosted identity acceptance — 2026-12-01
+
+DEF-0079 records that the approved visual work was absent from committed Pages
+source. Include the stylesheet, SVG, shell, design tokens and regression checks
+in the delivery change. Confirm the deployed source commit and served SVG/CSS
+hashes after the full existing verification and browser gates pass. A local
+preview or earlier unbranded deployment does not establish this acceptance.
