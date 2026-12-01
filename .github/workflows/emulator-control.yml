@@ -1,4 +1,4 @@
-name: Android renderer control (diagnostic only)
+name: Android AVD target control (diagnostic only)
 
 on:
   push:
@@ -42,22 +42,18 @@ jobs:
           id
           test -r /dev/kvm && test -w /dev/kvm
           set +x
-      - name: Compare two cold boots per renderer on this host
-        run: python3 tools/ci/emulator_boot_control.py
+      - name: Compare generated targets and test two corrected cold boots
+        run: python3 tools/ci/emulator_target_control.py
       - name: Retain only bounded redacted diagnostics and numeric results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: emulator-renderer-control-${{ github.run_id }}
+          name: emulator-target-control-${{ github.run_id }}
           path: |
-            target/documentation-languages/emulator-renderer-control/results.json
-            target/documentation-languages/emulator-renderer-control/1-swiftshader/logs/emulator-diagnostics.txt
-            target/documentation-languages/emulator-renderer-control/1-swiftshader/logs/emulator-startup-sample.txt
-            target/documentation-languages/emulator-renderer-control/2-software/logs/emulator-diagnostics.txt
-            target/documentation-languages/emulator-renderer-control/2-software/logs/emulator-startup-sample.txt
-            target/documentation-languages/emulator-renderer-control/3-swiftshader/logs/emulator-diagnostics.txt
-            target/documentation-languages/emulator-renderer-control/3-swiftshader/logs/emulator-startup-sample.txt
-            target/documentation-languages/emulator-renderer-control/4-software/logs/emulator-diagnostics.txt
-            target/documentation-languages/emulator-renderer-control/4-software/logs/emulator-startup-sample.txt
+            target/documentation-languages/emulator-target-control/results.json
+            target/documentation-languages/emulator-target-control/new-generator-1/logs/emulator-diagnostics.txt
+            target/documentation-languages/emulator-target-control/new-generator-1/logs/emulator-startup-sample.txt
+            target/documentation-languages/emulator-target-control/new-generator-2/logs/emulator-diagnostics.txt
+            target/documentation-languages/emulator-target-control/new-generator-2/logs/emulator-startup-sample.txt
           if-no-files-found: error
           retention-days: 7

@@ -14,6 +14,28 @@ tags: [documentation, tooling, emulator, diagnostics]
 
 # DEF-0075: Hosted emulator startup diagnostics
 
+## Renderer result and target-metadata control (2026-12-01)
+
+[Control 46738077961](https://github.com/hoyadb/hoyadb/actions/runs/46738077961)
+failed all four normal 300-second boot probes: twice with forced SwiftShader
+and twice with automatic software rendering (Lavapipe/SwANGLE). The identical
+generated-config hashes and paired logs do not support changing the production
+renderer. Every sample reports an effective graphics API level of 3, not 37.
+
+The passing local generator is command-line tools 23.0 and produces
+`target=android-37.0`. An
+[upstream tool-lifecycle report](https://github.com/dotnet/android/issues/12137)
+identifies older generators writing `android-0` for dotted API metadata. That
+is a hypothesis for this repository until the runner's actual sibling `.ini`
+and `config.ini` target fields and installed generator revision are captured.
+
+The next isolated control records those fields before updating the generator,
+installs the catalog-listed command-line tools 23.0, then creates two fresh
+AVDs and requires valid sibling targets and real normal boot probes. It changes
+no emulator, image, GPU flag, memory, timeout or ownership/readiness check and
+produces no guide evidence. Main and ordinary Pages remain unchanged pending
+these results and full real guide acceptance.
+
 ## Renderer control acceptance (2026-12-01, before correction)
 
 Pages runs 46595530128 and 46733776773 retain repeated `surfaceflinger`
