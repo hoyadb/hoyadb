@@ -377,8 +377,13 @@ def boot_diagnostics(log_path):
                     break
     except (OSError, subprocess.TimeoutExpired):
         pass
+    memory = 'not recorded'
     try:
         with log_path.open('rb') as handle:
+            prefix = handle.read(1048576).decode(errors='replace')
+            match = re.search(r'^\[\s*[0-9.]+\] Memory: ([0-9]+)K/([0-9]+)K available', prefix, re.M)
+            if match:
+                memory = f'{match[1]}K/{match[2]}K available'
             size = handle.seek(0, 2)
             if size <= 49152:
                 handle.seek(0)
@@ -395,7 +400,8 @@ def boot_diagnostics(log_path):
             context = '\n'.join(lines)
     except OSError:
         context = 'Owned emulator log unavailable'
-    output = f'Owned emulator {SERIAL}; ADB state: {state}\n' + sanitized_emulator_text(context) + '\n'
+    output = (f'Owned emulator {SERIAL}; ADB state: {state}\nGuest kernel memory: {memory}\n'
+              + sanitized_emulator_text(context) + '\n')
     log_path.with_name('emulator-diagnostics.txt').write_text(output)
     print(output, flush=True)
 
@@ -403,7 +409,7 @@ def boot_diagnostics(log_path):
 def start_emulator(boot_timeout=900):
     log_path = KOTLIN / 'logs/emulator.log'
     command = [EMULATOR, '-avd', AVD, '-port', PORT, '-no-window', '-no-audio', '-no-snapshot', '-gpu', 'swiftshader',
-               '-read-only', '-show-kernel']
+               '-memory', '4096', '-read-only', '-show-kernel']
     print('$', ' '.join(str(a) for a in command), flush=True)
     with log_path.open('w') as log:
         process = subprocess.Popen([str(a) for a in command], env=emulator_env(), stdout=log, stderr=subprocess.STDOUT)

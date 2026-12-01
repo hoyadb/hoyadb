@@ -124,6 +124,11 @@ class StartupDiagnostics(unittest.TestCase):
         _, process = self.startup(False)
         self.assertIn('-show-kernel', process.command)
 
+    def test_api37_boot_requests_the_documented_four_gibibyte_memory_profile(self):
+        _, process = self.startup(False)
+        self.assertIn('-memory', process.command)
+        self.assertEqual(process.command[process.command.index('-memory') + 1], '4096')
+
     def test_boot_property_before_adbd_restart_is_not_ready_for_guide_execution(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory); (root / 'logs').mkdir()
@@ -165,6 +170,19 @@ class StartupDiagnostics(unittest.TestCase):
             self.assertIn('LATE_GUEST_STATE', output)
             self.assertTrue('EARLY_HOST_ERROR' in output, 'bounded head context was lost')
             self.assertFalse('SYNTHETIC_BOUNDARY_SECRET' in output, 'partial authentication line was emitted')
+
+    def test_diagnostics_record_numeric_guest_memory_outside_the_retained_head_and_tail(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'emulator.log'
+            path.write_text('ordinary startup\n' * 3000 +
+                            '[    0.357107] Memory: 3994464K/4193744K available (kernel details)\n' +
+                            'ordinary guest startup\n' * 3000)
+            reply = types.SimpleNamespace(stdout='offline', stderr='', returncode=1)
+            with patch.object(run_kotlin.subprocess, 'run', return_value=reply), redirect_stdout(io.StringIO()):
+                run_kotlin.boot_diagnostics(path)
+            output = path.with_name('emulator-diagnostics.txt').read_text()
+            self.assertTrue('Guest kernel memory: 3994464K/4193744K available' in output,
+                            'effective guest memory was not retained')
 
 
 class EmulatorPreflight(unittest.TestCase):
