@@ -259,7 +259,7 @@ def running_avd():
 
 def sanitized_emulator_text(text):
     return '\n'.join('[redacted emulator authentication field]' if re.search(
-        r'pubkey|private.?key|api.?key|token|authorization|proxy', line, re.I) else line
+        r'pubkey|public.?key|private.?key|api.?key|token|authorization|proxy', line, re.I) else line
         for line in text.splitlines())
 
 

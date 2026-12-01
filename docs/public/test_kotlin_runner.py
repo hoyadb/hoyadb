@@ -85,6 +85,7 @@ class StartupDiagnostics(unittest.TestCase):
             process.returncode = None if alive else 1
             def launch(*args, **kwargs):
                 kwargs['stdout'].write('ERROR HVF startup failed\nINFO adb.pubkey=SYNTHETIC_KEY\n'
+                                       'INFO Sending adb public key SYNTHETIC_PUBLIC_KEY\n'
                                        'INFO grpc_token=SYNTHETIC_TOKEN\nINFO proxy=SYNTHETIC_PROXY\n')
                 kwargs['stdout'].flush()
                 return process
@@ -104,7 +105,7 @@ class StartupDiagnostics(unittest.TestCase):
         output, _ = self.startup(False)
         self.assertIn('HVF startup failed', output)
         self.assertIn('ADB state: missing', output)
-        for secret in ['SYNTHETIC_KEY', 'SYNTHETIC_TOKEN', 'SYNTHETIC_PROXY']:
+        for secret in ['SYNTHETIC_KEY', 'SYNTHETIC_PUBLIC_KEY', 'SYNTHETIC_TOKEN', 'SYNTHETIC_PROXY']:
             self.assertNotIn(secret, output)
 
     def test_timeout_keeps_diagnostics_and_reaps_only_the_launched_process(self):

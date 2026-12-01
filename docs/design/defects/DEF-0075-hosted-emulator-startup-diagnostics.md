@@ -54,3 +54,7 @@ and public trace/RTM checks pass. An actual local `HOYADB_EMULATOR_PORT=5584
 python3 docs/public/run_kotlin.py probe` passed on x86_64/API37/16KiB and stopped
 its own process. This boot result is not guide execution or hosted acceptance;
 the next full Pages run remains required.
+
+Review of the actual owned emulator log found both `pubkey` and `public key`
+authentication labels. The latter was initially missed; a synthetic regression
+failed before the filter was corrected. Both observed labels are now redacted.
