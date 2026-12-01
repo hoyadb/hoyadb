@@ -58,3 +58,38 @@ the next full Pages run remains required.
 Review of the actual owned emulator log found both `pubkey` and `public key`
 authentication labels. The latter was initially missed; a synthetic regression
 failed before the filter was corrected. Both observed labels are now redacted.
+
+## Hosted follow-up and acceptance (2026-12-01)
+
+[Run 46555543017](https://github.com/hoyadb/hoyadb/actions/runs/46555543017)
+passed the new macOS tool setup, then timed out in the 300-second early probe.
+The retained redacted diagnostics show ADB state `offline`, emulator 37.3.10
+and a forced single guest CPU on the four-core Mac runner. Local 37.2.12 passed;
+this version/host difference is not proof of the precise guest-boot cause.
+The emulator's [CPU selection source](https://android.googlesource.com/platform/external/qemu/+/emu-master-dev/android-qemu2-glue/main.cpp)
+unconditionally applies the low-core macOS limit, so `-cores` alone is not a
+supported fix. The emulator runner recommends Ubuntu KVM for CI execution.
+
+Run the real Kotlin guide in a trusted Ubuntu KVM job. Retain the same x86_64,
+API37/16KiB, completion, ownership and cleanup checks. Keep Swift/C on macOS.
+Pages must depend on both jobs and admit only current-commit, current-helper
+Kotlin source/artifact hashes, a zero exit and the real completion log. On CI,
+the producer must be the Kotlin job in this same repository/workflow run/ref.
+Reject stale, missing, mutated or foreign-run evidence and extra export members.
+Export only the verified payload and guide log, never raw emulator logs.
+Local verification continues to build/run Kotlin normally unless evidence
+admission is explicitly selected. This change does not relax RN app gates.
+
+## Local boot-readiness regression (2026-12-01)
+
+The first local execution of the Linux-evidence changes built successfully, then
+failed with ADB exit 255 while creating the guide's owned temporary directory.
+The captured guest kernel log showed `sys.boot_completed=1` followed by ADB
+restarts during USB initialization. One successful property read therefore did
+not establish stable transport readiness. No passing execution report was written.
+
+A regression reproduced premature acceptance after the first read. Startup now
+requires three consecutive successful owned-AVD and boot-property checks, five
+seconds apart; a nonzero ADB exit or timeout resets readiness. Startup budgets,
+guide assertions and single execution remain unchanged. Actual guide execution
+and hosted KVM acceptance still need fresh results after this correction.

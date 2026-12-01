@@ -66,6 +66,23 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('path: target/documentation-languages/kotlin/logs/emulator-diagnostics.txt', diagnostic)
         self.assertNotIn('emulator.log', diagnostic)
 
+    def test_pages_requires_same_run_linux_kotlin_execution_before_the_macos_site(self):
+        pages = (ROOT / '.github/workflows/pages.yml').read_text()
+        kotlin = pages.split('  kotlin:\n', 1)[1].split('  build:\n', 1)[0]
+        build = pages.split('  build:\n', 1)[1].split('  deploy:\n', 1)[0]
+        self.assertIn('runs-on: ubuntu-24.04', kotlin)
+        commands = ['run_kotlin.py probe', 'run_kotlin.py build', 'run_kotlin.py run', 'run_kotlin.py export-evidence']
+        self.assertEqual([kotlin.index(x) for x in commands], sorted(kotlin.index(x) for x in commands))
+        self.assertIn('needs: kotlin', build)
+        self.assertIn('documentation-kotlin-${{ github.sha }}', kotlin)
+        payload = kotlin.split('name: documentation-kotlin-', 1)[1].split('- name: Retain', 1)[0]
+        self.assertIn('include-hidden-files: true', payload)
+        self.assertIn('documentation-kotlin-${{ github.sha }}', build)
+        self.assertIn('path: target/documentation-languages/kotlin', build)
+        self.assertIn('python3 docs/public/verify.py --kotlin-evidence', build)
+        self.assertNotIn('run-id:', build)
+        self.assertNotIn('continue-on-error', pages)
+
     def test_native_jobs_provision_tools_on_hosted_intel_macos(self):
         for name in ['release-candidate.yml', 'pages.yml']:
             workflow = (ROOT / '.github/workflows' / name).read_text()

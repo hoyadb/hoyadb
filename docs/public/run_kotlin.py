@@ -3,6 +3,8 @@
   python3 docs/public/run_kotlin.py build   # Android core, JNI bridge, binding and guide DEX, manifest
   python3 docs/public/run_kotlin.py run     # run the guide DEX on the task-owned Android emulator
   python3 docs/public/run_kotlin.py probe   # boot health only; never certifies guide execution
+  python3 docs/public/run_kotlin.py export-evidence  # verified payload only; excludes emulator logs
+  python3 docs/public/run_kotlin.py check-evidence   # same-source execution admission, no device access
 
 Everything is written under target/documentation-languages/kotlin. The native core, JNI bridge and
 Kotlin binding are built from a `git archive` of HEAD with the locally installed, reviewed tools
@@ -45,7 +47,8 @@ LIBRARY = NATIVE / TRIPLE / 'release/libhoyadb_native.a'
 
 ANDROID_SDK = Path(os.environ.get('ANDROID_SDK_ROOT') or Path.home() / 'Library/Android/sdk')
 NDK = ANDROID_SDK / 'ndk/27.1.12297006'
-NDK_BIN = NDK / 'toolchains/llvm/prebuilt/darwin-x86_64/bin'
+NDK_HOST = 'darwin-x86_64' if sys.platform == 'darwin' else 'linux-x86_64'
+NDK_BIN = NDK / 'toolchains/llvm/prebuilt' / NDK_HOST / 'bin'
 ANDROID_JAR = ANDROID_SDK / 'platforms/android-37.0/android.jar'
 D8 = ANDROID_SDK / 'build-tools/37.0.0/d8'
 ADB = ANDROID_SDK / 'platform-tools/adb'
@@ -193,6 +196,8 @@ def build():
                  [dex / 'classes.dex', JNI / 'libhoyadb_jni.so', LIBRARY, sdk_jar, guide_jar, PROVIDER / 'lib/libsqlcipher.a']}
     manifest = {
         'spec': 'SPEC-0043 / TC-0047',
+        'runner_sha256': sha256(Path(__file__)),
+        'build_host': sys.platform,
         'source': {'commit': commit, 'kind': 'git archive of HEAD', 'paths': archive_paths,
                    'working_tree_differs_from_head': differing,
                    'modified_copy': {'path': f'{native_path}/Cargo.toml', 'original_sha256': original_toml,
@@ -213,20 +218,114 @@ def build():
 
 def validated_manifest():
     """Fails unless the built artifacts, every input and the exact source-file set match the manifest."""
+    require_inside(MANIFEST)
     if not MANIFEST.is_file():
         fail(f'{relative(MANIFEST)} is missing; run `python3 docs/public/run_kotlin.py build` first')
     manifest = json.loads(MANIFEST.read_text())
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip()
+    if (manifest.get('source', {}).get('commit') != commit
+            or manifest.get('runner_sha256') != sha256(Path(__file__))):
+        fail('Kotlin source commit or helper changed; rebuild before execution/evidence admission')
     for group in ['artifacts', 'inputs']:
         for rel, digest in manifest[group].items():
             path = REPO / rel
-            if path.resolve() != GUIDE.resolve():
+            if group != 'inputs' or rel != relative(GUIDE):
                 require_inside(path)
+                if not path.is_relative_to(KOTLIN):
+                    fail('Kotlin input/artifact escapes its owned output')
             if not path.is_file() or sha256(path) != digest:
                 fail(f'{rel} differs from {relative(MANIFEST)}; rebuild')
     expected = {rel for rel in manifest['inputs'] if rel != relative(GUIDE)}
     if {relative(path) for path in files(SOURCE)} != expected:
         fail(f'the archived sources differ from {relative(MANIFEST)}; rebuild')
     return manifest
+
+
+def producer():
+    return dict(platform=sys.platform, **{key: os.environ.get(key) for key in [
+        'GITHUB_JOB', 'GITHUB_REPOSITORY', 'GITHUB_RUN_ID', 'GITHUB_SHA', 'GITHUB_REF', 'GITHUB_WORKFLOW_REF']})
+
+
+def evidence_members(manifest):
+    members = {MANIFEST, RUN_REPORT, KOTLIN / 'logs/run.log'}
+    for group in ['inputs', 'artifacts']:
+        for rel in manifest[group]:
+            path = REPO / rel
+            if group == 'inputs' and rel == relative(GUIDE):
+                continue  # The receiving checkout supplies its own hash-checked guide.
+            require_inside(path)
+            if not path.is_relative_to(KOTLIN):
+                fail('Kotlin evidence member escapes its owned output')
+            members.add(path)
+    return members
+
+
+def checked_execution(strict_bundle=False):
+    """Admit an owned execution receipt; CI additionally binds its trusted producing job."""
+    manifest = validated_manifest()
+    require_inside(RUN_REPORT)
+    if not RUN_REPORT.is_file():
+        fail('Kotlin execution report is missing')
+    proof = json.loads(RUN_REPORT.read_text())
+    log = KOTLIN / 'logs/run.log'
+    require_inside(log)
+    if (proof.get('exit') != 0 or proof.get('completion_line') != COMPLETION
+            or proof.get('manifest_sha256') != sha256(MANIFEST)
+            or proof.get('runner_sha256') != sha256(Path(__file__))
+            or not proof.get('artifacts') or proof['artifacts'] != manifest['artifacts']
+            or not log.is_file() or proof.get('run_log_sha256') != sha256(log)):
+        fail('Kotlin execution report/log is missing, changed or nonpassing')
+    lines = log.read_text().splitlines()
+    device = proof.get('device', {})
+    command = proof.get('command', [])
+    if (COMPLETION not in lines or not lines or lines[-1] != 'exit=0'
+            or device.get('abi') != 'x86_64' or device.get('sdk') != '37' or device.get('page_size') != '16384'
+            or device.get('avd') != AVD or device.get('serial') != manifest['run']['serial']
+            or manifest['run'].get('avd') != AVD
+            or 'app_process' not in command or '-s' not in command
+            or command[command.index('-s') + 1:command.index('-s') + 2] != [device['serial']]):
+        fail('Kotlin execution lacks the required completion or owned Android device facts')
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        origin = proof.get('producer', {})
+        keys = ['GITHUB_REPOSITORY', 'GITHUB_RUN_ID', 'GITHUB_SHA', 'GITHUB_REF', 'GITHUB_WORKFLOW_REF']
+        if (origin.get('platform') != 'linux' or origin.get('GITHUB_JOB') != 'kotlin'
+                or any(not os.environ.get(key) or origin.get(key) != os.environ[key] for key in keys)):
+            fail('Kotlin evidence must come from this workflow run and its Linux Kotlin job')
+    if strict_bundle:
+        no_links(KOTLIN)
+        if set(files(KOTLIN)) != evidence_members(manifest):
+            fail('Kotlin imported evidence has missing or unlisted members')
+    return proof
+
+
+def export_evidence():
+    require_inside(RUN_REPORT)
+    receipt_digest = sha256(RUN_REPORT) if RUN_REPORT.is_file() else None
+    proof = checked_execution()
+    manifest = validated_manifest()
+    if sha256(RUN_REPORT) != receipt_digest:
+        fail('Kotlin receipt changed during export validation')
+    destination = run_native.OUT / 'kotlin-evidence'
+    require_inside(destination)
+    if destination.exists():
+        fail('Kotlin evidence export requires a fresh destination')
+    expected = {REPO / rel: digest for group in ['inputs', 'artifacts'] for rel, digest in manifest[group].items()}
+    expected.update({MANIFEST: proof['manifest_sha256'], RUN_REPORT: receipt_digest,
+                     KOTLIN / 'logs/run.log': proof['run_log_sha256']})
+    for path in sorted(evidence_members(manifest)):
+        copied = destination / path.relative_to(KOTLIN)
+        copied.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, copied)
+        if sha256(copied) != expected[path]:
+            fail('Kotlin payload changed during export; copied evidence refused')
+    print('PASS exported verified Kotlin payload; raw emulator logs excluded', flush=True)
+    return destination
+
+
+def check_evidence():
+    proof = checked_execution(strict_bundle=True)
+    print(f'PASS Kotlin evidence from {proof.get("producer", {}).get("platform", "unknown")} Android execution')
+    print(COMPLETION)
 
 
 def adb(*args, check=True, timeout=120):
@@ -293,17 +392,23 @@ def boot_diagnostics(log_path):
 def start_emulator(boot_timeout=900):
     log_path = KOTLIN / 'logs/emulator.log'
     command = [EMULATOR, '-avd', AVD, '-port', PORT, '-no-window', '-no-audio', '-no-snapshot', '-gpu', 'swiftshader',
-               '-read-only']
+               '-read-only', '-show-kernel']
     print('$', ' '.join(str(a) for a in command), flush=True)
     with log_path.open('w') as log:
         process = subprocess.Popen([str(a) for a in command], env=emulator_env(), stdout=log, stderr=subprocess.STDOUT)
     try:
         deadline = time.monotonic() + boot_timeout
+        ready_checks = 0
         while time.monotonic() < deadline:
             code = process.poll()
             if code is not None:
                 fail(f'the emulator exited {code}; see {relative(log_path)}')
-            if running_avd() == AVD and adb('shell', 'getprop', 'sys.boot_completed', check=False) == '1':
+            try:
+                ready = running_avd() == AVD and adb('shell', 'getprop', 'sys.boot_completed') == '1'
+            except (SystemExit, subprocess.TimeoutExpired):
+                ready = False
+            ready_checks = ready_checks + 1 if ready else 0
+            if ready_checks == 3:
                 return process
             time.sleep(5)
         fail(f'the emulator did not boot within {boot_timeout} seconds')
@@ -394,12 +499,15 @@ def run():
     # Written only after a zero exit and the exact completion line.
     RUN_REPORT.write_text(json.dumps({'device': device, 'command': command, 'exit': result.returncode,
                                       'completion_line': COMPLETION, 'adb_server_already_running': adb_already_running,
+                                      'runner_sha256': sha256(Path(__file__)), 'producer': producer(),
+                                      'run_log_sha256': sha256(KOTLIN / 'logs/run.log'),
                                       'manifest_sha256': sha256(MANIFEST), 'artifacts': manifest['artifacts']},
                                      indent=2) + '\n')
 
 
 if __name__ == '__main__':
-    commands = {'build': build, 'run': run, 'probe': probe}
+    commands = {'build': build, 'run': run, 'probe': probe,
+                'export-evidence': export_evidence, 'check-evidence': check_evidence}
     if len(sys.argv) != 2 or sys.argv[1] not in commands:
-        raise SystemExit('usage: python3 docs/public/run_kotlin.py build|run|probe')
+        raise SystemExit('usage: python3 docs/public/run_kotlin.py build|run|probe|export-evidence|check-evidence')
     commands[sys.argv[1]]()

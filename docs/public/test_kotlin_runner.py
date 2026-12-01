@@ -19,6 +19,11 @@ import run_kotlin  # noqa: E402
 
 
 class HostedTools(unittest.TestCase):
+    def test_linux_build_uses_the_ndk_linux_host_tools(self):
+        with patch.object(sys, 'platform', 'linux'):
+            module = runpy.run_path(str(Path(run_kotlin.__file__)))
+        self.assertEqual(module['NDK_BIN'], module['NDK'] / 'toolchains/llvm/prebuilt/linux-x86_64/bin')
+
     def test_explicit_discoverable_port_selects_the_owned_serial(self):
         with patch.dict(os.environ, {'HOYADB_EMULATOR_PORT': '5584'}):
             module = runpy.run_path(str(Path(run_kotlin.__file__)))
@@ -84,6 +89,7 @@ class StartupDiagnostics(unittest.TestCase):
             process = Process(alive)
             process.returncode = None if alive else 1
             def launch(*args, **kwargs):
+                process.command = args[0]
                 kwargs['stdout'].write('ERROR HVF startup failed\nINFO adb.pubkey=SYNTHETIC_KEY\n'
                                        'INFO Sending adb public key SYNTHETIC_PUBLIC_KEY\n'
                                        'INFO grpc_token=SYNTHETIC_TOKEN\nINFO proxy=SYNTHETIC_PROXY\n')
@@ -113,6 +119,24 @@ class StartupDiagnostics(unittest.TestCase):
         self.assertIn('HVF startup failed', output)
         self.assertTrue(process.killed)
         self.assertTrue(process.reaped)
+
+    def test_guest_kernel_startup_is_available_to_bounded_diagnostics(self):
+        _, process = self.startup(False)
+        self.assertIn('-show-kernel', process.command)
+
+    def test_boot_property_before_adbd_restart_is_not_ready_for_guide_execution(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); (root / 'logs').mkdir()
+            process = Process(True)
+            with patch.object(run_kotlin, 'KOTLIN', root), \
+                    patch.object(run_kotlin.subprocess, 'Popen', return_value=process), \
+                    patch.object(run_kotlin, 'running_avd', return_value=run_kotlin.AVD), \
+                    patch.object(run_kotlin, 'adb', side_effect=['1', SystemExit('adbd restart'), '1', '1', '1']) as adb, \
+                    patch.object(run_kotlin.time, 'monotonic', side_effect=[0, 1, 2, 3, 4, 5]), \
+                    patch.object(run_kotlin.time, 'sleep'):
+                self.assertIs(run_kotlin.start_emulator(), process)
+            self.assertEqual(adb.call_count, 5, 'a transport restart must reset boot readiness')
+            self.assertTrue(all(call.kwargs.get('check', True) for call in adb.call_args_list))
 
 
 class EmulatorPreflight(unittest.TestCase):
