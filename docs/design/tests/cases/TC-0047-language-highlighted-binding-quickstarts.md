@@ -17,7 +17,9 @@ tags: [documentation, syntax-highlighting, bindings]
   Scenario: LANG08 diagnose hosted emulator startup without false execution evidence
     Given the task-owned x86_64 API37 emulator with 16KiB pages
     When Pages preflights it on console port 5584 before expensive builds
-    Then health success leaves guide execution reports untouched
+    Then emulator version and acceleration checks must succeed before boot
+    And missing host libraries or failed acceleration reject without starting a device
+    And health success leaves guide execution reports untouched
     And a foreign AVD or malformed explicit port rejects before device interaction
     And the probe stops only the emulator process it started
     And startup requires three consecutive successful owned-AVD and boot-property checks

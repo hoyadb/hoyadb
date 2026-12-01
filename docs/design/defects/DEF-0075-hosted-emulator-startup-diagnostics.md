@@ -93,3 +93,18 @@ requires three consecutive successful owned-AVD and boot-property checks, five
 seconds apart; a nonzero ADB exit or timeout resets readiness. Startup budgets,
 guide assertions and single execution remain unchanged. Actual guide execution
 and hosted KVM acceptance still need fresh results after this correction.
+
+## Linux prerequisite follow-up (2026-12-01)
+
+[Run 46565258559](https://github.com/hoyadb/hoyadb/actions/runs/46565258559)
+reported `emulator -version` exit 127 because `libpulse.so.0` was absent.
+Preflight printed the failed check but continued. KVM reported usable, then
+the guest stopped progressing near its first-stage mount and the probe timed
+out. The missing library is confirmed; it is not established as the sole cause
+of that later boot stall.
+
+Install Ubuntu's `libpulse0` before invoking the emulator. Both version and
+acceleration checks must succeed before boot is attempted; a nonzero result
+must reject immediately without starting a device or recording guide success.
+Retain the same startup budgets and runtime assertions. Fresh hosted execution
+must determine whether the guest can boot with its host prerequisites present.

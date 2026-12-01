@@ -140,6 +140,24 @@ class StartupDiagnostics(unittest.TestCase):
 
 
 class EmulatorPreflight(unittest.TestCase):
+    def test_failed_emulator_tool_check_stops_before_device_boot(self):
+        for option in ['-version', '-accel-check']:
+            with self.subTest(option=option), tempfile.TemporaryDirectory() as directory:
+                success = types.SimpleNamespace(returncode=0, stdout='ok', stderr='')
+                failure = types.SimpleNamespace(returncode=127, stdout='', stderr='missing host library')
+                values = {'ro.product.cpu.abi': 'x86_64', 'ro.build.version.sdk': '37', 'PAGE_SIZE': '16384'}
+                with patch.object(run_kotlin, 'KOTLIN', Path(directory)), \
+                        patch.object(run_kotlin, 'require_inside'), \
+                        patch.object(run_kotlin, 'running_avd', return_value=None), \
+                        patch.object(run_kotlin.subprocess, 'run', side_effect=lambda command, **kw:
+                                     failure if command[-1] == option else success), \
+                        patch.object(run_kotlin, 'adb', side_effect=lambda *args: values[args[-1]]), \
+                        patch.object(run_kotlin, 'start_emulator') as start, \
+                        patch.object(run_kotlin, 'stop_emulator'), \
+                        redirect_stdout(io.StringIO()), self.assertRaises(SystemExit):
+                    run_kotlin.probe()
+                start.assert_not_called()
+
     def probe(self, current, page='16384'):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

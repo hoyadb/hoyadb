@@ -130,6 +130,11 @@ workflow result and live URL before declaring deployment successful. Every
 native example and browser check remains required.
 
 Before expensive documentation builds, a five-minute owned-emulator health
+probe first requires successful emulator version and acceleration checks.
+The Ubuntu job installs [`libpulse0`](https://packages.ubuntu.com/noble/amd64/libpulse0/filelist),
+whose `libpulse.so.0` was absent in hosted
+run 46565258559. A failed tool check stops before device startup; adding this
+prerequisite is not proof that the later guest-boot stall is resolved. The
 probe checks x86_64/API37/16KiB boot on console port 5584 (ADB port 5585, within
 default discovery). `HOYADB_EMULATOR_PORT` selects this explicit CI port; an
 unset variable preserves the existing local default. Boot health creates no

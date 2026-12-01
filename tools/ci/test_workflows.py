@@ -71,6 +71,8 @@ class WorkflowTests(unittest.TestCase):
         kotlin = pages.split('  kotlin:\n', 1)[1].split('  build:\n', 1)[0]
         build = pages.split('  build:\n', 1)[1].split('  deploy:\n', 1)[0]
         self.assertIn('runs-on: ubuntu-24.04', kotlin)
+        self.assertIn('apt-get install --no-install-recommends -y libpulse0', kotlin)
+        self.assertLess(kotlin.index('apt-get install'), kotlin.index('run_kotlin.py probe'))
         commands = ['run_kotlin.py probe', 'run_kotlin.py build', 'run_kotlin.py run', 'run_kotlin.py export-evidence']
         self.assertEqual([kotlin.index(x) for x in commands], sorted(kotlin.index(x) for x in commands))
         self.assertIn('needs: kotlin', build)
