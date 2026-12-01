@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 310">
+  <defs>
+    <linearGradient id="mint-cyan" x1="0" y1="0" x2="240" y2="310" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9af5bd"/>
+      <stop offset=".5" stop-color="#39e0c3"/>
+      <stop offset="1" stop-color="#40afff"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#mint-cyan)">
+    <path d="M98 84C119 21 160 0 231 0C216 54 178 86 98 84Z"/>
+    <path fill-rule="evenodd" d="M0 6H58V112C84 103 109 102 132 106C202 111 240 166 240 224V280C168 308 72 308 0 280ZM54 177A68 32 0 1 0 190 177A68 32 0 1 0 54 177ZM54 222Q122 248 190 222V249Q122 278 54 249Z"/>
+  </g>
+</svg>

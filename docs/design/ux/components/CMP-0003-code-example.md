@@ -5,7 +5,7 @@ type: component
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-11-04
-updated: 2026-11-04
+updated: 2026-11-26
 parents: [UX-0003]
 depends_on: [SPEC-0041, SPEC-0043]
 tags: [TOK-0001, design-system, documentation, executable-examples]
@@ -38,18 +38,19 @@ None. Displayed source is never handwritten; it comes from the example file.
   · <path> · verification · <reason>".
 - Long lines: the block scrolls horizontally; the page does not (SC 1.4.10).
 - Narrow: `font.size.code-narrow` and `space.code-padding-narrow`.
-- Print: code wraps (`white-space: pre-wrap`).
+- Print: code wraps (`white-space: pre-wrap`); all syntax and plain source use
+  dark `color.print.text` on white `color.print.paper`.
 
 ## Accessibility contract
 - `<figure>` with `<figcaption>` naming language, file and verification status in
   text, so status never depends on color (SC 1.4.1).
 - Highlighted spans keep the exact, selectable source; every syntax color has at
-  least 7.68:1 against `color.code.background` (SC 1.4.3).
+  least 10:1 against `color.code.background` (SC 1.4.3).
 - `<pre>` carries `data-example`, `data-language` and `data-status` for checks.
 - Caption links lead to the complete file and the verification entry.
 
 ## Tokens
 `color.code.background`, `color.code.text`, `color.syntax.*`,
-`color.text.muted`, `font.family.mono`, `font.size.code`,
+`color.text.muted`, `color.print.*`, `font.family.mono`, `font.size.code`,
 `font.size.code-narrow`, `font.line-height.code`, `radius.large`,
 `space.card-padding`, `space.code-padding-narrow`

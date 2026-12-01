@@ -90,3 +90,19 @@ for readers who want to run or copy it. Reference pages can show whole files.
 `test_readability.py` checks named-region use, prose before snippets, absence of
 verification checks in displayed code, and indentation. Human review checks
 that the explanation and snippet order are accurate and helpers are introduced.
+
+## Visual design
+The operator-selected mint–cyan identity uses dark neutral reading surfaces,
+solid mint links and restrained gradients in the logo and primary card. The
+local [SVG mark](assets/hoyadb-mark.svg) supplies the header and favicon; its three stops
+match [TOK-0001](../design/ux/tokens/TOK-0001-documentation-design-tokens.md).
+The versioned PNG concepts remain design exploration; the v4 mint–cyan concept
+is the selected reference. The vector mark uses readable system text alongside
+it in the header. This replaces the earlier Monstera-inspired pale presentation.
+
+Edit `assets/style.css` and the SVG together with token JSON/table and affected
+component contracts. `test_design.py` checks token parity, logo locality,
+contrast (including the full primary gradient) and current-page navigation.
+The verification report binds the SVG source. `browser-check.mjs` checks logo
+loading, rendered tokens, focus, offline search, print readability and page
+reflow. Print uses white paper and dark text, including syntax colors.

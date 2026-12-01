@@ -19,7 +19,7 @@ def source_hashes(kotlin_evidence=False):
     paths = set()
     for base in ['examples', 'crates', 'crates/hoyadb-web/src', 'packages/client/src', 'packages/testing/src',
                  'bindings/swift/Sources', 'crates/hoyadb-native/src', 'crates/hoyadb-native/android', 'bindings/android/src', 'bindings/android/tools', 'packages/react-native/src', 'docs/public']:
-        paths.update(p for p in (REPO/base).rglob('*') if p.is_file() and p.suffix in {'.rs','.js','.mjs','.py','.html','.css','.toml','.lock','.ts','.swift','.kt','.java','.c','.h','.json'}
+        paths.update(p for p in (REPO/base).rglob('*') if p.is_file() and p.suffix in {'.rs','.js','.mjs','.py','.html','.css','.toml','.lock','.ts','.swift','.kt','.java','.c','.h','.json','.svg'}
                      and p.name not in {'verification.json','browser-check.json'}
                      and not any(part in {'dist','target','__pycache__','.build'} for part in p.relative_to(REPO/base).parts))
     for name in ['Cargo.toml','Cargo.lock','rust-toolchain.toml','crates/hoyadb-web/Cargo.toml','crates/hoyadb-web/Cargo.lock','docs/public/site.json','docs/public/symbols.json','crates/hoyadb-native/Cargo.toml','crates/hoyadb-native/Cargo.lock','bindings/swift/Package.swift',

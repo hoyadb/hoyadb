@@ -5,7 +5,7 @@ type: test-case
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-27
-updated: 2026-10-27
+updated: 2026-12-01
 parents: [TP-0001]
 verifies: [SPEC-0041, UX-0003, REQ-0047]
 tags: [documentation, public-html, executable-examples]
@@ -45,6 +45,15 @@ Feature: Read and reproduce public documentation
     And automated structural checks do not claim full WCAG conformance
     And a skip link, labelled navigation, one main and a language are present
     And keyboard focus is visible and content reflows at 320 CSS pixels
+    And exactly the current page is marked in documentation navigation
+    And the homepage introduction and getting-started card use shared tokens
+    And text contrast reaches 4.5:1 and search/focus boundaries reach 3:1
+    And the approved mint–cyan SVG logo and favicon load locally
+    And the brand link has readable text when images are unavailable
+    And dark primary text meets 4.5:1 across the complete gradient
+    And print uses dark text on white with no card gradient, including hover
+    And printed syntax tokens remain readable
+    And the hosted SVG and stylesheet match the checked deployment source (DEF-0079)
     When the search input has no matching page
     Then it displays "No pages found. Try another term."
   Scenario: DOC05 repeatable tooling and negative controls

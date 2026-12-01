@@ -6,18 +6,18 @@ UX-0002). Its one rendered interface is the public HTML documentation
 structural system for that interface and for any future hoyadb-owned surface.
 
 ## Principles
-1. **Calm, technical, honest.** One green accent on neutral surfaces. Visual
+1. **Calm, technical, honest.** Mint–cyan identity accents on dark neutral surfaces. Visual
    emphasis never implies support or release status that the text and
    verification report do not state ("Unreleased · local packages").
 2. **Offline and self-contained.** System fonts, inline search data and local
-   assets only: no web fonts, CDN, remote highlighter or telemetry.
+   assets, including the local SVG identity, only: no web fonts, CDN, remote highlighter or telemetry.
 3. **Meaning in text, not color.** Language, verification status and callout
    labels are written words; color only reinforces them (SC 1.4.1).
 4. **Measured accessibility.** Text contrast is at least 4.5:1, focus and control
    boundaries at least 3:1, and pages reflow at 320 CSS px. Ratios are computed
    and recorded in TOK-0001, not asserted; automated checks do not prove full
    WCAG 2.2 conformance.
-5. **Code is the content.** Code blocks are the darkest, highest-contrast surface
+5. **Code is the content.** Code blocks use the darkest surface
    and always show real, verified source (CMP-0003).
 
 ## Artifacts
@@ -49,5 +49,12 @@ Terms match the [glossary](../../guides/glossary.md).
   [the registry](../spec/registry.yaml) before it is built.
 - Record the contrast ratio of every new color pair. A visual change needs the
   browser inspection in [docs/public/README.md](../../public/README.md) rerun.
-- The stylesheet is not generated from the token file, and no automated check
-  compares them; reviewers compare both files in the same change.
+- The stylesheet is not generated from the token file. `test_design.py` compares
+  the core CSS color/radius tokens with the JSON; reviewers compare the remaining
+  literals and type scale in the same change.
+
+## Validated identity — 2026-11-26
+The operator selected the mint–cyan gradient logo. TOK-0001 supersedes the
+earlier botanical palette with dark reading surfaces and solid mint links.
+Gradients are confined to the identity, the homepage rule and the primary card;
+reading text remains solid. CMP-0001 and CMP-0004 define those applications.
