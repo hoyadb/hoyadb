@@ -14,6 +14,30 @@ tags: [documentation, tooling, emulator, diagnostics]
 
 # DEF-0075: Hosted emulator startup diagnostics
 
+## Renderer control acceptance (2026-12-01, before correction)
+
+Pages runs 46595530128 and 46733776773 retain repeated `surfaceflinger`
+SIGABRT exits followed by zygote restarts. The latter records 11 zygote starts,
+10 exits and no adbd start within the sampled first MiB. No initiating fatal
+message was found; this is not merely evidence of healthy slow boot.
+
+Compare forced `swiftshader` with the documented automatic `software` selector
+on one Ubuntu KVM host in alternating order, twice each. Keep emulator/image,
+fresh task-owned AVD creation, read-only mode, 4096 MiB, 300-second probe, three
+consecutive readiness checks, x86_64/API37/16KiB checks and process cleanup the
+same. This diagnostic branch cannot export guide evidence or publish anything;
+its workflow has read-only repository permissions and retains only bounded,
+redacted logs and explicit diagnostic results. A successful diagnostic job means
+the observations completed, not that any boot or release gate passed.
+
+The [official emulator release notes](https://developer.android.com/studio/releases/emulator)
+document automatic software backend selection and Lavapipe for improved Vulkan
+compatibility. This motivates a controlled comparison, not a proven cause or
+an approved production flag change. Keep main and ordinary Pages unchanged
+until the experiment establishes whether the baseline reproduces and whether
+the alternative passes. Actual guide and complete Pages execution remain
+required after any accepted correction.
+
 ## Observed failure and evidence
 
 [The hosted documentation run](https://github.com/hoyadb/hoyadb/actions/runs/46541952989)
