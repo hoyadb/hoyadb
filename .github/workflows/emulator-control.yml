@@ -33,10 +33,15 @@ jobs:
             "$ANDROID_SDK_ROOT/system-images/android-37.0/google_apis_playstore_ps16k/x86_64/source.properties"
           printf 'JAVA_HOME=%s\nANDROID_SDK_ROOT=%s\nHOYADB_EMULATOR_PORT=5584\n' \
             "$JAVA_HOME" "$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          set -x
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle --timeout=10
+          ls -l /dev/kvm
+          id
           test -r /dev/kvm && test -w /dev/kvm
+          set +x
       - name: Compare two cold boots per renderer on this host
         run: python3 tools/ci/emulator_boot_control.py
       - name: Retain only bounded redacted diagnostics and numeric results

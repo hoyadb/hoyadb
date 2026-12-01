@@ -10,6 +10,12 @@ import emulator_boot_control as control
 
 
 class RendererControl(unittest.TestCase):
+    def test_control_settles_device_events_before_asserting_kvm_access(self):
+        workflow = (control.REPO / '.github/workflows/emulator-control.yml').read_text()
+        trigger = workflow.index('sudo udevadm trigger --name-match=kvm')
+        settled = workflow.index('sudo udevadm settle --timeout=10', trigger)
+        self.assertLess(settled, workflow.index('test -r /dev/kvm && test -w /dev/kvm', trigger))
+
     def test_fresh_output_refuses_occupied_serial_before_creating_an_avd(self):
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory).resolve()
