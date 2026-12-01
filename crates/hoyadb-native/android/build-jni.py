@@ -6,6 +6,7 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
 
 parser = argparse.ArgumentParser()
 targets = {"x86_64": "x86_64-linux-android", "arm64-v8a": "aarch64-linux-android",
@@ -17,7 +18,8 @@ parser.add_argument("--out", type=Path, required=True)
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[3]
 triple = targets[args.abi]
-compiler = args.ndk / "toolchains/llvm/prebuilt/darwin-x86_64/bin" / (triple + "24-clang")
+host = "darwin-x86_64" if sys.platform == "darwin" else "linux-x86_64"
+compiler = args.ndk / "toolchains/llvm/prebuilt" / host / "bin" / (triple + "24-clang")
 archive = args.archive.resolve(strict=True)
 args.out.mkdir(parents=True, exist_ok=True)
 out = args.out.resolve() / "libhoyadb_jni.so"

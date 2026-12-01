@@ -20,6 +20,8 @@ tags: [documentation, syntax-highlighting, bindings]
     Then health success leaves guide execution reports untouched
     And a foreign AVD or malformed explicit port rejects before device interaction
     And the probe stops only the emulator process it started
+    And startup requires three consecutive successful owned-AVD and boot-property checks
+    And an ADB restart or timeout resets readiness before any guide preparation
     When startup exits or times out
     Then bounded diagnostics retain startup errors and selected-serial state
     And authentication keys, tokens and proxy fields are redacted before printing or upload
@@ -29,6 +31,18 @@ tags: [documentation, syntax-highlighting, bindings]
 
 Regression coverage: `docs/public/test_kotlin_runner.py` and
 `tools/ci/test_workflows.py` (DEF-0075).
+
+```gherkin
+  Scenario: LANG09 admit only fresh same-run Android execution into Pages
+    Given the real guide passed on the owned x86_64 API37/16KiB KVM emulator
+    When the macOS site job admits the Kotlin artifact from this workflow run
+    Then its commit and helper match this checkout
+    And every source, artifact and completion-log hash matches
+    And the reported command and execution origin identify the actual Android run
+    And stale, missing, mutated, foreign-run or nonpassing evidence rejects
+    And raw emulator logs and unlisted export members are excluded
+    And both platform jobs and all site/browser checks precede deployment
+```
 
 ```gherkin
 Feature: Read and reproduce each binding's getting started

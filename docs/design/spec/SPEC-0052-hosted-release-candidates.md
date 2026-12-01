@@ -28,6 +28,9 @@ native runtime acceptance. Preserve unrelated documentation and branding edits.
    20.1.8 for WASM C compilation (DEF-0076). Retain the actual two-copy Swift
    import check and every existing packaging/provider check. A local pass with
    that compiler is not hosted acceptance or older-Xcode compatibility proof.
+   Documentation's Android execution uses a separate Ubuntu KVM job; admit
+   only its same-run/current-commit verified evidence before the macOS site
+   build. This changes neither native release nor ordinary RN app gates.
 2. Resolve Android SDK/JDK/compiler/runtime locations from explicit tool roots
    without changing the approved archive hashes or allowing Java injection.
    A relocated compiler is accepted only when its reviewed closure matches.

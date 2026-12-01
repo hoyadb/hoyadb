@@ -30,6 +30,16 @@ and the shared ADB server. CI may upload this sanitized diagnostic file on
 failure, never the raw emulator log. Full guide, native and browser checks
 remain required before Pages upload/deployment.
 
+For hosted Pages, execute Kotlin in an Ubuntu KVM job and Swift/C on macOS.
+The site job depends on the successful Kotlin job, downloads only its artifact
+from this workflow run, and checks current commit/helper identity, every source
+and artifact hash, the owned-device facts, zero exit and completion log. Export
+only verified source/artifact members and the guide log. Missing/stale/mutated
+or foreign-run evidence cannot produce an execution label or deployment.
+Record the actual Android execution command and its origin in the final report;
+the macOS evidence-admission command is not another guide execution. Default
+local verification continues to build and execute Kotlin itself.
+
 ## Origin and scope
 The operator requests syntax colors appropriate to each example language and
 the same kind of getting started for every bound language. The current site has

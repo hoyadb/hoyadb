@@ -1,17 +1,21 @@
 """SPEC-0041 / TC-0045: execute all documentation examples, fail on any error."""
+import argparse
 import hashlib
 import json
 import os
+import shlex
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
+
+import run_kotlin
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 REPORT = HERE / 'verification.json'
 
 
-def source_hashes():
+def source_hashes(kotlin_evidence=False):
     paths = set()
     for base in ['examples', 'crates', 'crates/hoyadb-web/src', 'packages/client/src', 'packages/testing/src',
                  'bindings/swift/Sources', 'crates/hoyadb-native/src', 'crates/hoyadb-native/android', 'bindings/android/src', 'bindings/android/tools', 'packages/react-native/src', 'docs/public']:
@@ -27,6 +31,8 @@ def source_hashes():
     for pattern in ['crates/hoyadb-native/include/*.h', 'packages/client/*.d.ts', 'packages/testing/*.d.ts', 'packages/react-native/*.ts']:
         paths.update(REPO.glob(pattern))
     paths.add(REPO/'crates/hoyadb-web/build.sh')
+    if kotlin_evidence:
+        paths.update([run_kotlin.RUN_REPORT, run_kotlin.KOTLIN / 'logs/run.log'])
     for path in (REPO/'crates/hoyadb-web/pkg').glob('*'):
         if path.suffix in {'.js','.wasm','.ts'}: paths.add(path)
     for filename, fields in [('native-build.json', ('artifacts','swift_inputs')),
@@ -45,7 +51,15 @@ def source_hashes():
     return {p.relative_to(REPO).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
 
 
-def main():
+def kotlin_evidence_row():
+    proof = run_kotlin.checked_execution(strict_bundle=True)
+    return {'name': 'kotlin', 'command': shlex.join(proof['command']), 'exit_code': proof['exit'],
+            'mode': 'execution', 'environment': {},
+            'execution_origin': {key: proof.get('producer', {}).get(key) for key in run_kotlin.producer()},
+            'output': (run_kotlin.KOTLIN / 'logs/run.log').read_text()}
+
+
+def main(kotlin_evidence=False):
     REPORT.unlink(missing_ok=True)
     commands = []
     env = dict(os.environ, CARGO_TARGET_DIR=str(REPO/'target/public-documentation/examples'))
@@ -65,10 +79,13 @@ def main():
     run('wasm-build', ['sh','crates/hoyadb-web/build.sh'])
     run('javascript-package', ['node','tools/javascript/scripts/build.mjs'])
     run('native-build', ['python3','docs/public/run_native.py','build'])
-    run('kotlin-build', ['python3','docs/public/run_kotlin.py','build'])
+    if kotlin_evidence:
+        run('kotlin-build', ['python3','docs/public/run_kotlin.py','check-evidence'], mode='evidence-check')
+    else:
+        run('kotlin-build', ['python3','docs/public/run_kotlin.py','build'])
     # Hash after generation, before executing any example. No source changes
     # during the run may be labelled as tested by this report.
-    before = source_hashes()
+    before = source_hashes(kotlin_evidence=kotlin_evidence)
     run('rust-build', ['cargo','build','--manifest-path','examples/Cargo.toml','--offline','--locked'], env)
     run('rust-command-tests', ['cargo','test','--manifest-path','examples/Cargo.toml','--bin','commands','--offline','--locked'], env)
     for path in sorted((REPO/'examples/src/bin').glob('*.rs')):
@@ -79,14 +96,20 @@ def main():
     run('react-native', ['node','docs/public/run_language.mjs','react-native'])
     run('react-native-bootstrap', ['python3','docs/public/check_sources.py','react-native-bootstrap'], mode='source-check')
     run('kotlin-source', ['python3','docs/public/check_sources.py','kotlin'], mode='source-check')
-    run('kotlin', ['python3','docs/public/run_kotlin.py','run'])
+    if kotlin_evidence:
+        # Record the actual producing job's Android command and completion log.
+        # The local admission command above is explicitly an evidence check.
+        commands.append(kotlin_evidence_row())
+        print('PASS Kotlin execution admitted from the trusted producing job', flush=True)
+    else:
+        run('kotlin', ['python3','docs/public/run_kotlin.py','run'])
     run('swift-format', ['xcrun','swift-format','lint','--strict','examples/swift/Sources/TodoGuide/main.swift','examples/swift/Package.swift'])
     run('swift', ['python3','docs/public/run_native.py','swift'])
     run('c', ['python3','docs/public/run_native.py','c'])
     run('application-browser', ['node','tools/javascript/scripts/application-browser.mjs'])
     run('example-lint', ['cargo','clippy','--manifest-path','examples/Cargo.toml','--all-targets','--offline','--locked','--','-D','warnings'], env)
     run('search', ['node','docs/public/test_search.mjs'])
-    after = source_hashes()
+    after = source_hashes(kotlin_evidence=kotlin_evidence)
     if before != after:
         raise SystemExit('FAIL sources changed during verification; rerun on the final files')
     report = {'commit': subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip(),
@@ -102,4 +125,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--kotlin-evidence', action='store_true',
+                        help='admit the verified same-run Kotlin job artifact; local default builds/runs Kotlin')
+    main(kotlin_evidence=parser.parse_args().kotlin_evidence)

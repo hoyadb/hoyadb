@@ -55,6 +55,14 @@ supplies that version. No check is suppressed, and a fresh hosted build must
 confirm this profile. Mixed-manager compatibility with Xcode 26.3 is not
 established by these results (DEF-0076).
 
+Upstream notes reviewed: [Xcode 26.5](https://developer.apple.com/documentation/xcode-release-notes/xcode-26_5-release-notes),
+[Clang 20.1](https://releases.llvm.org/20.1.0/tools/clang/docs/ReleaseNotes.html),
+[LLVM 20.1](https://releases.llvm.org/20.1.0/docs/ReleaseNotes.html) and the
+[20.1.8 patch release](https://github.com/llvm/llvm-project/releases/tag/llvmorg-20.1.8).
+Xcode needs macOS 26.2 or newer. LLVM 20 changes generic WASM CPU defaults,
+including bulk-memory operations; fresh packed-consumer and browser checks
+remain required for artifacts produced with this profile.
+
 Explicit roots (`ANDROID_SDK_ROOT`, `JAVA_HOME`, `HOYADB_KOTLIN_HOME`,
 `HOYADB_KOTLIN_RUNTIME_DIR`, `HOYADB_RUST_SYSROOT`, `HOYADB_NATIVE_NM`) replace
 workstation paths. Relocation never accepts different compiler/runtime/link-input
@@ -101,16 +109,25 @@ the checked client, testing and RN tarballs in dependency order with provenance.
 Publication across registries is not atomic. Inspect partial results before a
 retry; never overwrite or silently skip an already published version.
 
-[Documentation](../../.github/workflows/pages.yml) runs only on main. The hosted
-Intel Mac provisions the same tools, wasm-bindgen and a task-owned Android 16KB
-system-image AVD. It executes the complete existing documentation verification,
-site/reference build, real Chrome inspection and report-bundling rebuild before
-uploading `docs/public/dist`. Deploy sends only that verified artifact to Pages.
+[Documentation](../../.github/workflows/pages.yml) runs only on main. A trusted
+Ubuntu KVM job builds and executes the real Kotlin guide on the task-owned
+x86_64 API37/16KiB emulator. The Intel Mac job depends on that success and admits
+only its same-workflow-run artifact: current commit/helper, source/artifact/log
+hashes, owned-device facts, zero exit and completion marker must match. The
+export contains only verified inputs/artifacts and the guide log; raw emulator
+logs are excluded. Its report records the actual Android execution command and
+origin separately from the macOS evidence-admission command.
+
+The Mac then runs the full remaining documentation verification, Swift/C
+execution, site/reference build, real Chrome inspection and report-bundling
+rebuild before uploading `docs/public/dist`. Deploy sends only that verified
+artifact to Pages. Ordinary local `verify.py` still builds/runs Kotlin;
+`--kotlin-evidence` explicitly selects the checked artifact route used by CI.
 The configured custom domain is `https://www.hoyadb.dev/` (with the project
 URL `https://hoyadb.github.io/hoyadb/`). DNS and GitHub's approved certificate
-were checked on 2026-11-30; HTTPS enforcement is enabled. No successful
-documentation deployment has been observed yet. No native or browser checks
-are skipped.
+were checked on 2026-11-30; HTTPS enforcement is enabled. Verify the current
+workflow result and live URL before declaring deployment successful. Every
+native example and browser check remains required.
 
 Before expensive documentation builds, a five-minute owned-emulator health
 probe checks x86_64/API37/16KiB boot on console port 5584 (ADB port 5585, within
@@ -140,7 +157,7 @@ See [activation](../../packages/react-native/ACTIVATION.md),
 
 ## Repository and account setup
 
-Checked during this release preparation on 2026-11-30:
+Checked during this release preparation on 2026-11-30–2026-12-01:
 
 - Private vulnerability reporting is enabled; [SECURITY.md](../../SECURITY.md)
   links to the repository's private advisory form.
@@ -149,11 +166,14 @@ Checked during this release preparation on 2026-11-30:
   environments require the configured maintainer's review.
 - The user confirmed that Sonatype has verified `dev.hoyadb`.
 - Environment secret names `NPM_TOKEN`, `CENTRAL_TOKEN`,
-  `MAVEN_GPG_PRIVATE_KEY` and `MAVEN_GPG_PASSPHRASE` are present. Their values,
-  registry permissions and signing usability have not yet been validated.
+  `MAVEN_GPG_PRIVATE_KEY` and `MAVEN_GPG_PASSPHRASE` are present. Protected
+  [registry check 46546886917](https://github.com/hoyadb/hoyadb/actions/runs/46546886917)
+  passed npm identity, Central's authenticated protected lookup and disposable
+  GPG signing/verification. Package creation and namespace publication permissions
+  remain unverified until actual validation/publication.
 - The public signing key was uploaded to Ubuntu's keyserver and downloaded
-  again with the matching full fingerprint. This does not validate the private
-  key stored in GitHub.
+  again with the matching full fingerprint. The protected registry check also
+  imported the stored private key and verified its disposable signature.
 
 Require `Required checks` on main and protect `v*` tags from changes/deletion.
 In Settings → Pages select **GitHub Actions**, with `github-pages` restricted to
