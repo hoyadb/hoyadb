@@ -38,6 +38,8 @@ jobs:
           printf 'y\n%.0s' {1..100} | sdkmanager --licenses > "$RUNNER_TEMP/android-licenses.txt"
           sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.1.12297006' 'platform-tools' \
             'emulator' 'system-images;android-37.0;google_apis_playstore_ps16k;x86_64'
+          cat "$ANDROID_SDK_ROOT/emulator/source.properties" \
+            "$ANDROID_SDK_ROOT/system-images/android-37.0/google_apis_playstore_ps16k/x86_64/source.properties"
           export ANDROID_USER_HOME="$PWD/target/phase-seven-native/android-user"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           mkdir -p "$ANDROID_AVD_HOME"

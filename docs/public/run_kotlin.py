@@ -379,12 +379,23 @@ def boot_diagnostics(log_path):
         pass
     try:
         with log_path.open('rb') as handle:
-            handle.seek(0, 2)
-            handle.seek(max(0, handle.tell() - 32768))
-            tail = '\n'.join(handle.read().decode(errors='replace').splitlines()[-80:])
+            size = handle.seek(0, 2)
+            if size <= 49152:
+                handle.seek(0)
+                lines = handle.read(49152).decode(errors='replace').splitlines()
+                if len(lines) > 160:
+                    lines = lines[:80] + ['[middle of owned emulator log omitted]'] + lines[-80:]
+            else:
+                handle.seek(0)
+                head = handle.read(16384).rpartition(b'\n')[0].decode(errors='replace').splitlines()[:80]
+                handle.seek(size - 32768)
+                # The cut may be inside an authentication line; never emit its unlabeled suffix.
+                tail = handle.read(32768).partition(b'\n')[2].decode(errors='replace').splitlines()[-80:]
+                lines = head + ['[middle of owned emulator log omitted]'] + tail
+            context = '\n'.join(lines)
     except OSError:
-        tail = 'Owned emulator log unavailable'
-    output = f'Owned emulator {SERIAL}; ADB state: {state}\n' + sanitized_emulator_text(tail) + '\n'
+        context = 'Owned emulator log unavailable'
+    output = f'Owned emulator {SERIAL}; ADB state: {state}\n' + sanitized_emulator_text(context) + '\n'
     log_path.with_name('emulator-diagnostics.txt').write_text(output)
     print(output, flush=True)
 

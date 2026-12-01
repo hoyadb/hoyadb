@@ -25,8 +25,10 @@ tags: [documentation, syntax-highlighting, bindings]
     And startup requires three consecutive successful owned-AVD and boot-property checks
     And an ADB restart or timeout resets readiness before any guide preparation
     When startup exits or times out
-    Then bounded diagnostics retain startup errors and selected-serial state
+    Then bounded beginning and end diagnostics retain host startup errors and selected-serial state
+    And installed emulator and system-image metadata are recorded before boot
     And authentication keys, tokens and proxy fields are redacted before printing or upload
+    And partial lines at byte boundaries cannot expose authentication suffixes
     And the launched process is reaped without stopping the shared ADB server
     And deployment still requires the actual guide completion marker and full site/browser checks
 ```

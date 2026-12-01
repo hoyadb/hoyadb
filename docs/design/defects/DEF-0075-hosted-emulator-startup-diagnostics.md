@@ -108,3 +108,24 @@ acceleration checks must succeed before boot is attempted; a nonzero result
 must reject immediately without starting a device or recording guide success.
 Retain the same startup budgets and runtime assertions. Fresh hosted execution
 must determine whether the guest can boot with its host prerequisites present.
+
+## Remaining hosted boot and diagnostic context (2026-12-01)
+
+[Run 46567948737](https://github.com/hoyadb/hoyadb/actions/runs/46567948737)
+passed emulator version and KVM checks after the library correction, then timed
+out again. The retained tail ends during early guest initialization; it omits
+the emulator's host setup messages. The precise hosted boot cause is unknown.
+
+Controlled local probes with the official checksum-verified 37.3.10 emulator
+passed for fresh AVDs using both the installed revision4 image and Google's
+current r08 archive. The latter's repository metadata says revision8 while its
+embedded `source.properties` says revision7. Both probes required x86_64,
+API37 and 16KiB pages and cleaned up their own processes. These local controls
+do not establish Linux acceptance or justify blaming either version alone.
+
+Before another hosted attempt, record the installed emulator/image metadata
+and retain bounded beginning and end context, with the same authentication
+redaction. Discard partial lines at byte boundaries so a long authentication
+field cannot lose its identifying label and expose its suffix. Synthetic tests
+must reject missing early context and boundary-field disclosure. No observed
+credential disclosure is claimed. Keep every boot/execution/deployment gate.

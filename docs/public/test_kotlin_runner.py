@@ -138,6 +138,34 @@ class StartupDiagnostics(unittest.TestCase):
             self.assertEqual(adb.call_count, 5, 'a transport restart must reset boot readiness')
             self.assertTrue(all(call.kwargs.get('check', True) for call in adb.call_args_list))
 
+    def test_diagnostics_keep_early_host_error_and_late_guest_state(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'emulator.log'
+            path.write_text('EARLY_HOST_ERROR\npublic key SYNTHETIC_HEAD_KEY\n' +
+                            'ordinary guest startup\n' * 2000 +
+                            'authorization=SYNTHETIC_TAIL_KEY\nLATE_GUEST_STATE\n')
+            reply = types.SimpleNamespace(stdout='offline', stderr='', returncode=1)
+            with patch.object(run_kotlin.subprocess, 'run', return_value=reply), redirect_stdout(io.StringIO()):
+                run_kotlin.boot_diagnostics(path)
+            output = path.with_name('emulator-diagnostics.txt').read_text()
+            self.assertTrue('EARLY_HOST_ERROR' in output, 'early host diagnostic was lost')
+            self.assertIn('LATE_GUEST_STATE', output)
+            self.assertNotIn('SYNTHETIC_HEAD_KEY', output)
+            self.assertNotIn('SYNTHETIC_TAIL_KEY', output)
+            self.assertLess(len(output.encode()), 50000)
+
+    def test_diagnostics_never_emit_a_partial_authentication_line_at_the_byte_boundary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'emulator.log'
+            path.write_text('EARLY_HOST_ERROR\nauthorization=' + 'SYNTHETIC_BOUNDARY_SECRET' * 2000 + '\nLATE_GUEST_STATE\n')
+            reply = types.SimpleNamespace(stdout='offline', stderr='', returncode=1)
+            with patch.object(run_kotlin.subprocess, 'run', return_value=reply), redirect_stdout(io.StringIO()):
+                run_kotlin.boot_diagnostics(path)
+            output = path.with_name('emulator-diagnostics.txt').read_text()
+            self.assertIn('LATE_GUEST_STATE', output)
+            self.assertTrue('EARLY_HOST_ERROR' in output, 'bounded head context was lost')
+            self.assertFalse('SYNTHETIC_BOUNDARY_SECRET' in output, 'partial authentication line was emitted')
+
 
 class EmulatorPreflight(unittest.TestCase):
     def test_failed_emulator_tool_check_stops_before_device_boot(self):

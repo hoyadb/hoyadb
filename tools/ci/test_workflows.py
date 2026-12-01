@@ -73,6 +73,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('runs-on: ubuntu-24.04', kotlin)
         self.assertIn('apt-get install --no-install-recommends -y libpulse0', kotlin)
         self.assertLess(kotlin.index('apt-get install'), kotlin.index('run_kotlin.py probe'))
+        for metadata in ['emulator/source.properties',
+                         'system-images/android-37.0/google_apis_playstore_ps16k/x86_64/source.properties']:
+            self.assertIn(metadata, kotlin)
+            self.assertLess(kotlin.index(metadata), kotlin.index('run_kotlin.py probe'))
         commands = ['run_kotlin.py probe', 'run_kotlin.py build', 'run_kotlin.py run', 'run_kotlin.py export-evidence']
         self.assertEqual([kotlin.index(x) for x in commands], sorted(kotlin.index(x) for x in commands))
         self.assertIn('needs: kotlin', build)
