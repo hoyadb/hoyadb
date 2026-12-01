@@ -57,6 +57,13 @@ SERIAL = 'emulator-' + PORT
 COMPLETION = 'kotlin tour: ok'
 
 
+def compiler_flags():
+    # Keep the reviewed API2.1 profile with the security-fixed compiler. Only
+    # version diagnostics are expected; source warnings remain fatal.
+    return ['-language-version', '2.1', '-api-version', '2.1', '-jvm-target', '1.8', '-no-stdlib', '-no-reflect',
+            '-Xsuppress-version-warnings', '-Werror']
+
+
 def extract_head(commit):
     native_path = run_native.archived_native_path(REPO, commit)
     archive_paths = [p for p in ARCHIVED if p != 'crates/hoyadb-native'] + [native_path]
@@ -160,8 +167,7 @@ def build():
                       KOTLIN_COMPILER='org.jetbrains.kotlin.cli.jvm.K2JVMCompiler')
     step('javac', [JAVA / 'javac', '--release', '8', '-classpath', ANDROID_JAR, '-d', sdk_classes, *java_sources])
     classpath = os.pathsep.join(str(p) for p in [*runtime, ANDROID_JAR, sdk_classes])
-    flags = ['-language-version', '2.1', '-api-version', '2.1', '-jvm-target', '1.8', '-no-stdlib', '-no-reflect',
-             '-Werror']
+    flags = compiler_flags()
     step('kotlinc-sdk', [KOTLINC / 'bin/kotlinc', *flags[:-1], '-classpath', classpath, '-module-name', 'hoyadb',
                          *kotlin_sources, '-d', sdk_classes], overrides=kotlin_env)
     sdk_jar = BUILD / 'hoyadb-android.jar'

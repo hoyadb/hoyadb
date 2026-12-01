@@ -5,7 +5,7 @@ type: test-case
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 parents: [TP-0001]
 verifies: [SPEC-0052]
 tags: [distribution, regression, security]
@@ -31,6 +31,10 @@ tags: [distribution, regression, security]
    a separately reviewed operation on the exact candidate.
 6. Execute complete Pages verification, including native language examples and
    browser checks. Do not infer platform execution from a source-only check.
+7. Execute `docs/public/check_kotlin_compiler.py` with the reviewed compiler and
+   runtime inputs. Language/API 2.1 code must compile with strict warnings and
+   emit Java 8 bytecode; a source deprecation must still fail. Only the expected
+   version diagnostics for this retained compatibility profile are suppressed.
 
 Run the contribution, CI-tooling, packaging, native-tooling, compatibility and
 traceability checks. Report hosted/native execution and external account gates

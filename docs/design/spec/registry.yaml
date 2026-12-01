@@ -1281,3 +1281,7 @@
 - id: ADR-0039
   title: Security-fixed engine and portable reviewed release tools
   file: decisions/ADR-0039-security-fixed-release-dependencies.md
+
+- id: DEF-0074
+  title: Parallel overlay fixtures compete for the unproven coordinator
+  file: defects/DEF-0074-parallel-unproven-overlay-fixtures.md

@@ -6,6 +6,10 @@ mod unproven;
 use hoyadb_storage_memory::MemoryStorage;
 use unproven::Unproven;
 
+// Node names; a null parent sorts lowest, then ascending id (local ids before t, u).
+const SELF_RELATION_EXPECTED: [&[&str]; 4] =
+    [&["A"], &["C", "U"], &["B", "T", "A", "C", "U"], &["B", "T"]];
+
 #[test]
 fn si_o01_one_row_handler_is_equal_at_n_without_inventory_validation() {
     let work: Vec<_> = [10, 1000]
@@ -18,14 +22,18 @@ fn si_o01_one_row_handler_is_equal_at_n_without_inventory_validation() {
     assert_eq!(work[0], work[1], "work depends on N: {context}");
 }
 
-// The Unproven twin uses snapshot staging and the process-wide coordinator; it
-// runs inside this one test only.
+// Every Unproven scenario uses the process-wide coordinator. Keep them inside
+// this one test so parallel independent cases cannot contend for its admission.
 #[test]
 fn si_o02_overlay_transcript_equals_snapshot_staging() {
     let exclusive = cases::handler_script(MemoryStorage::default());
     let snapshot = cases::handler_script(Unproven(MemoryStorage::default()));
     assert_eq!(exclusive, snapshot);
     cases::assert_pinned("memory", &exclusive);
+    assert_eq!(
+        cases::self_relation_scope_queries(Unproven(MemoryStorage::default())),
+        SELF_RELATION_EXPECTED
+    );
 }
 
 #[test]
@@ -51,14 +59,8 @@ fn si_o02_predicate_free_overlay_read_uses_the_bounded_walk() {
 
 #[test]
 fn si_o02_self_relation_scope_queries_equal_the_committed_store() {
-    // Node names; a null parent sorts lowest, then ascending id (local ids before t, u).
-    let expected: [&[&str]; 4] = [&["A"], &["C", "U"], &["B", "T", "A", "C", "U"], &["B", "T"]];
     assert_eq!(
         cases::self_relation_scope_queries(MemoryStorage::default()),
-        expected
-    );
-    assert_eq!(
-        cases::self_relation_scope_queries(Unproven(MemoryStorage::default())),
-        expected
+        SELF_RELATION_EXPECTED
     );
 }
