@@ -431,7 +431,30 @@ def boot_diagnostics(log_path):
     print(output, flush=True)
 
 
+def check_avd_target():
+    """Reject malformed generator output before the emulator selects its graphics API."""
+    avds = ANDROID_USER_HOME / 'avd'
+
+    def target(path):
+        try:
+            values = [value.strip() for line in path.read_text().splitlines() if '=' in line
+                      for key, _, value in [line.partition('=')] if key.strip() == 'target']
+        except (OSError, UnicodeError):
+            fail('owned AVD target metadata unavailable; recreate the task-owned AVD with reviewed command-line tools')
+        if len(values) > 1:
+            fail('owned AVD target metadata is ambiguous; recreate the task-owned AVD')
+        return values[0] if values else None
+
+    expected = ANDROID_JAR.parent.name
+    sibling = target(avds / (AVD + '.ini'))
+    config = target(avds / (AVD + '.avd/config.ini'))
+    if sibling != expected or config not in {None, expected}:
+        fail(f'owned AVD target must match {expected}; recreate it with reviewed command-line tools')
+    print(f'PASS owned AVD target: {expected}', flush=True)
+
+
 def start_emulator(boot_timeout=900):
+    check_avd_target()
     log_path = KOTLIN / 'logs/emulator.log'
     command = [EMULATOR, '-avd', AVD, '-port', PORT, '-no-window', '-no-audio', '-no-snapshot', '-gpu', 'swiftshader',
                '-memory', '4096', '-read-only', '-show-kernel', '-verbose']

@@ -134,6 +134,14 @@ prior output directories, then retains its real result at the usual report path
 
 Before expensive documentation builds, a five-minute owned-emulator health
 probe first requires successful emulator version and acceleration checks.
+Pages installs and selects Android command-line tools 23.0 before generating
+the AVD and records that generator's metadata. The preinstalled 12.0 generator
+wrote `target=android-0` for the dotted API37.0 image; the emulator then selected
+graphics API3 and disabled Vulkan. The runner now rejects a missing, duplicate
+or mismatched sibling `.ini` target or a conflicting `config.ini` target before
+launching its owned process. Valid metadata matches `android-37.0`; no metadata
+is repaired automatically. The image, renderer and boot budgets are unchanged.
+KVM permission checks wait for the triggered udev events to settle.
 The Ubuntu job installs [`libpulse0`](https://packages.ubuntu.com/noble/amd64/libpulse0/filelist),
 whose `libpulse.so.0` was absent in hosted
 run 46565258559. A failed tool check stops before device startup; adding this

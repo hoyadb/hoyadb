@@ -41,13 +41,16 @@ jobs:
           export ANDROID_SDK_ROOT="${ANDROID_HOME:?Android SDK is required}"
           export PATH="$JAVA_HOME/bin:$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
           printf 'y\n%.0s' {1..100} | sdkmanager --licenses > "$RUNNER_TEMP/android-licenses.txt"
-          sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.1.12297006' 'platform-tools' \
+          sdkmanager 'cmdline-tools;23.0' 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.1.12297006' 'platform-tools' \
             'emulator' 'system-images;android-37.0;google_apis_playstore_ps16k;x86_64'
-          cat "$ANDROID_SDK_ROOT/emulator/source.properties" \
+          export PATH="$ANDROID_SDK_ROOT/cmdline-tools/23.0/bin:$PATH"
+          cat "$ANDROID_SDK_ROOT/cmdline-tools/23.0/source.properties" \
+            "$ANDROID_SDK_ROOT/emulator/source.properties" \
             "$ANDROID_SDK_ROOT/system-images/android-37.0/google_apis_playstore_ps16k/x86_64/source.properties"
           export ANDROID_USER_HOME="$PWD/target/phase-seven-native/android-user"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           mkdir -p "$ANDROID_AVD_HOME"
+          command -v avdmanager
           printf 'no\n' | avdmanager create avd --name hoyadb_phase7_owned_ps16k \
             --package 'system-images;android-37.0;google_apis_playstore_ps16k;x86_64'
           python3 - <<'PY'
@@ -66,6 +69,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle --timeout=10
           test -r /dev/kvm && test -w /dev/kvm
           python3 docs/public/run_kotlin.py probe
           mkdir -p target
