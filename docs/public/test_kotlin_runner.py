@@ -82,7 +82,78 @@ class Process:
     terminate = kill
 
 
+def avd_fixture(home, sibling='android-37.0', config='android-37.0'):
+    avds = home / 'avd'
+    (avds / (run_kotlin.AVD + '.avd')).mkdir(parents=True)
+    (avds / (run_kotlin.AVD + '.ini')).write_text('' if sibling is None else f'target={sibling}\n')
+    (avds / (run_kotlin.AVD + '.avd/config.ini')).write_text('' if config is None else f'target={config}\n')
+
+
+class AvdTarget(unittest.TestCase):
+    def test_missing_or_unreadable_metadata_rejects_before_launch(self):
+        for malformed in [False, True]:
+            with self.subTest(malformed=malformed), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory); avd_fixture(root)
+                ini = root / 'avd' / (run_kotlin.AVD + '.ini')
+                if malformed:
+                    ini.write_bytes(b'\xff\xfe')
+                else:
+                    ini.unlink()
+                with patch.object(run_kotlin, 'ANDROID_USER_HOME', root), \
+                        patch.object(run_kotlin.subprocess, 'Popen') as launch, \
+                        patch.object(run_kotlin.subprocess, 'run') as device:
+                    with self.assertRaisesRegex(SystemExit, 'AVD target metadata unavailable'):
+                        run_kotlin.start_emulator()
+                    launch.assert_not_called(); device.assert_not_called()
+
+    def test_bad_or_missing_target_rejects_before_launch_even_with_correct_config(self):
+        for sibling, config in [('android-0', 'android-37.0'), (None, 'android-37.0'),
+                                ('android-37.0', 'android-0'), ('android-37', None)]:
+            with self.subTest(sibling=sibling, config=config), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory); (root / 'logs').mkdir()
+                avd_fixture(root, sibling, config)
+                with patch.object(run_kotlin, 'ANDROID_USER_HOME', root), \
+                        patch.object(run_kotlin, 'KOTLIN', root), \
+                        patch.object(run_kotlin.subprocess, 'Popen', side_effect=AssertionError('premature emulator launch')) as launch, \
+                        patch.object(run_kotlin.subprocess, 'run') as device:
+                    with self.assertRaisesRegex(SystemExit, 'AVD target'):
+                        run_kotlin.start_emulator()
+                    launch.assert_not_called()
+                    device.assert_not_called()
+
+    def test_valid_dotted_target_is_read_without_modification_or_device_access(self):
+        for config in ['android-37.0', None]:
+            with self.subTest(config=config), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory); avd_fixture(root, config=config)
+                before = {p: p.read_bytes() for p in root.rglob('*') if p.is_file()}
+                with patch.object(run_kotlin, 'ANDROID_USER_HOME', root), \
+                        patch.object(run_kotlin.subprocess, 'Popen') as launch, \
+                        patch.object(run_kotlin.subprocess, 'run') as device:
+                    run_kotlin.check_avd_target()
+                    launch.assert_not_called(); device.assert_not_called()
+                self.assertEqual(before, {p: p.read_bytes() for p in root.rglob('*') if p.is_file()})
+
+    def test_duplicate_target_is_ambiguous_and_unknown_values_are_not_printed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); avd_fixture(root)
+            ini = root / 'avd' / (run_kotlin.AVD + '.ini')
+            ini.write_text('target=token=SYNTHETIC_AVD_SECRET\ntarget=android-37.0\n')
+            with patch.object(run_kotlin, 'ANDROID_USER_HOME', root):
+                with self.assertRaisesRegex(SystemExit, 'AVD target') as error:
+                    run_kotlin.check_avd_target()
+            self.assertNotIn('SYNTHETIC_AVD_SECRET', str(error.exception))
+
+
 class StartupDiagnostics(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        avd_fixture(root)
+        owned = patch.object(run_kotlin, 'ANDROID_USER_HOME', root)
+        owned.start()
+        self.addCleanup(owned.stop)
+
     def startup(self, alive):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory); (root / 'logs').mkdir()

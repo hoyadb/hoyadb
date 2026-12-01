@@ -74,6 +74,14 @@ require a source-check result, an explicit reason and current symbol checks.
   distinction is explicit in the verification page. Kotlin has its own Android build below.
 - Kotlin: `python3 docs/public/run_kotlin.py build` compiles the archived HEAD core and binding plus the guide; `python3 docs/public/run_kotlin.py run` executes it on the task-owned Android emulator (x86_64, API 37, 16 KiB pages) through `app_process`. Outputs stay under `target/documentation-languages/kotlin`; manifests record source, tool and artifact hashes. The runner starts the owned AVD read-only if needed, removes its device temporary directory and stops only the emulator it started. It records whether adb was already running and leaves the shared adb server running. There are no downloads, app installs or Gradle builds. This is not an APK build, physical-device check or D1/ADR-0010, platform SDK or R9 certification. The wider SDK hold remains. `check_sources.py kotlin` remains an additional lexical check.
 
+Before starting an owned emulator, the Kotlin runner checks its sibling AVD
+`.ini` target against the configured platform (`android-37.0`) and rejects
+missing, duplicate or conflicting target metadata. Recreate an invalid AVD
+with the reviewed generator; the runner never repairs it silently. Hosted
+Pages pins Android command-line tools 23.0 because the preinstalled 12.0
+generator wrote `android-0` for this image. Runtime ABI/API/page-size and stable
+boot checks remain required after the metadata check.
+
 Add a new example to the manifest and completion inventory, add its runner to
 `verify.py`, and update guide symbols. Never label a source-only block executed.
 

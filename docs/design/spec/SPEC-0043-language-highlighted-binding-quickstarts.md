@@ -24,6 +24,14 @@ documentation builds. This probe preserves guide execution reports and stops
 only a process it started. Actual guide execution keeps its 900-second boot
 budget, artifact validation and completion marker.
 
+Generate the hosted AVD with pinned Android command-line tools 23.0 and record
+that tool's metadata. Before launching an owned emulator, its sibling `.ini`
+target must match the configured Android platform (`android-37.0`); reject a
+missing/malformed target or a conflicting `config.ini` target. Do not repair
+metadata silently. Tools 12.0 wrote `android-0` for this image, causing the
+emulator to select graphics API3 and disable Vulkan (DEF-0075). Preserve the
+image, renderer, memory, boot budgets and runtime identity/readiness checks.
+
 Shutdown must kill and reap its launched process even if the ADB ownership query
 or console shutdown raises; retain the original error after cleanup. Never send
 a console shutdown without matching ownership (DEF-0078).

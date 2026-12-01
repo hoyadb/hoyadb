@@ -65,3 +65,10 @@
   design regressions together (DEF-0079); verify the live source and asset
   hashes after the existing execution and browser gates. Preserve the selected
   visual direction and the local unused concept/avatar files.
+
+- 2026-12-01 — Pin the Pages AVD generator to command-line tools 23.0 and
+  validate owned target metadata before emulator launch (DEF-0075). The runner's
+  12.0 generator wrote `android-0` for the API37.0 image; the emulator selected
+  graphics API3 and disabled Vulkan. Two fresh 23.0-generated AVDs passed the
+  unchanged hosted boot checks. Keep the image, GPU, memory, budgets, runtime
+  facts and full Pages gates; these controls do not establish guide execution.

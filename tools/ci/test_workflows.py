@@ -68,6 +68,22 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn('emulator.log', diagnostic)
         self.assertNotIn('*', diagnostic)
 
+    def test_pages_generates_dotted_avd_targets_with_pinned_command_line_tools(self):
+        pages = (ROOT / '.github/workflows/pages.yml').read_text()
+        installed = pages.index("'cmdline-tools;23.0'")
+        selected = pages.index('export PATH="$ANDROID_SDK_ROOT/cmdline-tools/23.0/bin:$PATH"')
+        created = pages.index('avdmanager create avd')
+        self.assertLess(installed, selected)
+        self.assertLess(selected, created)
+        self.assertIn('cmdline-tools/23.0/source.properties', pages)
+        self.assertLess(pages.index('cmdline-tools/23.0/source.properties'), created)
+
+    def test_pages_waits_for_kvm_device_events_before_asserting_access(self):
+        pages = (ROOT / '.github/workflows/pages.yml').read_text()
+        triggered = pages.index('sudo udevadm trigger --name-match=kvm')
+        settled = pages.index('sudo udevadm settle --timeout=10', triggered)
+        self.assertLess(settled, pages.index('test -r /dev/kvm && test -w /dev/kvm', triggered))
+
     def test_manual_boot_observation_runs_only_after_failure_and_cannot_admit_pages(self):
         pages = (ROOT / '.github/workflows/pages.yml').read_text()
         self.assertIn('observe_boot:', pages)

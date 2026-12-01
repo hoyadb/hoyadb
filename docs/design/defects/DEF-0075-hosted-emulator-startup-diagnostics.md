@@ -193,3 +193,38 @@ A fresh local control of the documented emulator `-shell` flag did not observe
 execution of its synthetic read-only identity/log command within 180 seconds.
 It killed and reaped only its own process. This unsuccessful console option is
 not enabled in CI; the image's security settings remain unchanged.
+
+## Generated target failure and controlled correction (2026-12-01)
+
+[Renderer control 46738077961](https://github.com/hoyadb/hoyadb/actions/runs/46738077961)
+failed four normal probes: twice with forced SwiftShader and twice with the
+automatic software selector. All generated-config hashes matched and all
+samples reported graphics API3. Changing the renderer did not resolve this
+failure and is not included in the correction.
+
+[Generator control 46743562185](https://github.com/hoyadb/hoyadb/actions/runs/46743562185)
+captured the runner's preinstalled command-line tools 12.0 producing sibling
+`target=android-0` and no `config.ini` target. Its generated-config SHA-256
+`54d9dc0d667f91bbd6697da152038a192747c89f926af3b5cc5356c618a0bcf2`
+matches all four failed controls. The emulator explicitly declined to enable
+Vulkan because its detected API was below 29. This identifies a concrete
+generator/configuration error; the exact guest fatal assertion is not retained.
+
+Installing catalog-listed command-line tools 23.0 and creating fresh AVDs
+produced `android-37.0` in both target fields. Two unchanged real boot probes
+passed in 66.6 and 61.5 seconds, with graphics API37 and Vulkan enabled. Each
+sample records CPU2/RAM4096/heap576, one zygote start with no exit and boot
+completion. Emulator 37.3.10, image, GPU flag, read-only mode, memory, budgets,
+consecutive readiness and x86_64/API37/16KiB checks stayed unchanged.
+
+Pin/select generator 23.0 in Pages. Before launching an owned emulator, reject
+missing/duplicate/mismatched sibling target metadata and conflicting config
+targets. Read valid metadata without mutation; never expose arbitrary invalid
+values in errors. Preserve existing startup/cleanup assertions using valid
+task-owned AVD fixtures. The isolated control's asynchronous KVM setup also
+stopped before comparison once; wait for its udev events before asserting
+device access, retaining that assertion. Regressions must fail before correction.
+
+These are boot controls, not guide or deployment acceptance. Fresh same-source
+Kotlin execution, all native/site/browser checks and live Pages identity remain
+required after the production correction.
