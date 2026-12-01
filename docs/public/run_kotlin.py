@@ -466,15 +466,18 @@ def stop_emulator(process):
     """Stops the emulator this runner started; never touches whatever else holds the serial."""
     if process.poll() is not None:
         return
-    if running_avd() == AVD:
-        subprocess.run([str(ADB), '-s', SERIAL, 'emu', 'kill'], capture_output=True, timeout=60)
-        try:
-            process.wait(timeout=120)
-            return
-        except subprocess.TimeoutExpired:
-            pass
-    process.kill()
-    process.wait()
+    try:
+        if running_avd() == AVD:
+            subprocess.run([str(ADB), '-s', SERIAL, 'emu', 'kill'], capture_output=True, timeout=60)
+            try:
+                process.wait(timeout=120)
+                return
+            except subprocess.TimeoutExpired:
+                pass
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait()
 
 
 def probe():

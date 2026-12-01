@@ -406,6 +406,25 @@ class RunReport(unittest.TestCase):
 
 
 class StopEmulator(unittest.TestCase):
+    def test_adb_shutdown_errors_still_kill_and_reap_the_owned_process(self):
+        for stage in ['ownership', 'shutdown']:
+            for error in [OSError('synthetic ADB failure'),
+                          run_kotlin.subprocess.TimeoutExpired('synthetic-adb', 1), SystemExit('synthetic ownership failure')]:
+                with self.subTest(stage=stage, error=type(error).__name__):
+                    process = Process(alive=True)
+                    with patch.object(run_kotlin, 'running_avd',
+                                      side_effect=error if stage == 'ownership' else None,
+                                      return_value=run_kotlin.AVD), \
+                            patch.object(run_kotlin.subprocess, 'run',
+                                         side_effect=error if stage == 'shutdown' else None) as shutdown:
+                        with self.assertRaises(type(error)) as raised:
+                            run_kotlin.stop_emulator(process)
+                    self.assertIs(raised.exception, error)
+                    self.assertTrue(process.killed)
+                    self.assertTrue(process.reaped)
+                    if stage == 'ownership':
+                        shutdown.assert_not_called()
+
     def stop(self, process, current):
         calls = []
         with patch.object(run_kotlin, 'running_avd', lambda: current), \
@@ -414,7 +433,22 @@ class StopEmulator(unittest.TestCase):
         return [call for call in calls if 'kill' in call]
 
     def test_kills_only_the_owned_emulator_it_started(self):
-        self.assertEqual(len(self.stop(Process(alive=True), run_kotlin.AVD)), 1)
+        process = Process(alive=True)
+        self.assertEqual(len(self.stop(process, run_kotlin.AVD)), 1)
+        self.assertFalse(process.killed, 'successful graceful shutdown needs no process kill')
+        self.assertTrue(process.reaped)
+
+    def test_graceful_shutdown_timeout_falls_back_to_owned_process_kill(self):
+        process = Process(alive=True)
+        wait = process.wait
+        def delayed_wait(timeout=None):
+            if timeout is not None:
+                raise run_kotlin.subprocess.TimeoutExpired('synthetic-emulator', timeout)
+            return wait()
+        process.wait = delayed_wait
+        self.assertEqual(len(self.stop(process, run_kotlin.AVD)), 1)
+        self.assertTrue(process.killed)
+        self.assertTrue(process.reaped)
 
     def test_leaves_the_serial_alone_when_its_emulator_already_exited(self):
         self.assertEqual(self.stop(Process(alive=False), run_kotlin.AVD), [])
