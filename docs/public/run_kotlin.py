@@ -446,6 +446,8 @@ def probe():
         result = subprocess.run([str(EMULATOR), option], capture_output=True, text=True, timeout=30)
         print(f'Emulator {option}; exit={result.returncode}\n' + sanitized_emulator_text(
             '\n'.join((result.stdout + result.stderr).splitlines()[:20])), flush=True)
+        if result.returncode:
+            fail(f'emulator {option} exited {result.returncode}; host tool preflight rejected')
     process = start_emulator(boot_timeout=300) if current is None else None
     try:
         if (adb('shell', 'getprop', 'ro.product.cpu.abi') != 'x86_64'

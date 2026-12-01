@@ -31,6 +31,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          sudo apt-get install --no-install-recommends -y libpulse0
           export JAVA_HOME="${JAVA_HOME_17_X64:?JDK 17 is required}"
           export ANDROID_SDK_ROOT="${ANDROID_HOME:?Android SDK is required}"
           export PATH="$JAVA_HOME/bin:$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
