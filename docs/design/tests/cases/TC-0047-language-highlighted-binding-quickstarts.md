@@ -5,13 +5,30 @@ type: test-case
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-28
-updated: 2026-10-28
+updated: 2026-12-01
 parents: [TP-0001]
 verifies: [SPEC-0043, SPEC-0041, UX-0003, REQ-0047]
 tags: [documentation, syntax-highlighting, bindings]
 ---
 
 # TC-0047: Language-aware quickstarts
+
+```gherkin
+  Scenario: LANG08 diagnose hosted emulator startup without false execution evidence
+    Given the task-owned x86_64 API37 emulator with 16KiB pages
+    When Pages preflights it on console port 5584 before expensive builds
+    Then health success leaves guide execution reports untouched
+    And a foreign AVD or malformed explicit port rejects before device interaction
+    And the probe stops only the emulator process it started
+    When startup exits or times out
+    Then bounded diagnostics retain startup errors and selected-serial state
+    And authentication keys, tokens and proxy fields are redacted before printing or upload
+    And the launched process is reaped without stopping the shared ADB server
+    And deployment still requires the actual guide completion marker and full site/browser checks
+```
+
+Regression coverage: `docs/public/test_kotlin_runner.py` and
+`tools/ci/test_workflows.py` (DEF-0075).
 
 ```gherkin
 Feature: Read and reproduce each binding's getting started

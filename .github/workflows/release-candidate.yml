@@ -44,7 +44,7 @@ jobs:
 
   native:
     needs: [preflight, checks]
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     environment: native-build
     concurrency:
       group: native-reviewed

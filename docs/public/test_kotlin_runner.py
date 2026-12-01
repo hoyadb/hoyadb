@@ -2,6 +2,7 @@
 
 Pure logic with fakes for adb and the device: no compiler, emulator or JVM runs here.
 """
+import io
 import json
 import os
 import runpy
@@ -9,6 +10,7 @@ import sys
 import tempfile
 import types
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -17,6 +19,20 @@ import run_kotlin  # noqa: E402
 
 
 class HostedTools(unittest.TestCase):
+    def test_explicit_discoverable_port_selects_the_owned_serial(self):
+        with patch.dict(os.environ, {'HOYADB_EMULATOR_PORT': '5584'}):
+            module = runpy.run_path(str(Path(run_kotlin.__file__)))
+        self.assertEqual(module['PORT'], '5584')
+        self.assertEqual(module['SERIAL'], 'emulator-5584')
+
+    def test_invalid_explicit_ports_reject_before_device_interaction(self):
+        for value in ['', '5555', '5588', '0005584', '65536', '5584; command']:
+            with self.subTest(port=value), patch.dict(os.environ, {'HOYADB_EMULATOR_PORT': value}), \
+                    patch.object(run_kotlin.subprocess, 'run') as device:
+                with self.assertRaises(SystemExit):
+                    runpy.run_path(str(Path(run_kotlin.__file__)))
+                device.assert_not_called()
+
     def test_explicit_roots_select_hosted_tools(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -45,19 +61,103 @@ class HostedTools(unittest.TestCase):
 
 class Process:
     def __init__(self, alive):
-        self.alive, self.killed = alive, False
+        self.alive, self.killed, self.reaped = alive, False, False
 
     def poll(self):
         return None if self.alive else 1
 
     def wait(self, timeout=None):
         self.alive = False
+        self.reaped = True
         return 0
 
     def kill(self):
         self.killed, self.alive = True, False
 
     terminate = kill
+
+
+class StartupDiagnostics(unittest.TestCase):
+    def startup(self, alive):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); (root / 'logs').mkdir()
+            process = Process(alive)
+            process.returncode = None if alive else 1
+            def launch(*args, **kwargs):
+                kwargs['stdout'].write('ERROR HVF startup failed\nINFO adb.pubkey=SYNTHETIC_KEY\n'
+                                       'INFO Sending adb public key SYNTHETIC_PUBLIC_KEY\n'
+                                       'INFO grpc_token=SYNTHETIC_TOKEN\nINFO proxy=SYNTHETIC_PROXY\n')
+                kwargs['stdout'].flush()
+                return process
+            state = types.SimpleNamespace(returncode=1, stdout='', stderr='error: device not found')
+            output = io.StringIO()
+            with patch.object(run_kotlin, 'KOTLIN', root), \
+                    patch.object(run_kotlin, 'relative', lambda path: 'owned/emulator.log'), \
+                    patch.object(run_kotlin.subprocess, 'Popen', side_effect=launch), \
+                    patch.object(run_kotlin.subprocess, 'run', return_value=state), \
+                    patch.object(run_kotlin.time, 'monotonic', side_effect=[0, 901]), \
+                    redirect_stdout(output):
+                with self.assertRaises(SystemExit):
+                    run_kotlin.start_emulator()
+            return output.getvalue(), process
+
+    def test_startup_exit_explains_the_failure_and_redacts_authentication(self):
+        output, _ = self.startup(False)
+        self.assertIn('HVF startup failed', output)
+        self.assertIn('ADB state: missing', output)
+        for secret in ['SYNTHETIC_KEY', 'SYNTHETIC_PUBLIC_KEY', 'SYNTHETIC_TOKEN', 'SYNTHETIC_PROXY']:
+            self.assertNotIn(secret, output)
+
+    def test_timeout_keeps_diagnostics_and_reaps_only_the_launched_process(self):
+        output, process = self.startup(True)
+        self.assertIn('HVF startup failed', output)
+        self.assertTrue(process.killed)
+        self.assertTrue(process.reaped)
+
+
+class EmulatorPreflight(unittest.TestCase):
+    def probe(self, current, page='16384'):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            report = root / 'guide-run.json'; report.write_text('prior execution evidence')
+            process = Process(True)
+            metadata = types.SimpleNamespace(returncode=0, stdout='synthetic emulator metadata\n', stderr='')
+            values = {'ro.product.cpu.abi': 'x86_64', 'ro.build.version.sdk': '37', 'PAGE_SIZE': page}
+            with patch.multiple(run_kotlin, KOTLIN=root, RUN_REPORT=report,
+                                require_inside=lambda path: None, running_avd=lambda: current,
+                                adb=lambda *args, **kwargs: values[args[-1]]), \
+                    patch.object(run_kotlin, 'start_emulator', return_value=process) as start, \
+                    patch.object(run_kotlin, 'stop_emulator') as stop, \
+                    patch.object(run_kotlin.subprocess, 'run', return_value=metadata), \
+                    redirect_stdout(io.StringIO()):
+                try:
+                    run_kotlin.probe()
+                    passed = True
+                except SystemExit:
+                    passed = False
+            self.assertEqual(report.read_text(), 'prior execution evidence', 'boot health is not guide execution')
+            return passed, process, start, stop
+
+    def test_preflight_validates_the_owned_device_and_cleans_up_its_process(self):
+        passed, process, start, stop = self.probe(None)
+        self.assertTrue(passed)
+        start.assert_called_once_with(boot_timeout=300)
+        stop.assert_called_once_with(process)
+
+    def test_preflight_leaves_an_existing_owned_emulator_running(self):
+        passed, _, start, stop = self.probe(run_kotlin.AVD)
+        self.assertTrue(passed)
+        start.assert_not_called(); stop.assert_not_called()
+
+    def test_preflight_rejects_a_foreign_avd_before_start_or_stop(self):
+        passed, _, start, stop = self.probe('Unrelated_AVD')
+        self.assertFalse(passed)
+        start.assert_not_called(); stop.assert_not_called()
+
+    def test_wrong_page_size_fails_and_still_cleans_up_its_process(self):
+        passed, process, _, stop = self.probe(None, page='4096')
+        self.assertFalse(passed)
+        stop.assert_called_once_with(process)
 
 
 class RunReport(unittest.TestCase):

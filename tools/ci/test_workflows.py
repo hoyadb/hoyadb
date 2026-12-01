@@ -53,16 +53,36 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("needs: build", pages)
         self.assertIn("path: docs/public/dist", pages)
 
+    def test_pages_preflights_discoverable_emulator_before_expensive_builds(self):
+        pages = (ROOT / '.github/workflows/pages.yml').read_text()
+        commands = ['avdmanager create avd', 'python3 docs/public/run_kotlin.py probe',
+                    'cargo install wasm-bindgen-cli', 'python3 docs/public/verify.py']
+        positions = [pages.index(command) for command in commands]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn('export HOYADB_EMULATOR_PORT=5584', pages)
+        self.assertIn('HOYADB_EMULATOR_PORT=%s', pages)
+        diagnostic = pages.split('- name: Retain redacted emulator startup diagnostics', 1)[1]
+        self.assertIn('if: failure()', diagnostic)
+        self.assertIn('path: target/documentation-languages/kotlin/logs/emulator-diagnostics.txt', diagnostic)
+        self.assertNotIn('emulator.log', diagnostic)
+
     def test_native_jobs_provision_tools_on_hosted_intel_macos(self):
         for name in ['release-candidate.yml', 'pages.yml']:
             workflow = (ROOT / '.github/workflows' / name).read_text()
             self.assertNotIn('self-hosted', workflow)
-            self.assertIn('runs-on: macos-15-intel', workflow)
+            self.assertIn('runs-on: macos-26-intel', workflow)
             self.assertIn('uses: ./.github/actions/native-tools', workflow)
         recipe = (ROOT / 'tools/ci/native.sh').read_text()
         self.assertNotIn('/Users/boristacyniak/', recipe)
         self.assertIn('--provider-nm', recipe)
         self.assertIn('--corpus', recipe)
+
+    def test_native_tool_profile_matches_the_verified_swift_compiler(self):
+        action = (ROOT / '.github/actions/native-tools/action.yml').read_text()
+        self.assertIn('DEVELOPER_DIR=/Applications/Xcode_26.5.app/Contents/Developer', action)
+        self.assertIn('brew --prefix llvm@20', action)
+        self.assertIn('xcodebuild -version', action)
+        self.assertIn('task_nm="$task_sysroot/lib/rustlib/x86_64-apple-darwin/bin/llvm-nm"', action)
 
     def test_required_status_covers_all_jobs_even_when_a_dependency_fails(self):
         ci = (ROOT / ".github/workflows/ci.yml").read_text()

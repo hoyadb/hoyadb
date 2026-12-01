@@ -26,14 +26,14 @@ Run this check before creating an immutable release tag.
 [Release candidate](../../.github/workflows/release-candidate.yml) is dispatched
 from main with a planned version such as `v0.1.0`. It runs CI and builds Apple,
 Android, Maven and RN artifacts from that exact commit, without creating a tag
-or publishing. The native job uses **GitHub-hosted `macos-15-intel`** and the
+or publishing. The native job uses **GitHub-hosted `macos-26-intel`** and the
 [native tool setup](../../.github/actions/native-tools/action.yml). A dedicated
 self-hosted Mac is no longer required by these workflow definitions.
 
-The setup selects Xcode 26.3 and JDK 17, installs SDK 37.0/build-tools 37.0.0,
+The setup selects Xcode 26.5 (17F42) and JDK 17, installs SDK 37.0/build-tools 37.0.0,
 NDK 27.1.12297006 and pinned Rust targets, and obtains LLVM 22.1.8 tools from
 Rust 1.98.1's checksum-verified `llvm-tools` component. WASM C compilation
-selects the hosted image's LLVM 18.1.8 explicitly, as the Linux lane already uses
+selects the hosted image's LLVM 20.1.8 explicitly, as the Linux lane already uses
 its WASM-capable clang rather than Apple's clang. It installs the official
 Kotlin 2.4.21 compiler ZIP only after checking its archive hash and reviewed
 launcher/compiler closure. Runtime JARs and POMs retain their reviewed hashes.
@@ -47,6 +47,13 @@ compiler flags suppress only version diagnostics for this intentionally older
 compatibility profile. Provisioning executes two compiler probes: ordinary
 code must compile to Java 8, and a source deprecation must still fail with
 `-Werror`. The SDK runtime and language/API floor are unchanged.
+
+The Xcode 26.3 hosted candidate failed the unchanged two-package-manager module
+import check; the same check passes locally with Xcode 26.5. The selected
+[Intel macOS 26 image](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md)
+supplies that version. No check is suppressed, and a fresh hosted build must
+confirm this profile. Mixed-manager compatibility with Xcode 26.3 is not
+established by these results (DEF-0076).
 
 Explicit roots (`ANDROID_SDK_ROOT`, `JAVA_HOME`, `HOYADB_KOTLIN_HOME`,
 `HOYADB_KOTLIN_RUNTIME_DIR`, `HOYADB_RUST_SYSROOT`, `HOYADB_NATIVE_NM`) replace
@@ -104,6 +111,15 @@ URL `https://hoyadb.github.io/hoyadb/`). DNS and GitHub's approved certificate
 were checked on 2026-11-30; HTTPS enforcement is enabled. No successful
 documentation deployment has been observed yet. No native or browser checks
 are skipped.
+
+Before expensive documentation builds, a five-minute owned-emulator health
+probe checks x86_64/API37/16KiB boot on console port 5584 (ADB port 5585, within
+default discovery). `HOYADB_EMULATOR_PORT` selects this explicit CI port; an
+unset variable preserves the existing local default. Boot health creates no
+guide execution evidence. Actual guide execution retains its separate
+900-second boot budget. Startup failures retain a bounded, redacted diagnostic
+artifact for seven days; raw emulator logs are not uploaded. The helper reaps
+only its launched process and leaves the shared ADB server running.
 
 ## Rules
 

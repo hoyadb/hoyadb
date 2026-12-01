@@ -2,6 +2,7 @@
 
   python3 docs/public/run_kotlin.py build   # Android core, JNI bridge, binding and guide DEX, manifest
   python3 docs/public/run_kotlin.py run     # run the guide DEX on the task-owned Android emulator
+  python3 docs/public/run_kotlin.py probe   # boot health only; never certifies guide execution
 
 Everything is written under target/documentation-languages/kotlin. The native core, JNI bridge and
 Kotlin binding are built from a `git archive` of HEAD with the locally installed, reviewed tools
@@ -14,6 +15,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -52,7 +54,11 @@ JAVA = Path(os.environ.get('JAVA_HOME') or Path.home() / '.sdkman/candidates/jav
 KOTLINC = Path(os.environ.get('HOYADB_KOTLIN_HOME') or REPO / 'target/native-tools/kotlinc')
 ANDROID_USER_HOME = REPO / 'target/phase-seven-native/android-user'
 AVD = 'hoyadb_phase7_owned_ps16k'
-PORT = '5588'
+PORT = os.environ.get('HOYADB_EMULATOR_PORT', '5588')
+if 'HOYADB_EMULATOR_PORT' in os.environ and not (
+        PORT.isascii() and PORT.isdigit() and PORT == str(int(PORT))
+        and 5554 <= int(PORT) <= 5584 and int(PORT) % 2 == 0):
+    fail('explicit emulator port must be even and within the default ADB scan range, 5554–5584')
 SERIAL = 'emulator-' + PORT
 COMPLETION = 'kotlin tour: ok'
 
@@ -251,21 +257,62 @@ def running_avd():
     return adb('emu', 'avd', 'name').splitlines()[0].strip()
 
 
-def start_emulator():
-    log = (KOTLIN / 'logs/emulator.log').open('w')
+def sanitized_emulator_text(text):
+    return '\n'.join('[redacted emulator authentication field]' if re.search(
+        r'pubkey|public.?key|private.?key|api.?key|token|authorization|proxy', line, re.I) else line
+        for line in text.splitlines())
+
+
+def boot_diagnostics(log_path):
+    """Only this serial and bounded owned-process output; no global device inventory."""
+    state = 'unavailable'
+    try:
+        reply = subprocess.run([str(ADB), '-s', SERIAL, 'get-state'], capture_output=True, text=True, timeout=10)
+        if reply.stdout.strip() in {'device', 'offline', 'unauthorized'}:
+            state = reply.stdout.strip()
+        else:
+            for needle, label in [('not found', 'missing'), ('unauthorized', 'unauthorized'),
+                                  ('offline', 'offline'), ('cannot connect', 'server-unavailable')]:
+                if needle in reply.stderr.lower():
+                    state = label
+                    break
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    try:
+        with log_path.open('rb') as handle:
+            handle.seek(0, 2)
+            handle.seek(max(0, handle.tell() - 32768))
+            tail = '\n'.join(handle.read().decode(errors='replace').splitlines()[-80:])
+    except OSError:
+        tail = 'Owned emulator log unavailable'
+    output = f'Owned emulator {SERIAL}; ADB state: {state}\n' + sanitized_emulator_text(tail) + '\n'
+    log_path.with_name('emulator-diagnostics.txt').write_text(output)
+    print(output, flush=True)
+
+
+def start_emulator(boot_timeout=900):
+    log_path = KOTLIN / 'logs/emulator.log'
     command = [EMULATOR, '-avd', AVD, '-port', PORT, '-no-window', '-no-audio', '-no-snapshot', '-gpu', 'swiftshader',
                '-read-only']
     print('$', ' '.join(str(a) for a in command), flush=True)
-    process = subprocess.Popen([str(a) for a in command], env=emulator_env(), stdout=log, stderr=subprocess.STDOUT)
-    deadline = time.monotonic() + 900
-    while time.monotonic() < deadline:
-        if process.poll() is not None:
-            fail(f'the emulator exited {process.returncode}; see {relative(KOTLIN / "logs/emulator.log")}')
-        if running_avd() == AVD and adb('shell', 'getprop', 'sys.boot_completed', check=False) == '1':
-            return process
-        time.sleep(5)
-    process.kill()
-    fail('the emulator did not boot within 900 seconds')
+    with log_path.open('w') as log:
+        process = subprocess.Popen([str(a) for a in command], env=emulator_env(), stdout=log, stderr=subprocess.STDOUT)
+    try:
+        deadline = time.monotonic() + boot_timeout
+        while time.monotonic() < deadline:
+            code = process.poll()
+            if code is not None:
+                fail(f'the emulator exited {code}; see {relative(log_path)}')
+            if running_avd() == AVD and adb('shell', 'getprop', 'sys.boot_completed', check=False) == '1':
+                return process
+            time.sleep(5)
+        fail(f'the emulator did not boot within {boot_timeout} seconds')
+    except BaseException:
+        if process.poll() is None:
+            process.kill()
+        process.wait()
+        boot_diagnostics(log_path)
+        raise
 
 
 def stop_emulator(process):
@@ -281,6 +328,29 @@ def stop_emulator(process):
             pass
     process.kill()
     process.wait()
+
+
+def probe():
+    """Check only owned-device boot health; keep guide execution evidence separate."""
+    require_inside(KOTLIN)
+    (KOTLIN / 'logs').mkdir(parents=True, exist_ok=True)
+    current = running_avd()
+    if current is not None and current != AVD:
+        fail(f'{SERIAL} is not the task-owned {AVD}')
+    for option in ['-version', '-accel-check']:
+        result = subprocess.run([str(EMULATOR), option], capture_output=True, text=True, timeout=30)
+        print(f'Emulator {option}; exit={result.returncode}\n' + sanitized_emulator_text(
+            '\n'.join((result.stdout + result.stderr).splitlines()[:20])), flush=True)
+    process = start_emulator(boot_timeout=300) if current is None else None
+    try:
+        if (adb('shell', 'getprop', 'ro.product.cpu.abi') != 'x86_64'
+                or adb('shell', 'getprop', 'ro.build.version.sdk') != '37'
+                or adb('shell', 'getconf', 'PAGE_SIZE') != '16384'):
+            fail('owned emulator preflight requires x86_64, API37 and 16KiB pages')
+        print(f'PASS owned emulator preflight: {SERIAL}, x86_64, API37, 16KiB', flush=True)
+    finally:
+        if process is not None:
+            stop_emulator(process)
 
 
 def run():
@@ -329,7 +399,7 @@ def run():
 
 
 if __name__ == '__main__':
-    commands = {'build': build, 'run': run}
+    commands = {'build': build, 'run': run, 'probe': probe}
     if len(sys.argv) != 2 or sys.argv[1] not in commands:
-        raise SystemExit('usage: python3 docs/public/run_kotlin.py build|run')
+        raise SystemExit('usage: python3 docs/public/run_kotlin.py build|run|probe')
     commands[sys.argv[1]]()
