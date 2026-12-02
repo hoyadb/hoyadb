@@ -145,6 +145,33 @@ class AvdTarget(unittest.TestCase):
 
 
 class StartupDiagnostics(unittest.TestCase):
+    def test_clean_sdk_start_creates_its_log_directory_before_launch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            kotlin = root / 'fresh/kotlin'
+            avd_fixture(root)
+            prior = root / 'prior-guide-run.json'
+            prior.write_text('retained prior execution evidence')
+            process = Process(True)
+            def launch(command, **kwargs):
+                self.assertEqual(Path(kwargs['stdout'].name), kotlin / 'logs/emulator.log')
+                self.assertTrue((kotlin / 'logs').is_dir())
+                kwargs['stdout'].write('owned fixture launch\n')
+                return process
+            with patch.object(run_kotlin, 'KOTLIN', kotlin), \
+                    patch.object(run_kotlin, 'ANDROID_USER_HOME', root), \
+                    patch.object(run_kotlin.subprocess, 'Popen', side_effect=launch) as start, \
+                    patch.object(run_kotlin.subprocess, 'run') as device, \
+                    patch.object(run_kotlin, 'running_avd', return_value=run_kotlin.AVD), \
+                    patch.object(run_kotlin, 'adb', return_value='1'), \
+                    patch.object(run_kotlin.time, 'sleep'), redirect_stdout(io.StringIO()):
+                self.assertIs(run_kotlin.start_emulator(), process)
+                start.assert_called_once()
+                device.assert_not_called()
+            self.assertEqual((kotlin / 'logs/emulator.log').read_text(), 'owned fixture launch\n')
+            self.assertEqual(prior.read_text(), 'retained prior execution evidence')
+            self.assertFalse(process.killed)
+
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)

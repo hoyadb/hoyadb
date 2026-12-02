@@ -122,3 +122,10 @@
   Execute both workflow prefixes against a stale-index fixture and require
   update failures to stop installation. Keep the failed attempt and all SDK
   limits/assertions; local fixture success is not hosted/runtime acceptance.
+
+- 2026-12-02 — Initialize the owned emulator's log parent in its shared launcher
+  after AVD validation. The candidate SDK route does not run the guide builder;
+  its second hosted attempt failed before launch because that directory was
+  absent. A clean-tree regression reproduces the exact failure and preserves
+  earlier guide evidence. Keep all existing boot limits, device facts, SDK
+  cases and owned cleanup; setup proof is not runtime acceptance.

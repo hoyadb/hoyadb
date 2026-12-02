@@ -456,6 +456,7 @@ def check_avd_target():
 def start_emulator(boot_timeout=900):
     check_avd_target()
     log_path = KOTLIN / 'logs/emulator.log'
+    log_path.parent.mkdir(parents=True, exist_ok=True)
     command = [EMULATOR, '-avd', AVD, '-port', PORT, '-no-window', '-no-audio', '-no-snapshot', '-gpu', 'swiftshader',
                '-memory', '4096', '-read-only', '-show-kernel', '-verbose']
     print('$', ' '.join(str(a) for a in command), flush=True)

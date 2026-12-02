@@ -40,6 +40,11 @@ rejects it. The job retains consumer/build evidence for 14 days;
 raw emulator logs and signing material are excluded. This does not establish
 RN/Hermes, ordinary Gradle or physical/arm64 runtime acceptance.
 
+This SDK route starts from a clean checkout without the guide builder's output.
+The shared owned-emulator launcher creates its log directory after AVD metadata
+validation. A clean-tree fixture reproduces the formerly missing-parent failure;
+its passing setup check does not establish emulator boot or SDK execution.
+
 The release AAR explicitly selects the four existing Android builder ABIs:
 `x86_64`, `arm64-v8a`, `armeabi-v7a` and `x86`. This preserves the existing
 consumer's four-ABI configuration. Each slice retains provider/source, export,

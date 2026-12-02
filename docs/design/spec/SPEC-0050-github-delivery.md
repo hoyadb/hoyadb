@@ -101,6 +101,14 @@ Require matching run/repository/tag/source identity and complete source/payload
 inventories before tool activation and again after execution. Promotion still
 requires the entire candidate workflow to succeed; no in-progress run is promoted.
 
+The SDK route does not run the guide builder first. On a clean runner, owned
+emulator startup must create its log parent after valid AVD metadata and before
+launch. Candidate 46928583410 attempt 2 reached this path but failed opening the
+absent log directory before any SDK case or emulator process ran. Reproduce
+that exact missing-parent failure with a fresh temporary tree; preserve existing
+guide evidence and all startup/device/cleanup assertions. A host fixture proves
+initialization only; a fresh actual hosted SDK pass remains required.
+
 Use the existing Ubuntu Android provisioning pattern and owned AVD, with the
 explicit discoverable port 5584. Preserve local default 5588 and reject invalid
 explicit ports before ADB. Require actual x86_64/API37/16384-byte device facts,
