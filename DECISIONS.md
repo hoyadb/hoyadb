@@ -91,3 +91,10 @@
   source, export, ELF, notice and historical comparison guards. The manual
   packager default and retained baselines stay unchanged. Fixture command checks
   are not native compilation or 32-bit runtime evidence.
+
+- 2026-12-02 — Capture bounded packed-browser startup stages and HTTP admission
+  outcomes after a fresh hosted readiness failure (DEF-0080). Preserve the shared
+  deadline, controlled delay, loaded-page/module assertions and owned cleanup.
+  Record option-name presence without values; exclude response bodies and error
+  messages. Loopback diagnostics are not a hosted-cause finding or a passing
+  Pages result.

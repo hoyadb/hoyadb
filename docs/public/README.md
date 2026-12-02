@@ -53,9 +53,16 @@ client/testing tarballs and resolves the testing package's application-module
 dependency through the page's actual import map. The task-owned server is
 deliberately delayed; HTTP readiness and successful page loading are required
 before module checks. Its Chrome profile is also task-owned. Source hashes
-include the packer, regression, consumer fixtures,
+include the packer, readiness helper and regressions, consumer fixtures,
 schema data and both ordinary/test-only WASM outputs. This module-loading check
 does not replace the complete browser or mobile conformance runs.
+
+Startup diagnostics retain elapsed stages, the last probe, latest completed HTTP
+response and first bounded error. Uninspected response bodies remain unknown.
+Option names appear only as presence Booleans; environment values, response
+bodies and arbitrary exception messages are excluded. The same verification
+command runs the readiness helper's real loopback regression cases. A timeout
+still fails, with the original delay, deadline and module assertions retained.
 
 
 ## Languages and verification

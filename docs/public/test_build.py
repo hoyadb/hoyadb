@@ -16,6 +16,8 @@ class DocumentationTests(unittest.TestCase):
                      'tools/javascript/scripts/application-browser.test.mjs',
                      'tools/javascript/scripts/packed-consumer.mjs',
                      'tools/javascript/scripts/packed-browser.test.mjs',
+                     'tools/javascript/scripts/packed-browser-ready.mjs',
+                     'tools/javascript/scripts/packed-browser-ready.test.mjs',
                      'tests/packaging/javascript/browser.mjs',
                      'tests/packaging/javascript/control-worker.mjs',
                      'tests/packaging/javascript/consumer_server.py',

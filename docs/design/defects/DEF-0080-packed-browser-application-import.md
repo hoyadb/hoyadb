@@ -82,3 +82,30 @@ wait limits are unchanged; the browser profile and server group are cleaned.
 The older hosted log did not record its navigation result, so the exact cause
 of that hosted failure is not independently established by this reproduction.
 The demonstrated startup race is corrected; a fresh hosted pass remains required.
+
+## Hosted HTTP-admission diagnostics — 2026-12-02
+
+Pages run 46900205556 at `bc48f84` failed the HTTP admission assertion after
+about 50 seconds. Its parent printed the packed-consumer URL, but the log lacks
+stage timing and the last probe result. This does not identify a delayed child,
+incorrect response, transport failure or exhausted remaining startup budget.
+The same unchanged local test passed in 15.9 seconds, with a serving response
+observed at 15.7 seconds. Local success does not explain the hosted failure.
+
+Extract the existing HTTP admission loop without changing its 50-second shared
+deadline, request cap, polling interval, child-exit guard or import-map admission.
+Add only bounded observations: elapsed parent/gate/Chrome stages, attempt count,
+last probe, latest completed HTTP response and first error, with bounded status,
+checked import-map Boolean or error name/code, Python path shape and
+the presence of specific proxy/Python option names. No option values, response
+bodies or arbitrary error messages enter those observations. Keep the eight-
+second controlled delay, navigation/module assertions and owned cleanup intact.
+
+Real loopback regressions first failed because the prior admission logic omitted
+response and connection-failure facts. They then passed non-success response,
+wrong page, delayed success and refused-connection cases, plus child-failure,
+expired-deadline, non-Error and capped-error controls. A deadline abort does not
+erase the latest response or first error; an uninspected body remains unknown.
+The source-binding regression separately failed until the helper and its tests
+were included. This is diagnostic coverage; the hosted
+cause and a fresh Pages pass remain unresolved.

@@ -5,26 +5,35 @@ import {once} from 'node:events';
 import {mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {basename,isAbsolute,join} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {waitForPackedPage} from './packed-browser-ready.mjs';
 
 const repo=fileURLToPath(new URL('../../../',import.meta.url));
 const pause=()=>new Promise(resolve=>setTimeout(resolve,50));
 test('packed browser resolves installed modules after delayed server startup',{timeout:120000},async t=>{
+ const started=Date.now(),startup={};
  const port=createServer();
  await new Promise((resolve,reject)=>{port.once('error',reject);port.listen(8878,'127.0.0.1',resolve);});
  await new Promise(resolve=>port.close(resolve));
  const profile=await mkdtemp(join(tmpdir(),'hoyadb-packed-imports-'));
  let output='';
- const capture=bytes=>{output=(output+bytes).slice(-1048576);};
+ const capture=bytes=>{
+  output=(output+bytes).slice(-1048576);
+  for(const [name,marker] of Object.entries({markerMs:'PACKED_BROWSER_SERVER',gateWaitingMs:'HOYADB_FIXTURE_GATE waiting',gateOpenMs:'HOYADB_FIXTURE_GATE open',delayDoneMs:'HOYADB_FIXTURE_GATE delay-done'})){
+   if(startup[name]===undefined&&output.includes(marker))startup[name]=Date.now()-started;
+  }
+ };
  let server,browser,socket;
  try{
   const python=spawnSync('python3',['-c','import sys; print(sys.executable)'],{encoding:'utf8'});
   assert.equal(python.status,0,python.stderr);
+  startup.python={absolute:isAbsolute(python.stdout.trim()),basename:basename(python.stdout.trim())};
+  startup.optionNamesPresent=Object.fromEntries(['HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','NO_PROXY','NODE_USE_ENV_PROXY','PYTHONHOME','PYTHONPATH','PYTHONEXECUTABLE','__PYVENV_LAUNCHER__'].map(name=>[name,Object.hasOwn(process.env,name)]));
   const bin=join(profile,'fixture-bin'),start=join(profile,'start-server');
   await mkdir(bin);
-  await writeFile(join(bin,'python3'),'#!/bin/sh\nif [ "${1##*/}" = consumer_server.py ]; then\n while [ ! -f "$HOYADB_FIXTURE_START" ]; do /bin/sleep 0.05; done\n /bin/sleep 8\nfi\nexec "$HOYADB_FIXTURE_PYTHON" "$@"\n',{mode:0o755});
+  await writeFile(join(bin,'python3'),'#!/bin/sh\nif [ "${1##*/}" = consumer_server.py ]; then\n echo "HOYADB_FIXTURE_GATE waiting"\n while [ ! -f "$HOYADB_FIXTURE_START" ]; do /bin/sleep 0.05; done\n echo "HOYADB_FIXTURE_GATE open"\n /bin/sleep 8\n echo "HOYADB_FIXTURE_GATE delay-done"\nfi\nexec "$HOYADB_FIXTURE_PYTHON" "$@"\n',{mode:0o755});
   server=spawn(process.execPath,[join(repo,'tools/javascript/scripts/packed-consumer.mjs'),'--serve'],{
    cwd:repo,detached:true,env:{...process.env,PATH:bin+':'+process.env.PATH,
     HOYADB_FIXTURE_START:start,HOYADB_FIXTURE_PYTHON:python.stdout.trim()}
@@ -59,18 +68,13 @@ test('packed browser resolves installed modules after delayed server startup',{t
   const {targetId}=await call('Target.createTarget',{url:'about:blank'});
   const {sessionId}=await call('Target.attachToTarget',{targetId,flatten:true});
   const c=(method,params)=>call(method,params,sessionId);
-  await c('Page.enable');await writeFile(start,'start the owned delayed server\n');
-  const url='http://127.0.0.1:8878/browser.html';let serving=false;
+  await c('Page.enable');startup.chromeAttachedMs=Date.now()-started;await writeFile(start,'start the owned delayed server\n');
+  startup.gateReleasedMs=Date.now()-started;
+  const url='http://127.0.0.1:8878/browser.html';
   // Share the original 50-second server budget: a printed URL is not readiness.
-  while(Date.now()<serverDeadline){
-   assert.equal(server.exitCode,null,output);
-   try{
-    const response=await fetch(url,{signal:AbortSignal.timeout(Math.max(1,Math.min(1000,serverDeadline-Date.now())))});
-    if(response.ok&&(await response.text()).includes('<script type="importmap">')){serving=true;break;}
-   }catch{/* The owned server can still be starting; the deadline stays fixed. */}
-   await pause();
-  }
-  assert.ok(serving,'owned packed-consumer HTTP server did not become ready: '+output);
+  const serving=await waitForPackedPage(url,serverDeadline,()=>assert.equal(server.exitCode,null,output));
+  startup.http={...serving,finishedMs:Date.now()-started};
+  assert.ok(serving.ready,'owned packed-consumer HTTP server did not become ready: '+output);
   const navigation=await c('Page.navigate',{url});
   t.diagnostic('navigation '+JSON.stringify(navigation));
   assert.equal(navigation.errorText,undefined,JSON.stringify(navigation));
@@ -88,6 +92,7 @@ test('packed browser resolves installed modules after delayed server startup',{t
   assert.equal(result.exceptionDetails,undefined,JSON.stringify(result.exceptionDetails));
   assert.deepEqual(result.result.value,{transport:'function',encode:'function',decode:'function'});
  }finally{
+  t.diagnostic('startup '+JSON.stringify(startup));
   socket?.close();
   if(browser){browser.kill('SIGTERM');if(browser.exitCode===null&&browser.signalCode===null)await once(browser,'exit');}
   if(server){
