@@ -158,3 +158,10 @@
   procedure. Native lifetime completeness, compiler activation and ordinary
   packed RN runtime acceptance remain open; the observations change no release
   criterion.
+
+- 2026-12-02 — Normalize supplied SR-23 evidence through a pure offline reader
+  (SPEC-0034 / TC-0038 SR-24). Check headers, counts, PID consistency and positive
+  controls without executing a decoder or treating consistency as provenance.
+  Keep native completeness, compiling settings and source linkage unresolved.
+  Exercise all pure security controls in the required GitHub design job with
+  isolated normal and optimized Python; preserve every existing release gate.

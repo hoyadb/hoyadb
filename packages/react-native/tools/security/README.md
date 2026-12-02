@@ -7,6 +7,18 @@ explicit (no `assert`) and is tested under `python3 -I` and `python3 -I -O`.
 
 API for the RN Android runner owner (wiring happens after handback):
 
+- `capture_evidence.read_capture(jfr_bytes, print_json_bytes, summary_text,
+  classlog_text, *, spawned_pid, recording_name)` -> `(facts, problems)`.
+  This SR-24 reader checks supplied JFR 2.1 headers, event/summary counts,
+  recording/JVM/class-log PID consistency, Object and Shutdown controls.
+  It performs no I/O, subprocess, binary event decoding or trust admission.
+  Facts contain hashes, counts and chunk metadata; raw event values and
+  unparsed lines are excluded. Native completeness and child linkage remain
+  unknown/unverified; source linkage and effective compiling settings remain
+  unverified even when `problems` is empty. Failed producer attempts retain
+  their status externally. This reader cannot produce an admitted guard
+  observation or establish decoder provenance from matching counts/PIDs.
+
 - `kotlin_guard.secure_launch_args()` -> list of reviewed Gradle arguments.
 - `kotlin_guard.check_launch(argv, env, properties)` -> `Result`.
   Rejects Kotlin incremental compilation, a non-pinned Kotlin execution

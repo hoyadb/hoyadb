@@ -114,6 +114,8 @@ jobs:
           package-manager-cache: false
       - run: |
           python3 -m unittest discover -s tools/traceability -p 'test_*.py'
+          python3 -I -m unittest discover -s packages/react-native/tools/security -p 'test_*.py'
+          python3 -I -O -m unittest discover -s packages/react-native/tools/security -p 'test_*.py'
           python3 -m unittest discover -s tests/packaging -p 'test_*.py'
           python3 -m unittest discover -s tests/packaging/javascript -p '*_test.py'
           python3 -m unittest discover -s tools/release -p 'test_compatibility.py'
