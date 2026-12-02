@@ -185,8 +185,9 @@ lock files (`Cargo.lock`, `crates/hoyadb-native/Cargo.lock`) with their current
 SHA256 in `lock_sha256`. It produces the local Maven coordinate
 dev/hoyadb/hoyadb-android/0.1.0 (AAR, POM, sources, notices, SHA256 sidecars).
 
-The default remains `x86_64 arm64-v8a`. Consumers that also declare 32-bit
-Android ABIs can request all four slices explicitly:
+The packager's manual default remains `x86_64 arm64-v8a`. The hosted release
+recipe explicitly selects all four existing slices to preserve consumers'
+four-ABI configurations. Manual consumers can make the same selection:
 
 ```sh
 python3 bindings/android/tools/package-aar.py --classes <production-build>/classes.jar --out <fresh-maven-repo> --abis x86_64 arm64-v8a armeabi-v7a x86

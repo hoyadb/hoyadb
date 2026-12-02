@@ -16,7 +16,7 @@ test -x "${HOYADB_KOTLIN_HOME:?}/bin/kotlinc"
 test -x "${HOYADB_NATIVE_NM:?}"
 
 cargo fetch --manifest-path crates/hoyadb-native/Cargo.toml --locked
-rustup target add x86_64-apple-ios aarch64-apple-ios-sim aarch64-apple-ios x86_64-linux-android aarch64-linux-android
+rustup target add x86_64-apple-ios aarch64-apple-ios-sim aarch64-apple-ios x86_64-linux-android aarch64-linux-android armv7-linux-androideabi i686-linux-android
 python3 bindings/swift/build-artifacts.py --provider-nm "$HOYADB_NATIVE_NM" --rust-sysroot "${HOYADB_RUST_SYSROOT:?}"
 parent_sha=$(shasum -a 256 bindings/swift/Artifacts/native-build.json | cut -d ' ' -f 1)
 review="$PWD/bindings/swift/Artifacts/provider-review"
@@ -28,11 +28,17 @@ swift test --package-path bindings/swift -Xswiftc -warnings-as-errors
 xcrun swift-format lint --strict --recursive bindings/swift/Sources bindings/swift/Tests bindings/swift/Examples
 python3 tools/release/compatibility.py swift --output target/github-release/swift-api
 
-for abi in x86_64 arm64-v8a; do
+for abi in x86_64 arm64-v8a armeabi-v7a x86; do
     case "$abi" in
         x86_64) triple=x86_64-linux-android ;;
         arm64-v8a) triple=aarch64-linux-android ;;
+        armeabi-v7a) triple=armv7-linux-androideabi ;;
+        x86) triple=i686-linux-android ;;
     esac
+    compiler="$ndk_bin/${triple}24-clang"
+    if [ "$abi" = armeabi-v7a ]; then
+        compiler="$ndk_bin/armv7a-linux-androideabi24-clang"
+    fi
     provider="$PWD/target/github-release/provider-$abi"
     build_target="$PWD/target/github-release/rust-$abi"
     python3 crates/hoyadb-native/android/build-provider.py --ndk "$ndk" --abi "$abi" --output "$provider"
@@ -41,21 +47,25 @@ for abi in x86_64 arm64-v8a; do
     env LIBSQLITE3_SYS_USE_PKG_CONFIG=1 SQLCIPHER_LIB_DIR="$provider/lib" \
         SQLCIPHER_INCLUDE_DIR="$provider/include" SQLCIPHER_STATIC=1 \
         PKG_CONFIG_ALLOW_CROSS=1 PKG_CONFIG_LIBDIR="$provider/lib/pkgconfig" \
-        "CARGO_TARGET_${upper}_LINKER=$ndk_bin/${triple}24-clang" \
+        "CARGO_TARGET_${upper}_LINKER=$compiler" \
         "CARGO_TARGET_${upper}_RUSTFLAGS=-Clink-arg=-Wl,-z,max-page-size=16384" \
-        "CC_${lower}=$ndk_bin/${triple}24-clang" "AR_${lower}=$ndk_bin/llvm-ar" \
+        "CC_${lower}=$compiler" "AR_${lower}=$ndk_bin/llvm-ar" \
         CARGO_TARGET_DIR="$build_target" cargo build --manifest-path crates/hoyadb-native/Cargo.toml \
         --target "$triple" --release --offline --locked
     jni="target/github-release/jni/$abi"
     test ! -e "$jni"
     python3 crates/hoyadb-native/android/build-jni.py --abi "$abi" --ndk "$ndk" \
         --archive "$build_target/$triple/release/libhoyadb_native.a" --out "$jni"
-    python3 tools/release/compatibility.py exports --kind android --slice "$abi" \
-        --library "$jni/libhoyadb_jni.so" --nm "$ndk_bin/llvm-nm"
+    python3 crates/hoyadb-native/tests/exports.py "$ndk_bin/llvm-nm" "$jni/libhoyadb_jni.so"
+    # Historical binary comparisons exist only for the two retained slices.
+    if [ "$abi" = x86_64 ] || [ "$abi" = arm64-v8a ]; then
+        python3 tools/release/compatibility.py exports --kind android --slice "$abi" \
+            --library "$jni/libhoyadb_jni.so" --nm "$ndk_bin/llvm-nm"
+    fi
 done
 python3 bindings/android/tools/build.py --out target/github-release/kotlin
 python3 bindings/android/tools/package-aar.py --classes target/github-release/kotlin/classes.jar \
-    --out target/github-release/maven --abis x86_64 arm64-v8a --jni-root target/github-release/jni
+    --out target/github-release/maven --abis x86_64 arm64-v8a armeabi-v7a x86 --jni-root target/github-release/jni
 python3 packages/react-native/tools/pack.py \
     --source-framework bindings/swift/Artifacts/HoyaNative.xcframework \
     --corpus "$review/third-party" --lock "$review/Cargo.lock" \

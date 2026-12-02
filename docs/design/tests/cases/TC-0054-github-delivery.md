@@ -5,7 +5,7 @@ type: test-case
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-02
 parents: [TP-0001]
 verifies: [SPEC-0050]
 tags: [distribution, regression, tooling]
@@ -35,6 +35,13 @@ tags: [distribution, regression, tooling]
    Java injection rejections without activating a subprocess.
 9. Browser dispatch includes the shared backfill and both pull-recovery review
    cases; client expectations request all added cases and check their names.
+10. The hosted release recipe builds and packages all four Android ABIs required
+    by the existing consumer. A task-owned fixture executes the actual shell
+    recipe and records matching Rust targets, API24 compiler/provider/JNI
+    selections and final AAR arguments. ARM32 uses its distinct NDK `armv7a`
+    compiler name. All slices retain exact export checks; historical binary
+    comparisons remain limited to their retained two-slice baselines. This
+    fixture is orchestration proof, not native compilation or execution.
 
 Run `python3 -m unittest discover -s tools/ci -p 'test_*.py'` and
 `python3 -m unittest discover -s tests/packaging -p 'test_*.py'`, workflow lint,
