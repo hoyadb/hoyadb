@@ -5,7 +5,7 @@ type: test-case
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-11-30
-updated: 2026-12-01
+updated: 2026-12-02
 parents: [TP-0001]
 verifies: [SPEC-0052]
 tags: [distribution, regression, security]
@@ -53,6 +53,15 @@ tags: [distribution, regression, security]
    authentication fields, a long field crossing the input boundary and bytes
    beyond the first MiB. UTF-8 expansion still respects the one-MiB output cap
    and complete-line boundary. CI names only the two sanitized artifacts.
+
+10. The candidate's Android SDK job consumes only its same-run native artifact
+    at the exact source commit. Wrong run/repository/tag/source identity and
+    changed sources or artifact bytes reject before activation. A build or
+    incomplete runtime receipt cannot pass. Wrong actual ABI/API/page size rejects
+    before the SDK run and still stops only the launched VM; an occupied serial
+    is never reused or stopped. The unchanged promotion gate requires the whole
+    candidate workflow to succeed. Evidence excludes raw emulator logs and
+    signing material; no mobile/RN conformance is inferred from fixture tests.
 
 Run the contribution, CI-tooling, packaging, native-tooling, compatibility and
 traceability checks. Report hosted/native execution and external account gates

@@ -11,7 +11,10 @@ all database behavior under test uses the protected Rust provider or real memory
 The owned project is materialized outside checkout under a fresh temp directory
 hoyadb-kotlin-consumer-<nonce>. A fresh dev.hoyadb.consumer.p<16hex> app ID avoids
 an existing/user app collision. The activity's Java class remains explicit.
-Only owned emulator5588/API37/actual16384 pages is eligible. No user AVD is touched.
+The local default is owned emulator5588/API37/actual16384 pages. Hosted execution
+explicitly sets `HOYADB_EMULATOR_PORT=5584`, matching the documentation runner's
+validated even-port range 5554–5584. Invalid explicit ports reject before ADB or
+evidence creation. No user AVD is touched.
 The app's synthetic32byte test key and ephemeral test signing identity are fixture
 material only, not production defaults or developer credentials.
 
@@ -73,3 +76,11 @@ this packaged runtime gate.
 On failure, the consumer report includes a static `step` index and SDK/fixture
 throw-site `class:line`, never a message, path or payload. A current consumer run
 must use the exact certified AAR; an older runtime result does not verify it.
+
+The release candidate's `android-sdk` job uses
+[`tools/ci/android_sdk.py`](../../../tools/ci/android_sdk.py) to check the same-run
+candidate identity, current source inventory and every payload hash before this
+manual APK build. It requires actual x86_64/API37/16KiB device facts, the complete
+SDK result, independent restart and successful owned-app removal. It stops only
+its own emulator and rechecks candidate inputs after execution. This is Kotlin
+SDK acceptance, separate from ordinary Gradle, RN/Hermes or physical-device gates.

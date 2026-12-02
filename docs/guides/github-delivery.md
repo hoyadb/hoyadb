@@ -30,6 +30,16 @@ or publishing. The native job uses **GitHub-hosted `macos-26-intel`** and the
 [native tool setup](../../.github/actions/native-tools/action.yml). A dedicated
 self-hosted Mac is no longer required by these workflow definitions.
 
+After the native artifact upload, the `android-sdk` job runs on Ubuntu 24.04.
+It consumes that same run's candidate, verifies its source and artifact inventory,
+and builds the [independent Kotlin consumer](../../bindings/android/consumer/README.md)
+against the exact Maven AAR. It requires actual x86_64/API37/16KiB execution,
+all SDK cases, a separate restart process and owned-app cleanup. Any failure
+fails the candidate run, so promotion's existing successful-run requirement
+rejects it. The job retains consumer/build evidence for 14 days;
+raw emulator logs and signing material are excluded. This does not establish
+RN/Hermes, ordinary Gradle or physical/arm64 runtime acceptance.
+
 The release AAR explicitly selects the four existing Android builder ABIs:
 `x86_64`, `arm64-v8a`, `armeabi-v7a` and `x86`. This preserves the existing
 consumer's four-ABI configuration. Each slice retains provider/source, export,

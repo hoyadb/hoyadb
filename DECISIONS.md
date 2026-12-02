@@ -98,3 +98,12 @@
   Record option-name presence without values; exclude response bodies and error
   messages. Loopback diagnostics are not a hosted-cause finding or a passing
   Pages result.
+
+- 2026-12-02 — Require the release candidate's exact AAR to pass the existing
+  independent Kotlin SDK APK on the owned hosted x86_64/API37/16KiB emulator.
+  Bind run/source/payload identity before and after execution, preserve all
+  SDK assertions and operational limits, require restart and owned cleanup,
+  and keep promotion dependent on the whole candidate's success. Reuse the
+  documentation runner's explicit port validation while preserving local 5588.
+  This adds a repeatable Kotlin SDK gate; it does not certify RN/Hermes or
+  physical devices, or turn the retained local failures into passes.
