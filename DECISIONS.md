@@ -115,3 +115,10 @@
   in a main-only hosted diagnostic workflow with source/input binding and no
   deployment/publication role. Preserve failures and all full release/Pages
   gates; diagnostic evidence alone does not establish the hosted cause.
+
+- 2026-12-02 — Refresh Ubuntu package indexes before installing the existing
+  emulator dependency in candidate and Pages jobs. The candidate's native build
+  passed, but its SDK job failed an archive download with HTTP404 before tests.
+  Execute both workflow prefixes against a stale-index fixture and require
+  update failures to stop installation. Keep the failed attempt and all SDK
+  limits/assertions; local fixture success is not hosted/runtime acceptance.

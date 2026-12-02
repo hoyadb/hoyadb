@@ -87,6 +87,14 @@ execution from compilation alone.
 
 ## Android SDK execution from the candidate
 
+Refresh Ubuntu package indexes before installing the existing `libpulse0`
+emulator prerequisite in both candidate and Pages provisioning. Candidate
+46928583410 passed native packaging but failed this install with a package
+archive 404 before SDK execution. A stale-index fixture must fail before this
+correction, then execute update before install; a failed refresh must stop
+before installation. This fixture is ordering/error propagation evidence,
+not an actual hosted package download or Android runtime pass.
+
 After native packaging, the trusted candidate workflow must consume its own
 source-bound Maven AAR in the existing independent Kotlin SDK APK fixture.
 Require matching run/repository/tag/source identity and complete source/payload

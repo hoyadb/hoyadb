@@ -53,3 +53,10 @@ Run `python3 -m unittest discover -s tools/ci -p 'test_*.py'` and
 `python3 -m unittest discover -s tests/packaging -p 'test_*.py'`, workflow lint,
 compatibility and traceability gates. Actual GitHub, registry and reviewed native
 runner execution require their configured external services/toolchains.
+
+Execute the actual Android provisioning shell prefix from both candidate and
+Pages workflows with a disposable package-manager fixture. Starting from a
+stale index must update before installing the existing `libpulse0` dependency.
+An update failure must stop before install; never use `--fix-missing`, ignore
+the failure or bypass emulator checks. The fixture performs no real package
+installation or network access. Fresh hosted provisioning remains required.

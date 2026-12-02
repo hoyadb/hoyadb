@@ -159,8 +159,12 @@ or mismatched sibling `.ini` target or a conflicting `config.ini` target before
 launching its owned process. Valid metadata matches `android-37.0`; no metadata
 is repaired automatically. The image, renderer and boot budgets are unchanged.
 KVM permission checks wait for the triggered udev events to settle.
-The Ubuntu job installs [`libpulse0`](https://packages.ubuntu.com/noble/amd64/libpulse0/filelist),
-whose `libpulse.so.0` was absent in hosted
+The Ubuntu job installs [`libpulse0`](https://packages.ubuntu.com/noble/amd64/libpulse0/filelist)
+after refreshing its package indexes. The candidate SDK job uses the same order;
+an index-refresh failure stops provisioning. Candidate 46928583410 failed an
+archive download with HTTP404 before SDK execution; the ordering regression
+models a stale host index, while actual hosted provisioning still needs a pass.
+This dependency supplies `libpulse.so.0`, which was absent in hosted
 run 46565258559. A failed tool check stops before device startup; adding this
 prerequisite is not proof that the later guest-boot stall is resolved. The
 probe checks x86_64/API37/16KiB boot on console port 5584 (ADB port 5585, within
