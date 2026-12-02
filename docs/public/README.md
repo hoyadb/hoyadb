@@ -63,6 +63,8 @@ Option names appear only as presence Booleans; environment values, response
 bodies and arbitrary exception messages are excluded. The same verification
 command runs the readiness helper's real loopback regression cases. A timeout
 still fails, with the original delay, deadline and module assertions retained.
+The normal JavaScript CI job also runs the loopback controls with its pinned
+Node version; the documentation job additionally exercises real Chrome.
 
 
 ## Languages and verification
