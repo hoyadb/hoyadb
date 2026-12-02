@@ -47,6 +47,14 @@ installed Chrome with the real dedicated worker. The browser fixture also checks
 a protected OPFS reopen in its own disposable profile. No native/mobile runtime
 is inferred from these checks.
 
+Verification also builds the separate default-off WASM test controls and runs
+the packed browser import regression (DEF-0080). It serves the ordinary installed
+client/testing tarballs and resolves the testing package's application-module
+dependency through the page's actual import map. Its server and Chrome profile
+are task-owned. Source hashes include the packer, regression, consumer fixtures,
+schema data and both ordinary/test-only WASM outputs. This module-loading check
+does not replace the complete browser or mobile conformance runs.
+
 
 ## Languages and verification
 

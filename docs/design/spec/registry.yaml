@@ -1305,3 +1305,7 @@
 - id: DEF-0079
   title: Hosted documentation omits the approved mint-cyan identity
   file: defects/DEF-0079-public-design-not-shipped.md
+
+- id: DEF-0080
+  title: Packed browser consumer cannot resolve the testing package application import
+  file: defects/DEF-0080-packed-browser-application-import.md

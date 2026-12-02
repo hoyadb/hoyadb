@@ -18,7 +18,7 @@ REPORT = HERE / 'verification.json'
 def source_hashes(kotlin_evidence=False):
     paths = set()
     for base in ['examples', 'crates', 'crates/hoyadb-web/src', 'packages/client/src', 'packages/testing/src',
-                 'bindings/swift/Sources', 'crates/hoyadb-native/src', 'crates/hoyadb-native/android', 'bindings/android/src', 'bindings/android/tools', 'packages/react-native/src', 'docs/public']:
+                 'bindings/swift/Sources', 'crates/hoyadb-native/src', 'crates/hoyadb-native/android', 'bindings/android/src', 'bindings/android/tools', 'packages/react-native/src', 'tests/packaging/javascript', 'docs/public']:
         paths.update(p for p in (REPO/base).rglob('*') if p.is_file() and p.suffix in {'.rs','.js','.mjs','.py','.html','.css','.toml','.lock','.ts','.swift','.kt','.java','.c','.h','.json','.svg'}
                      and p.name not in {'verification.json','browser-check.json'}
                      and not any(part in {'dist','target','__pycache__','.build'} for part in p.relative_to(REPO/base).parts))
@@ -26,6 +26,8 @@ def source_hashes(kotlin_evidence=False):
                  'packages/client/package.json','packages/testing/package.json',
                  'tools/javascript/scripts/build.mjs','tools/javascript/scripts/application-browser.mjs',
                  'tools/javascript/scripts/application-browser.test.mjs',
+                 'tools/javascript/scripts/packed-consumer.mjs','tools/javascript/scripts/packed-browser.test.mjs',
+                 'packages/client/test/schemas.mjs',
                  'tests/packaging/javascript/application-row-types.ts','bindings/android/toolchain-review.json']:
         path = REPO/name
         if path.exists(): paths.add(path)
@@ -34,8 +36,9 @@ def source_hashes(kotlin_evidence=False):
     paths.add(REPO/'crates/hoyadb-web/build.sh')
     if kotlin_evidence:
         paths.update([run_kotlin.RUN_REPORT, run_kotlin.KOTLIN / 'logs/run.log'])
-    for path in (REPO/'crates/hoyadb-web/pkg').glob('*'):
-        if path.suffix in {'.js','.wasm','.ts'}: paths.add(path)
+    for package in ['pkg', 'pkg-test']:
+        for path in (REPO/'crates/hoyadb-web'/package).glob('*'):
+            if path.suffix in {'.js','.wasm','.ts'}: paths.add(path)
     for filename, fields in [('native-build.json', ('artifacts','swift_inputs')),
                              ('kotlin/manifest.json', ('artifacts','inputs'))]:
         native_report = REPO/'target/documentation-languages'/filename
@@ -68,7 +71,7 @@ def main(kotlin_evidence=False):
         print('Running', name, flush=True)
         result = subprocess.run(args, cwd=REPO, env=custom_env, capture_output=True, text=True)
         commands.append({'name': name, 'command': ' '.join(args), 'exit_code': result.returncode,
-                         'mode':mode, 'environment':({'HOYADB_CHROME':os.environ['HOYADB_CHROME']} if name == 'application-browser' and 'HOYADB_CHROME' in os.environ else {}), 'output': (result.stdout+result.stderr).replace(str(REPO), '<checkout>')})
+                         'mode':mode, 'environment':({'HOYADB_CHROME':os.environ['HOYADB_CHROME']} if name in {'application-browser', 'packed-browser-imports'} and 'HOYADB_CHROME' in os.environ else {}), 'output': (result.stdout+result.stderr).replace(str(REPO), '<checkout>')})
         log = REPO/'target/public-documentation'/f'{name}.txt'
         log.parent.mkdir(parents=True, exist_ok=True)
         log.write_text(result.stdout+result.stderr)
@@ -78,6 +81,7 @@ def main(kotlin_evidence=False):
         print('PASS', name, flush=True)
     run('tooling', ['python3','-m','unittest','discover','-s','docs/public','-p','test_*.py'])
     run('wasm-build', ['sh','crates/hoyadb-web/build.sh'])
+    run('wasm-test-controls-build', ['sh','crates/hoyadb-web/build.sh','--test-controls'])
     run('javascript-package', ['node','tools/javascript/scripts/build.mjs'])
     run('native-build', ['python3','docs/public/run_native.py','build'])
     if kotlin_evidence:
@@ -108,6 +112,7 @@ def main(kotlin_evidence=False):
     run('swift', ['python3','docs/public/run_native.py','swift'])
     run('c', ['python3','docs/public/run_native.py','c'])
     run('application-browser', ['node','--test','tools/javascript/scripts/application-browser.test.mjs'])
+    run('packed-browser-imports', ['node','--test','tools/javascript/scripts/packed-browser.test.mjs'])
     run('example-lint', ['cargo','clippy','--manifest-path','examples/Cargo.toml','--all-targets','--offline','--locked','--','-D','warnings'], env)
     run('search', ['node','docs/public/test_search.mjs'])
     after = source_hashes(kotlin_evidence=kotlin_evidence)
