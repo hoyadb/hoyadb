@@ -361,6 +361,17 @@ packed page, successful navigation and an observed loaded import map before
 the same module assertions. A failed navigation or expired readiness wait must
 fail explicitly, with owned browser/server cleanup and unchanged time budgets.
 
+Retain bounded startup observations when admission fails: elapsed parent-marker,
+Chrome-attachment and controlled-delay stages; probe count; and the last HTTP
+status/checked import-map Boolean or error name/code. Keep the latest completed
+HTTP response and first transport error when a final probe expires; use null
+when a non-success response's body was not inspected. Record only option-name
+presence, never environment values, response bodies or arbitrary error messages. Real
+loopback regressions cover non-success responses, a wrong page, delayed success,
+connection failure, child failure and an expired original deadline. Record the
+helper and its tests among verification source inputs. Diagnostics do not admit
+a failed page, identify an unobserved historical cause or change any time budget.
+
 ## Original acceptance mapping
 
 TC-0016: no filesystem→G20; parity→G01/G05/G06/G20; fake contract→G21;

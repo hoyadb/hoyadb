@@ -27,6 +27,7 @@ def source_hashes(kotlin_evidence=False):
                  'tools/javascript/scripts/build.mjs','tools/javascript/scripts/application-browser.mjs',
                  'tools/javascript/scripts/application-browser.test.mjs',
                  'tools/javascript/scripts/packed-consumer.mjs','tools/javascript/scripts/packed-browser.test.mjs',
+                 'tools/javascript/scripts/packed-browser-ready.mjs','tools/javascript/scripts/packed-browser-ready.test.mjs',
                  'packages/client/test/schemas.mjs',
                  'tests/packaging/javascript/application-row-types.ts','bindings/android/toolchain-review.json']:
         path = REPO/name
@@ -112,7 +113,7 @@ def main(kotlin_evidence=False):
     run('swift', ['python3','docs/public/run_native.py','swift'])
     run('c', ['python3','docs/public/run_native.py','c'])
     run('application-browser', ['node','--test','tools/javascript/scripts/application-browser.test.mjs'])
-    run('packed-browser-imports', ['node','--test','tools/javascript/scripts/packed-browser.test.mjs'])
+    run('packed-browser-imports', ['node','--test','tools/javascript/scripts/packed-browser-ready.test.mjs','tools/javascript/scripts/packed-browser.test.mjs'])
     run('example-lint', ['cargo','clippy','--manifest-path','examples/Cargo.toml','--all-targets','--offline','--locked','--','-D','warnings'], env)
     run('search', ['node','docs/public/test_search.mjs'])
     after = source_hashes(kotlin_evidence=kotlin_evidence)

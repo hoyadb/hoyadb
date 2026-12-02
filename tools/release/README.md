@@ -16,7 +16,7 @@ npm run build:packages
 npm run check:packages
 npm run test:packaging
 sh crates/hoyadb-web/build.sh --test-controls
-node --test tools/javascript/scripts/packed-browser.test.mjs
+node --test tools/javascript/scripts/packed-browser-ready.test.mjs tools/javascript/scripts/packed-browser.test.mjs
 ```
 
 The packaging test installs only local npm tarballs into a temporary directory,
