@@ -85,6 +85,23 @@ cases in the browser harness. Its client must request the added cases and check
 their exact result names. Do not silence unused-case warnings or claim browser
 execution from compilation alone.
 
+## Android SDK execution from the candidate
+
+After native packaging, the trusted candidate workflow must consume its own
+source-bound Maven AAR in the existing independent Kotlin SDK APK fixture.
+Require matching run/repository/tag/source identity and complete source/payload
+inventories before tool activation and again after execution. Promotion still
+requires the entire candidate workflow to succeed; no in-progress run is promoted.
+
+Use the existing Ubuntu Android provisioning pattern and owned AVD, with the
+explicit discoverable port 5584. Preserve local default 5588 and reject invalid
+explicit ports before ADB. Require actual x86_64/API37/16384-byte device facts,
+the complete SDK matrix, separate-process restart and successful owned-app removal.
+Keep the existing 900-second boot/fixture and 30-second ADB limits. Stop only the
+launched emulator; retain result/build evidence, excluding raw emulator
+logs and synthetic signing files. This is manual Kotlin SDK APK acceptance,
+not RN/Hermes, ordinary Gradle or physical-device certification.
+
 ## Rollback
 
 Remove only these workflows/tooling and restore release metadata together. Keep

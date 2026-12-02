@@ -17,12 +17,23 @@ def require(value, reason):
         raise SystemExit(reason)
 
 
+def selected_serial():
+    port = os.environ.get('HOYADB_EMULATOR_PORT')
+    if port is None:
+        return SERIAL
+    require(port.isascii() and port.isdigit() and port == str(int(port))
+            and 5554 <= int(port) <= 5584 and int(port) % 2 == 0,
+            'explicit emulator port must be even and within the default ADB scan range, 5554–5584')
+    return 'emulator-' + port
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--project', required=True, type=Path)
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--uninstall-after', action='store_true')
     args = parser.parse_args()
+    serial = selected_serial()
     require(not args.out.exists() and not args.out.is_symlink(), 'evidence output must be fresh')
     args.out.mkdir(parents=True)
     manifest_path = args.project / 'owned-consumer.json'
@@ -36,7 +47,7 @@ def main():
     failure = None
 
     def adb(*arguments, check=True):
-        command = [ADB, '-s', SERIAL, *arguments]
+        command = [ADB, '-s', serial, *arguments]
         commands.append(command)
         try:
             result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
@@ -123,7 +134,7 @@ def main():
         if project_owned:
             manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')
         evidence = {'artifact': manifest, 'commands': commands, 'command_results': command_results,
-            'serial': SERIAL, 'failure': failure,
+            'serial': serial, 'failure': failure,
             'process_restart_checked': 'seed' in reports and 'restart' in reports and reports['seed']['pid'] != reports['restart']['pid']}
         (args.out / 'runtime-manifest.json').write_text(json.dumps(evidence, indent=2) + '\n')
     require(success, 'owned consumer cleanup failed')

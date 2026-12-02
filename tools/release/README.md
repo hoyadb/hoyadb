@@ -33,6 +33,10 @@ It checks module loading, not completion of the full browser conformance matrix.
 
 For Apple artifacts use [the Swift build and artifact checks](../../bindings/swift/README.md).
 For Android use [the AAR packaging and consumer checks](../../bindings/android/README.md).
+The candidate workflow also runs the independent Kotlin SDK APK against its
+same-run certified AAR on the owned x86_64/API37/16KiB emulator. Source/payload
+drift, incomplete SDK execution, failed restart or cleanup fails the candidate;
+this manual APK gate does not replace ordinary RN/Hermes application acceptance.
 For React Native use [its activation and packaging requirements](../../packages/react-native/ACTIVATION.md).
 Keep platform-specific builders beside their implementation, and retain source
 hashes, artifact checksums and notice closures with each release candidate.

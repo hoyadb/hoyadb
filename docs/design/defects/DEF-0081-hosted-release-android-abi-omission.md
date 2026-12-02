@@ -85,3 +85,12 @@ inferred from compilation or the Android32 probe.
 These are unpublished local artifacts. Complete matching-artifact SDK acceptance
 and a new hosted candidate from the merged recipe remain separate release
 requirements; no completed publication or physical-device support is claimed.
+
+A later diagnostic cold boot exceeded the unchanged 900-second boot limit
+before any SDK command ran. Its owned emulator was stopped and reaped; the
+earlier installation failure remains unresolved. The candidate workflow now
+prepares independent SDK acceptance against its own final AAR on the existing
+hosted Linux Android runner. Source/payload identity, actual device facts,
+complete runtime/restart and owned cleanup must pass; local guard tests and
+the independent application's successful default four-ABI build do not supply
+that runtime result.

@@ -384,6 +384,18 @@ scenarios each run in G22, backed by G01/G02/G04/G05/G06/G17/G18 respectively.
 Existing shared functions reused unchanged retain their exact asserted values;
 platform smoke tests are additional translation evidence, not replacements.
 
+## Candidate Kotlin SDK execution
+
+The candidate runner must check its own source and complete artifact inventory
+before using the existing independent SDK APK. It requires actual x86_64/API37/
+16KiB device facts, the full/seed/restart matrix and successful owned-app cleanup.
+Wrong actual device facts and incomplete or wrong-AAR receipts reject. Existing
+processes are never reused or stopped. An explicit emulator port must be canonical,
+even and in 5554–5584; invalid values reject before ADB/evidence writes, valid
+selection binds both commands and the runtime receipt, and unset keeps 5588.
+Keep the original operational limits and all SDK assertions. Hosted execution,
+RN/Hermes conformance and physical devices remain separately reported results.
+
 ## First implementation slice — no new external dependencies
 
 After formal review/commit: G01–G04 exact codecs and real Rust memory/protected

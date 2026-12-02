@@ -167,6 +167,22 @@ class WorkflowTests(unittest.TestCase):
                               'pull_request:', 'secrets: inherit']:
                 self.assertNotIn(forbidden, workflow)
 
+    def test_candidate_requires_its_exact_android_sdk_runtime(self):
+        workflow = (ROOT / '.github/workflows/release-candidate.yml').read_text()
+        self.assertIn('  android-sdk:\n    needs: [preflight, native]', workflow)
+        sdk = workflow.split('  android-sdk:\n', 1)[1]
+        self.assertIn('runs-on: ubuntu-24.04', sdk)
+        self.assertIn('name: native-${{ needs.preflight.outputs.commit }}', sdk)
+        self.assertIn('ref: ${{ needs.preflight.outputs.commit }}', sdk)
+        self.assertLess(sdk.index('android_sdk.check_inputs('), sdk.index('name: Provision Android execution tools'))
+        self.assertIn('export HOYADB_EMULATOR_PORT=5584', sdk)
+        self.assertIn('python3 tools/ci/android_sdk.py', sdk)
+        self.assertIn('--run-id "$GITHUB_RUN_ID"', sdk)
+        self.assertIn('retention-days: 14', sdk)
+        self.assertIn('name: android-sdk-${{ needs.preflight.outputs.commit }}-attempt-${{ github.run_attempt }}', sdk)
+        for forbidden in ['continue-on-error', 'secrets.', 'npm publish', 'gh release create', 'emulator.log']:
+            self.assertNotIn(forbidden, sdk)
+
     def test_all_npm_packages_include_the_selected_license(self):
         for name in ("client", "testing", "react-native"):
             self.assertEqual((ROOT / "packages" / name / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())

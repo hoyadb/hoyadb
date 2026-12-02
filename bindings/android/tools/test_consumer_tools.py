@@ -133,4 +133,31 @@ class ConsumerTools(unittest.TestCase):
         evidence = json.loads((out / 'runtime-manifest.json').read_text())
         self.assertFalse(evidence['artifact']['runtime_executed'])
 
+    def test_c03_default_serial_is_preserved_and_hosted_port_is_explicit(self):
+        with patch.dict(os.environ):
+            os.environ.pop('HOYADB_EMULATOR_PORT', None)
+            self.assertEqual(RUN.selected_serial(), 'emulator-5588')
+            os.environ['HOYADB_EMULATOR_PORT'] = '5584'
+            self.assertEqual(RUN.selected_serial(), 'emulator-5584')
+
+    def test_c03_invalid_port_rejects_before_adb_or_evidence_creation(self):
+        self.runtime_fixture()
+        for index, port in enumerate(['5588', '5583', '05584', '5552', 'other', '']):
+            out = self.root / ('port-evidence-' + str(index))
+            with self.subTest(port=port), patch.dict(os.environ, {'HOYADB_EMULATOR_PORT': port}), \
+                    patch.object(sys, 'argv', ['run-consumer.py', '--project', str(self.project), '--out', str(out)]), \
+                    patch.object(subprocess, 'run', side_effect=AssertionError('unexpected ADB activation before port validation')) as command:
+                with self.assertRaisesRegex(SystemExit, 'explicit emulator port'):
+                    RUN.main()
+                command.assert_not_called()
+                self.assertFalse(out.exists())
+
+    def test_c03_selected_port_binds_commands_and_runtime_receipt(self):
+        out = self.runtime_fixture()
+        with patch.dict(os.environ, {'HOYADB_EMULATOR_PORT': '5584'}):
+            commands = self.run_guard(out, 'page')
+        self.assertTrue(commands)
+        self.assertTrue(all(command[:3] == [RUN.ADB, '-s', 'emulator-5584'] for command in commands))
+        self.assertEqual(json.loads((out / 'runtime-manifest.json').read_text())['serial'], 'emulator-5584')
+
 if __name__ == '__main__': unittest.main()
