@@ -150,3 +150,11 @@
   that rejects hostname lookups and verifies static GET/business POST. Keep
   handler semantics, watchdog, admission deadlines, controlled delay and owned
   cleanup unchanged; local proof still requires fresh hosted Pages verification.
+
+- 2026-12-02 — Record TC-0038 SR-23's fresh pinned-JDK observations before
+  collector design. Preserve unsupported initial attempts, exactly narrowed
+  retries, independent recording/PID checks and local raw evidence identities.
+  The isolated child home and parent environment equality follow the existing
+  procedure. Native lifetime completeness, compiler activation and ordinary
+  packed RN runtime acceptance remain open; the observations change no release
+  criterion.
