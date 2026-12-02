@@ -25,7 +25,8 @@ occurs. Keep this independent-consumer check: importing directly from source is
 insufficient to prove the artifact includes its runtime, declarations and notices.
 The browser regression requires installed Chrome (`HOYADB_CHROME` can select
 its path). It starts the existing packed-consumer server, uses the page's actual
-import map and imports the installed testing/application modules. The separate
+import map and imports the installed testing/application modules after a
+controlled delayed-server startup and explicit page-readiness checks. The separate
 `pkg-test` build supplies only the fixture's test controls; ordinary package
 assets remain unchanged. Documentation verification runs this regression too.
 It checks module loading, not completion of the full browser conformance matrix.

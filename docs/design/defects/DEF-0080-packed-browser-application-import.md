@@ -54,3 +54,31 @@ exact candidate npm tarballs, including its real page reload, protected authored
 migrations, wrong-key failure and owned-file cleanup. This used the corrected
 consumer harness; candidate 46878883500 itself retains the earlier source cut.
 Fresh hosted verification and a new candidate remain required after the fix.
+
+## Hosted startup follow-up — 2026-12-02
+
+The fresh Pages run 46889312882 at `1e816c3` failed the new module-loading test
+with an unresolved `@hoyadb/testing` specifier. This differs from the original
+missing application mapping: the served page source includes both mappings.
+The test navigates after a parent-process message printed before the Python
+server is listening, then continues after its page-readiness loop even when
+the required document was never observed. Server-startup timing is a hypothesis
+until a controlled delayed-server regression reproduces the failure.
+
+Acceptance for the follow-up: delay only the task-owned fixture server, retain
+the actual packed page/imports/export assertions, and first reproduce the
+failure. Require a serving endpoint before navigation and a successful loaded
+document before importing modules. Keep existing time budgets and cleanup;
+neither retry an arbitrary failed test nor weaken module/conformance checks.
+
+The controlled case blocks the owned server until Chrome is attached, then
+delays it by eight seconds. Before the correction it reproduced the unresolved
+testing specifier and recorded `net::ERR_CONNECTION_REFUSED` from navigation.
+With HTTP readiness inside the original shared 50-second server budget, the
+same case passes successful navigation, loaded-document/import-map admission
+and all original export assertions. The 120-second test limit and other existing
+wait limits are unchanged; the browser profile and server group are cleaned.
+
+The older hosted log did not record its navigation result, so the exact cause
+of that hosted failure is not independently established by this reproduction.
+The demonstrated startup race is corrected; a fresh hosted pass remains required.
