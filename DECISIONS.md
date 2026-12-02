@@ -142,3 +142,11 @@
   and unchanged license bytes, preserve historical provider/build evidence, and
   rebuild final artifacts. Keep RN 0.88, Okio and isolated WASM upgrades separate
   until their own compatibility and runtime-graph acceptance is complete.
+
+- 2026-12-02 — Bind the owned packed-browser HTTP fixture without reverse DNS.
+  Hosted diagnostics identified `getfqdn` stalling during server construction,
+  before the listening marker. Preserve numeric loopback binding and server
+  metadata through the existing TCP bind, with a real subprocess regression
+  that rejects hostname lookups and verifies static GET/business POST. Keep
+  handler semantics, watchdog, admission deadlines, controlled delay and owned
+  cleanup unchanged; local proof still requires fresh hosted Pages verification.

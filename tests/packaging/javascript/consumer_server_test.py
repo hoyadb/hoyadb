@@ -1,5 +1,6 @@
 """Application fixture tests preserve integer/float kinds and tuple correlations."""
 import unittest
+import json
 import os
 from pathlib import Path
 import re
@@ -7,6 +8,7 @@ import selectors
 import subprocess
 import sys
 import tempfile
+import textwrap
 import time
 import urllib.request
 from consumer_server import outcomes
@@ -26,6 +28,71 @@ class Outcomes(unittest.TestCase):
 
     def test_business_rejection_is_an_explicit_outcome(self):
         self.assertEqual(outcomes([{'idempotencyKey': 'k', 'command': 'one-v1', 'args': {}}], 'rejected'), [{'idempotencyKey': 'k', 'status': 'rejected', 'reason': 'application fixture rejection'}])
+
+
+class NumericLoopbackStartup(unittest.TestCase):
+    def test_numeric_loopback_serves_static_and_business_requests_without_dns(self):
+        with tempfile.TemporaryDirectory(prefix='hoyadb-server-no-dns-') as tmp:
+            (Path(tmp) / 'probe.html').write_text('owned numeric loopback fixture')
+            server = Path(__file__).with_name('consumer_server.py')
+            launcher = textwrap.dedent('''
+                import runpy, socket, sys
+                from http.server import ThreadingHTTPServer
+                from unittest.mock import patch
+                original_serve = ThreadingHTTPServer.serve_forever
+                def serve(server, *args, **kwargs):
+                    print('FIXTURE_BOUND', server.server_name, server.server_port, flush=True)
+                    original_serve(server, *args, **kwargs)
+                def lookup(*args, **kwargs):
+                    raise AssertionError('numeric loopback fixture requested DNS')
+                sys.argv = [sys.argv[1], '--port', '0']
+                with (patch.object(socket, 'getfqdn', side_effect=lookup),
+                      patch.object(socket, 'gethostbyaddr', side_effect=lookup),
+                      patch.object(ThreadingHTTPServer, 'serve_forever', serve)):
+                    runpy.run_path(sys.argv[0], run_name='__main__')
+            ''')
+            process = subprocess.Popen([sys.executable, '-c', launcher, str(server)], cwd=tmp,
+                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            output, errors = bytearray(), bytearray()
+            try:
+                with selectors.DefaultSelector() as selector:
+                    selector.register(process.stdout, selectors.EVENT_READ, output)
+                    selector.register(process.stderr, selectors.EVENT_READ, errors)
+                    deadline = time.monotonic() + 5
+                    bound = None
+                    while time.monotonic() < deadline:
+                        for key, _ in selector.select(timeout=0.1):
+                            chunk = os.read(key.fileobj.fileno(), 65536)
+                            if chunk: key.data.extend(chunk)
+                            else: selector.unregister(key.fileobj)
+                        self.assertIsNone(process.poll(), errors.decode(errors='replace'))
+                        bound = re.search(rb'FIXTURE_BOUND (\S+) (\d+)', output)
+                        if bound: break
+                    self.assertIsNotNone(bound, 'numeric loopback fixture never bound')
+                    self.assertEqual(bound[1], b'127.0.0.1')
+                    port = int(bound[2])
+                    self.assertGreater(port, 0)
+                    client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                    base = f'http://127.0.0.1:{port}'
+                    with client.open(base + '/probe.html', timeout=2) as reply:
+                        self.assertEqual(reply.read().decode(), 'owned numeric loopback fixture')
+                    values = [{'idempotencyKey': 'k', 'command': 'echo-v1', 'args': {'value': 42.0}},
+                              {'table': 'caller_table', 'recordId': 'row', 'writeId': 'w', 'op': 'create', 'changes': {'value': 1}}]
+                    request = urllib.request.Request(base + '/hoyadb/commands', json.dumps(values).encode(),
+                                                     {'Content-Type': 'application/json'})
+                    with client.open(request, timeout=2) as reply:
+                        self.assertEqual(json.load(reply), [
+                            {'table': 'caller_table', 'recordId': 'row', 'writeId': 'w', 'status': 'applied',
+                             'result': {'id': 'row', 'created': True, 'echo': {'value': 1}}},
+                            {'idempotencyKey': 'k', 'status': 'applied', 'result': {'value': 42.0}}])
+                    request.add_header('X-Hoya-Mode', 'rejected')
+                    with client.open(request, timeout=2) as reply:
+                        self.assertEqual([entry['status'] for entry in json.load(reply)], ['rejected', 'rejected'])
+            finally:
+                process.terminate()
+                try: process.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill(); process.communicate()
 
 
 class StartupDiagnostics(unittest.TestCase):

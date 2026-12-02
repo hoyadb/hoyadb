@@ -2,6 +2,7 @@
 import argparse
 import json
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from socketserver import TCPServer
 
 
 def outcomes(values, mode='applied'):
@@ -22,6 +23,13 @@ def outcomes(values, mode='applied'):
         outcome = {'status': 'applied', 'result': business} if mode == 'applied' else {'status': 'rejected', 'reason': 'application fixture rejection'}
         result.append({**correlation, **outcome})
     return result[::-1]
+
+
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    def server_bind(self):
+        # This owned fixture uses a numeric loopback address, not a DNS identity.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -58,7 +66,7 @@ if __name__ == '__main__':
         import faulthandler
         faulthandler.dump_traceback_later(15, repeat=False, exit=False)
         print('HOYADB_FIXTURE_SERVER watchdog 15s', flush=True)
-    server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
+    server = LoopbackHTTPServer(('127.0.0.1', args.port), Handler)
     if args.diagnose_startup:
         print('HOYADB_FIXTURE_SERVER listening port=' + str(server.server_port), flush=True)
     server.serve_forever()
