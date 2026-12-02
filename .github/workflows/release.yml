@@ -68,7 +68,7 @@ jobs:
           [[ "$candidate_commit" =~ ^[0-9a-f]{40}$ ]]
           git merge-base --is-ancestor "$candidate_commit" "${{ steps.source.outputs.commit }}"
           printf 'source_commit=%s\n' "$candidate_commit" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: native-${{ steps.candidate.outputs.source_commit }}
           path: candidate
@@ -113,7 +113,7 @@ jobs:
           ref: ${{ needs.preflight.outputs.commit }}
           persist-credentials: false
           submodules: false
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: native-${{ needs.preflight.outputs.source_commit }}
           path: release
@@ -166,7 +166,7 @@ jobs:
       actions: read
     timeout-minutes: 10
     steps:
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: native-${{ needs.preflight.outputs.source_commit }}
           path: release
@@ -201,13 +201,13 @@ jobs:
           node-version: '22.23.5'
           package-manager-cache: false
           registry-url: https://registry.npmjs.org
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: javascript-${{ needs.preflight.outputs.source_commit }}
           path: javascript
           run-id: ${{ needs.preflight.outputs.candidate_run_id }}
           github-token: ${{ github.token }}
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: native-${{ needs.preflight.outputs.source_commit }}
           path: native
