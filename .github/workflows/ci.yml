@@ -115,6 +115,7 @@ jobs:
       - run: |
           python3 -m unittest discover -s tools/traceability -p 'test_*.py'
           python3 -m unittest discover -s tests/packaging -p 'test_*.py'
+          python3 -m unittest discover -s tests/packaging/javascript -p '*_test.py'
           python3 -m unittest discover -s tools/release -p 'test_compatibility.py'
           python3 -m unittest discover -s crates/hoyadb-native/tools -p 'test_*.py'
           python3 -m unittest discover -s bindings/android/tools -p 'test_*.py'

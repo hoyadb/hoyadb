@@ -107,3 +107,11 @@
   documentation runner's explicit port validation while preserving local 5588.
   This adds a repeatable Kotlin SDK gate; it does not certify RN/Hermes or
   physical devices, or turn the retained local failures into passes.
+
+- 2026-12-02 — Observe the unresolved packed-browser server/request path after
+  hosted timing showed the controlled delay ending before the unchanged
+  admission deadline (DEF-0080). Add one owned Python stack dump and an
+  independent bounded HTTP probe after failed admission. Run the same fixture
+  in a main-only hosted diagnostic workflow with source/input binding and no
+  deployment/publication role. Preserve failures and all full release/Pages
+  gates; diagnostic evidence alone does not establish the hosted cause.

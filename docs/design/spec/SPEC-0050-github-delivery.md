@@ -102,6 +102,16 @@ launched emulator; retain result/build evidence, excluding raw emulator
 logs and synthetic signing files. This is manual Kotlin SDK APK acceptance,
 not RN/Hermes, ordinary Gradle or physical-device certification.
 
+## Packed-browser diagnostic workflow
+
+Allow manual observation only from main, with read-only repository permissions,
+the reviewed Mac/native-tools profile and the existing native-job concurrency
+group. Bind the exact checked-out commit and clean source/generated fixture
+inventories before and after the unchanged browser test. Retain diagnostic logs
+and inventories after failure. This workflow has no deployment, publication or
+release-admission role; full Pages and candidate gates remain required. Normal
+CI also runs the consumer-server regression, including its owned one-shot trace.
+
 ## Rollback
 
 Remove only these workflows/tooling and restore release metadata together. Keep

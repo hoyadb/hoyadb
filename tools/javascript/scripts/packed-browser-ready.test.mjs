@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {test} from 'node:test';
 import {waitForPackedPage} from './packed-browser-ready.mjs';
+import * as readiness from './packed-browser-ready.mjs';
 
 async function fixture(t,handler){
  const server=createServer(handler);
@@ -74,4 +75,42 @@ test('HTTP diagnostics cap error facts and exclude arbitrary messages',async t=>
  assert.equal(result.last.name,'x'.repeat(80));
  assert.equal(result.last.code,'y'.repeat(80));
  assert.ok(!JSON.stringify(result).includes('owned-fixture-private-message'));
+});
+
+test('independent HTTP observation records a complete response without its body',async t=>{
+ const url=await fixture(t,(_request,response)=>response.end('<script type="importmap">{}</script>owned-private-control-body'));
+ const result=await readiness.observePackedHTTP(url);
+ assert.equal(result.kind,'complete');assert.equal(result.connected,true);
+ assert.equal(result.status,200);assert.equal(result.importMap,true);
+ assert.ok(!JSON.stringify(result).includes('owned-private-control-body'));
+});
+
+test('independent HTTP observation distinguishes headers from a stalled body',async t=>{
+ const url=await fixture(t,(_request,response)=>{response.writeHead(200);response.flushHeaders();});
+ const started=Date.now(),result=await readiness.observePackedHTTP(url);
+ assert.equal(result.kind,'timeout');assert.equal(result.connected,true);
+ assert.equal(result.status,200);assert.equal(result.importMap,null);
+ assert.ok(Date.now()-started<2500,'one-second observation bound');
+});
+
+test('independent HTTP observation distinguishes a connection with no response',async t=>{
+ const url=await fixture(t,()=>{});
+ const result=await readiness.observePackedHTTP(url);
+ assert.equal(result.kind,'timeout');assert.equal(result.connected,true);assert.equal(result.status,null);
+});
+
+test('independent HTTP observation caps response buffering',async t=>{
+ const url=await fixture(t,(_request,response)=>response.end('owned-private-control-body'.repeat(5000)));
+ const result=await readiness.observePackedHTTP(url);
+ assert.equal(result.kind,'body-limit');assert.equal(result.status,200);assert.equal(result.importMap,null);
+ assert.ok(!JSON.stringify(result).includes('owned-private-control-body'));
+});
+
+test('independent HTTP observation records refusal without a message or URL',async()=>{
+ const server=createServer();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const url='http://127.0.0.1:'+server.address().port+'/owned-private-control-url';
+ await new Promise(resolve=>server.close(resolve));
+ const result=await readiness.observePackedHTTP(url);
+ assert.equal(result.kind,'error');assert.equal(result.connected,false);assert.equal(result.error.code,'ECONNREFUSED');
+ assert.ok(!JSON.stringify(result).includes('owned-private-control-url'));
 });

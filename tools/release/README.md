@@ -30,6 +30,9 @@ controlled delayed-server startup and explicit page-readiness checks. The separa
 `pkg-test` build supplies only the fixture's test controls; ordinary package
 assets remain unchanged. Documentation verification runs this regression too.
 It checks module loading, not completion of the full browser conformance matrix.
+The separate [hosted browser observation](../../docs/public/README.md) records
+bounded server/transport diagnostics with unchanged admission and assertions;
+its manual workflow cannot deploy Pages or satisfy candidate promotion.
 
 For Apple artifacts use [the Swift build and artifact checks](../../bindings/swift/README.md).
 For Android use [the AAR packaging and consumer checks](../../bindings/android/README.md).

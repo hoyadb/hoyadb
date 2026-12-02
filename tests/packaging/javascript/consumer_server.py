@@ -52,5 +52,13 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8878)
+    parser.add_argument('--diagnose-startup', action='store_true')
     args = parser.parse_args()
-    ThreadingHTTPServer(('127.0.0.1', args.port), Handler).serve_forever()
+    if args.diagnose_startup:
+        import faulthandler
+        faulthandler.dump_traceback_later(15, repeat=False, exit=False)
+        print('HOYADB_FIXTURE_SERVER watchdog 15s', flush=True)
+    server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
+    if args.diagnose_startup:
+        print('HOYADB_FIXTURE_SERVER listening port=' + str(server.server_port), flush=True)
+    server.serve_forever()

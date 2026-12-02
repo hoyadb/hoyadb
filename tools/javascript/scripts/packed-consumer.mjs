@@ -33,7 +33,7 @@ try{
    await writeFile(join(root,file),text);
   }
   await cp(new URL('../../crates/hoyadb-web/pkg-test/',base),join(root,'test-wasm'),{recursive:true});
-  const server=spawn('python3',[join(root,'consumer_server.py'),'--port','8878'],{cwd:root,stdio:['ignore','pipe','pipe']});server.stdout.pipe(process.stdout);server.stderr.pipe(process.stderr);
+  const server=spawn('python3',[join(root,'consumer_server.py'),'--port','8878',...(process.argv.includes('--diagnose-server')?['--diagnose-startup']:[])],{cwd:root,stdio:['ignore','pipe','pipe']});server.stdout.pipe(process.stdout);server.stderr.pipe(process.stderr);
   const stop=()=>server.kill('SIGTERM');process.once('SIGTERM',stop);process.once('SIGINT',stop);
   console.log('PACKED_BROWSER_SERVER http://127.0.0.1:8878/browser.html parent='+process.pid+' child='+server.pid+' root='+root);
   await new Promise((resolve,reject)=>{server.once('error',reject);server.once('exit',(code,signal)=>code===0||signal==='SIGTERM'?resolve():reject(Error('fixture server failed '+code)));});
