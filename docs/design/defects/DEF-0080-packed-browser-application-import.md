@@ -141,3 +141,26 @@ binds the clean source and generated fixture inputs before and after execution,
 and retains diagnostic artifacts even on failure. It has no publication or
 deployment step. Its result is separate from full Pages verification and release
 candidate promotion. The hosted cause and a fresh Pages pass remain open.
+
+## Numeric loopback bind follow-up — 2026-12-02
+
+The public log for [Documentation run 46964698007](https://github.com/hoyadb/hoyadb/actions/runs/46964698007/job/143766757824)
+at `97db4a9` records the one-shot traceback inside Python's `socket.getfqdn`, called by
+`HTTPServer.server_bind` during `ThreadingHTTPServer` construction. The listening
+marker never appears before the unchanged 50-second HTTP admission fails.
+This establishes a hostname lookup stall before serving in that run; it does
+not establish why the host resolver stalled or a full Pages pass.
+
+Acceptance before correction: make hostname lookups fail in the actual fixture
+subprocess and first reproduce startup failure. Then require an ephemeral
+numeric `127.0.0.1` binding with populated `server_name`/`server_port`, an actual
+static GET, and applied/rejected business POST responses with original reversed
+correlations. Avoid DNS only in this owned fixture's bind path; preserve its
+handler, watchdog, admission deadlines, controlled delay and cleanup.
+
+The actual subprocess regression first failed at `HTTPServer.server_bind`'s
+`socket.getfqdn` call with the deliberate lookup rejection. After the fixture
+bind override, all five fixture tests pass, including numeric server metadata,
+real static/business requests, original correlation ordering and serving both
+before and after the one-shot watchdog. The handler and admission logic are
+unchanged. A fresh hosted browser/Pages result remains required.

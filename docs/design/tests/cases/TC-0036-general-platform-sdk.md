@@ -381,6 +381,14 @@ at 64KiB and records bounded facts. Exercise complete, stalled-body, no-response
 oversized and refused cases with real loopback servers. These observations cannot
 replace the original fetch admission or make a failed module test pass.
 
+The numeric-loopback fixture must also start when hostname lookup fails.
+Exercise the actual server subprocess with hostname lookups rejected, bind an
+ephemeral port on `127.0.0.1`, and check `server_name`/`server_port`, static GET,
+and applied/rejected business POST responses with original correlations and
+ordering. First reproduce the lookup failure before correcting only fixture
+binding. Preserve all watchdog, admission, delay, handler and owned-cleanup
+checks; local fixture success still requires a fresh hosted Pages result.
+
 ## Original acceptance mapping
 
 TC-0016: no filesystem→G20; parity→G01/G05/G06/G20; fake contract→G21;

@@ -87,6 +87,13 @@ does not replace complete documentation verification. Python's bounded trace
 and the test's output cap may omit evidence; a healthy idle stack alone does
 not explain a request failure.
 
+The owned fixture binds numeric `127.0.0.1` and derives its server name and port
+from the bound socket address, avoiding an unnecessary hostname lookup during
+startup. The actual-server regression rejects hostname lookup and checks static
+GET plus applied/rejected business POST responses. Its original watchdog,
+HTTP admission deadline, controlled delay and cleanup remain in force; this
+local regression does not establish a fresh hosted Pages pass.
+
 
 ## Languages and verification
 
