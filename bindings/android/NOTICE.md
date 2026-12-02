@@ -20,7 +20,7 @@ files, native `active_native` set):
 | libsqlite3-sys | 0.40.0 | MIT | third-party/rust/libsqlite3-sys-0.40.0/ |
 | rusqlite | 0.43.0 | MIT | third-party/rust/rusqlite-0.43.0/ |
 | smallvec | 1.16.4 | MIT OR Apache-2.0 | third-party/rust/smallvec-1.16.4/ |
-| zeroize | 1.9.1 | Apache-2.0 OR MIT | third-party/rust/zeroize-1.9.1/ |
+| zeroize | 1.9.2 | Apache-2.0 OR MIT | third-party/rust/zeroize-1.9.2/ |
 
 C code compiled from the sqlcipher-src source package (the Android profile uses
 the LibTomCrypt provider, not Apple CommonCrypto):

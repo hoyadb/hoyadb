@@ -40,6 +40,11 @@ rejects it. The job retains consumer/build evidence for 14 days;
 raw emulator logs and signing material are excluded. This does not establish
 RN/Hermes, ordinary Gradle or physical/arm64 runtime acceptance.
 
+This SDK route starts from a clean checkout without the guide builder's output.
+The shared owned-emulator launcher creates its log directory after AVD metadata
+validation. A clean-tree fixture reproduces the formerly missing-parent failure;
+its passing setup check does not establish emulator boot or SDK execution.
+
 The release AAR explicitly selects the four existing Android builder ABIs:
 `x86_64`, `arm64-v8a`, `armeabi-v7a` and `x86`. This preserves the existing
 consumer's four-ABI configuration. Each slice retains provider/source, export,
@@ -159,8 +164,12 @@ or mismatched sibling `.ini` target or a conflicting `config.ini` target before
 launching its owned process. Valid metadata matches `android-37.0`; no metadata
 is repaired automatically. The image, renderer and boot budgets are unchanged.
 KVM permission checks wait for the triggered udev events to settle.
-The Ubuntu job installs [`libpulse0`](https://packages.ubuntu.com/noble/amd64/libpulse0/filelist),
-whose `libpulse.so.0` was absent in hosted
+The Ubuntu job installs [`libpulse0`](https://packages.ubuntu.com/noble/amd64/libpulse0/filelist)
+after refreshing its package indexes. The candidate SDK job uses the same order;
+an index-refresh failure stops provisioning. Candidate 46928583410 failed an
+archive download with HTTP404 before SDK execution; the ordering regression
+models a stale host index, while actual hosted provisioning still needs a pass.
+This dependency supplies `libpulse.so.0`, which was absent in hosted
 run 46565258559. A failed tool check stops before device startup; adding this
 prerequisite is not proof that the later guest-boot stall is resolved. The
 probe checks x86_64/API37/16KiB boot on console port 5584 (ADB port 5585, within
@@ -200,6 +209,34 @@ External actions are SHA-pinned and tracked by Dependabot. Native and Pages jobs
 run only from trusted main, without publishing secrets. Publication environments
 require review and disallow administrator bypass. Candidate archives are retained
 for 14 days; if they expire, build and review a new candidate.
+
+Reviewed updates use [download-artifact 8.0.2](https://github.com/actions/download-artifact/releases/tag/v8.0.2),
+[upload-pages-artifact 5.0.0](https://github.com/actions/upload-pages-artifact/releases/tag/v5.0.0),
+[setup-go 7.1.0](https://github.com/actions/setup-go/releases/tag/v7.1.0) and
+[setup-node 7.1.0](https://github.com/actions/setup-node/releases/tag/v7.1.0).
+The [download v8 transition](https://github.com/actions/download-artifact/releases/tag/v8.0.0)
+makes digest mismatches fail; keep that default with the existing archived uploads.
+Pages explicitly includes hidden files to preserve the generated `.nojekyll`
+marker. [Setup-node v7](https://github.com/actions/setup-node/releases/tag/v7.0.0)
+removes its dummy token; registry steps supply a real token or use OIDC, and
+registry npm upgrades ignore generated authentication with `--userconfig /dev/null`.
+Node 22.23.5 and disabled package caches remain unchanged. Review local composite
+action pins too: the native-tools setup-node pin is updated with the workflows.
+
+The first-release dependency review keeps these changes coordinated:
+
+| Dependency | Current decision | Upstream notes |
+| --- | --- | --- |
+| zeroize 1.9.2 | Update all four exact manifests, seven locks and maintained notice indexes together; rebuild artifacts from that source. | [Optimized byte/slice wiping and fallback barrier](https://github.com/RustCrypto/utils/blob/zeroize-v1.9.2/zeroize/CHANGELOG.md). |
+| React Native 0.88.1 | Defer the Maven-only PRs: current peers remain exactly RN 0.86.3/React 19.2.3. A framework upgrade needs matching React, Codegen, Gradle plugin and Hermes. | [0.88.1 release](https://github.com/react/react-native/releases/tag/v0.88.1). |
+| Okio 3.18.2 | Defer until its selected runtime graph and archive/license/advisory delta are reviewed and exercised. The old strict pin is confirmed; an API reason for it was not found. | [Base64 compatibility fix](https://github.com/lysine-dev/okio/blob/main/CHANGELOG.md#version-3182). |
+| Isolated WASM spike 0.2.130 | Defer until matching reviewed CLI/glue and actual browser cases are migrated; current spike instructions still name 0.2.104. | [0.2.130 release](https://github.com/wasm-bindgen/wasm-bindgen/releases/tag/0.2.130). |
+
+The partial zeroize PRs failed split exact pins, stale standalone locks and
+maintained notice hashes. The shared-pin regression now checks the coordinated
+source inputs; it does not certify earlier binaries with the updated dependency.
+Historical provider/build evidence remains unchanged. Deferred versions are
+separate upgrades, not findings that those upstream releases are unsafe.
 
 Native recipes do not establish ordinary RN application conformance. Execute
 the exact packed candidate through the current iOS/Android activation consumers

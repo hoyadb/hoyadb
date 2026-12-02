@@ -18,7 +18,7 @@ js-sys = "=0.3.106"
 web-sys = { version = "=0.3.106", features = ["DedicatedWorkerGlobalScope"] }
 wasm-bindgen-futures = "=0.4.79"
 
-zeroize = "=1.9.1"
+zeroize = "=1.9.2"
 
 [lints.rust]
 unsafe_code = "forbid"

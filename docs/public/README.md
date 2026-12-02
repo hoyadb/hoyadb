@@ -66,6 +66,27 @@ still fails, with the original delay, deadline and module assertions retained.
 The normal JavaScript CI job also runs the loopback controls with its pinned
 Node version; the documentation job additionally exercises real Chrome.
 
+The diagnostic fixture also enables one Python stack dump 15 seconds after
+Python starts and records when the server listens. The dump contains filenames,
+function names and line numbers, with no source lines or local values. After
+failed admission, one independent Node HTTP probe records connection/header/body
+progress within one second and a 64KiB response cap; it retains no response body.
+The original admission failure still fails the test. Normal server invocation
+does not enable the stack dump. CI tests real serving before and after the dump.
+
+To observe this fixture separately on the reviewed hosted Mac profile:
+
+```sh
+gh workflow run browser-observation.yml --ref main
+```
+
+This main-only diagnostic workflow records clean source and generated input
+hashes before/after the test and retains its logs, including on failure. It
+does not deploy Pages or create/promote a release candidate. A diagnostic pass
+does not replace complete documentation verification. Python's bounded trace
+and the test's output cap may omit evidence; a healthy idle stack alone does
+not explain a request failure.
+
 
 ## Languages and verification
 

@@ -53,6 +53,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("needs: build", pages)
         self.assertIn("path: docs/public/dist", pages)
 
+    def test_pages_uploader_preserves_generated_hidden_files(self):
+        pages = (ROOT / '.github/workflows/pages.yml').read_text()
+        upload = re.search(r'^      - uses: actions/upload-pages-artifact@[^\n]+\n'
+                           r'((?:        [^\n]*\n|\n)*)', pages, re.M)
+        self.assertIsNotNone(upload)
+        self.assertLess(pages.index('touch docs/public/dist/.nojekyll'), upload.start())
+        self.assertIn('          path: docs/public/dist\n', upload.group(1))
+        self.assertRegex(upload.group(1), r'(?m)^          include-hidden-files: true(?:\s+#.*)?$')
+
     def test_pages_preflights_discoverable_emulator_before_expensive_builds(self):
         pages = (ROOT / '.github/workflows/pages.yml').read_text()
         commands = ['avdmanager create avd', 'python3 docs/public/run_kotlin.py probe',
@@ -166,6 +175,23 @@ class WorkflowTests(unittest.TestCase):
             for forbidden in ['npm publish', 'gh release create', 'publisher/upload', 'contents: write',
                               'pull_request:', 'secrets: inherit']:
                 self.assertNotIn(forbidden, workflow)
+
+    def test_browser_observation_is_trusted_diagnostic_only(self):
+        workflow = (ROOT / '.github/workflows/browser-observation.yml').read_text()
+        for expected in ['workflow_dispatch:', "github.ref == 'refs/heads/main'", 'runs-on: macos-26-intel',
+                         'environment: native-build', 'uses: ./.github/actions/native-tools',
+                         'ref: ${{ github.sha }}', 'packed-browser observation only',
+                         'sources(Path.cwd())', 'verify.source_hashes()', 'sh crates/hoyadb-web/build.sh --test-controls',
+                         'node --test tools/javascript/scripts/packed-browser-ready.test.mjs tools/javascript/scripts/packed-browser.test.mjs',
+                         'set -euo pipefail', 'tee target/browser-observation/test.log',
+                         "commit != os.environ['GITHUB_SHA']", "json.loads((output / 'before.json').read_text()) != record",
+                         "if: always() && steps.observation.outcome != 'skipped'", 'github.run_attempt']:
+            self.assertIn(expected, workflow)
+        for forbidden in ['pull_request', 'push:', 'secrets.', 'npm publish', 'gh release create',
+                          'deploy-pages@', 'contents: write', 'pages: write', 'id-token: write', 'continue-on-error']:
+            self.assertNotIn(forbidden, workflow)
+        ci = (ROOT / '.github/workflows/ci.yml').read_text()
+        self.assertIn("python3 -m unittest discover -s tests/packaging/javascript -p '*_test.py'", ci)
 
     def test_candidate_requires_its_exact_android_sdk_runtime(self):
         workflow = (ROOT / '.github/workflows/release-candidate.yml').read_text()

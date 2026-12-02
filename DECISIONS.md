@@ -107,3 +107,38 @@
   documentation runner's explicit port validation while preserving local 5588.
   This adds a repeatable Kotlin SDK gate; it does not certify RN/Hermes or
   physical devices, or turn the retained local failures into passes.
+
+- 2026-12-02 — Observe the unresolved packed-browser server/request path after
+  hosted timing showed the controlled delay ending before the unchanged
+  admission deadline (DEF-0080). Add one owned Python stack dump and an
+  independent bounded HTTP probe after failed admission. Run the same fixture
+  in a main-only hosted diagnostic workflow with source/input binding and no
+  deployment/publication role. Preserve failures and all full release/Pages
+  gates; diagnostic evidence alone does not establish the hosted cause.
+
+- 2026-12-02 — Refresh Ubuntu package indexes before installing the existing
+  emulator dependency in candidate and Pages jobs. The candidate's native build
+  passed, but its SDK job failed an archive download with HTTP404 before tests.
+  Execute both workflow prefixes against a stale-index fixture and require
+  update failures to stop installation. Keep the failed attempt and all SDK
+  limits/assertions; local fixture success is not hosted/runtime acceptance.
+
+- 2026-12-02 — Initialize the owned emulator's log parent in its shared launcher
+  after AVD validation. The candidate SDK route does not run the guide builder;
+  its second hosted attempt failed before launch because that directory was
+  absent. A clean-tree regression reproduces the exact failure and preserves
+  earlier guide evidence. Keep all existing boot limits, device facts, SDK
+  cases and owned cleanup; setup proof is not runtime acceptance.
+
+- 2026-12-02 — Apply the four reviewed Actions updates together, including the
+  local native-tools setup-node pin. Preserve Pages' generated `.nojekyll` in
+  the new uploader with an explicit hidden-file input and a failing-then-passing
+  regression. Keep archived artifact compatibility, digest-mismatch rejection,
+  project tool versions, disabled caches, permissions and publishing gates.
+
+- 2026-12-02 — Coordinate zeroize 1.9.2 across all four exact manifests, seven
+  standalone locks and maintained notice/dependency indexes. Partial bot updates
+  reproduced resolution and notice-digest failures. Verify the official archive
+  and unchanged license bytes, preserve historical provider/build evidence, and
+  rebuild final artifacts. Keep RN 0.88, Okio and isolated WASM upgrades separate
+  until their own compatibility and runtime-graph acceptance is complete.

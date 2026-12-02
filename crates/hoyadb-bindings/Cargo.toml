@@ -9,7 +9,7 @@ publish.workspace = true
 hoyadb-core = { path = "../hoyadb-core" }
 hoyadb-storage-memory = { path = "../hoyadb-storage-memory" }
 hoyadb-storage-sqlite = { path = "../hoyadb-storage-sqlite" }
-zeroize = "=1.9.1"
+zeroize = "=1.9.2"
 
 # SPEC-0037 R4: test instrumentation only; never enabled by production builds.
 [features]

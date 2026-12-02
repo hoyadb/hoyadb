@@ -62,6 +62,10 @@ tags: [distribution, regression, security]
     is never reused or stopped. The unchanged promotion gate requires the whole
     candidate workflow to succeed. Evidence excludes raw emulator logs and
     signing material; no mobile/RN conformance is inferred from fixture tests.
+    On a fresh checkout without guide outputs, emulator startup creates its
+    log parent after AVD validation and before launch. The regression reproduces
+    the missing-parent failure, preserves prior guide evidence, and requires
+    the original boot/cleanup checks; no real process is launched by this fixture.
 
 Run the contribution, CI-tooling, packaging, native-tooling, compatibility and
 traceability checks. Report hosted/native execution and external account gates

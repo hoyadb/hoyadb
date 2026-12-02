@@ -109,3 +109,35 @@ erase the latest response or first error; an uninspected body remains unknown.
 The source-binding regression separately failed until the helper and its tests
 were included. This is diagnostic coverage; the hosted
 cause and a fresh Pages pass remain unresolved.
+
+## Server-path observation — 2026-12-02
+
+Pages run 46919604580 at `0068225` records the controlled delay finishing at
+21.130 seconds and HTTP admission failing at 50.125 seconds after 185 probes.
+No completed response was observed; the first error was `ECONNREFUSED` and the
+last was `TimeoutError`. All recorded proxy/Python option-presence flags were
+false. This rules out the controlled delay consuming the whole startup budget
+in that run. It does not distinguish failure before headers from a stalled body
+or identify the server/request-path cause.
+
+Enable a one-shot Python traceback only for this owned diagnostic fixture,
+15 seconds after Python starts. Record watchdog/listening stages. After failed
+admission, make one independent Node HTTP observation with a one-second absolute
+limit and 64KiB body cap. Retain connection, headers, byte count and checked
+import-map facts without response bodies, arbitrary messages or environment
+values. The traceback exposes filenames, function names and line numbers;
+Python's bounded dump and the existing output cap may omit evidence. It does
+not include source lines or local values and does not establish a cause itself.
+
+Real fixture tests first rejected the absent diagnostic option, then proved
+serving before and after the one-shot traceback without leaking response data.
+Independent HTTP tests first failed without the observer, then covered complete,
+headers-only, no-response, oversized and refused responses. The complete Chrome
+module regression also passes locally. None changes original admission, delay,
+deadline, module assertions or owned cleanup; observation cannot admit a failure.
+
+A manual main-only workflow uses the same hosted Mac/native-tools profile,
+binds the clean source and generated fixture inputs before and after execution,
+and retains diagnostic artifacts even on failure. It has no publication or
+deployment step. Its result is separate from full Pages verification and release
+candidate promotion. The hosted cause and a fresh Pages pass remain open.

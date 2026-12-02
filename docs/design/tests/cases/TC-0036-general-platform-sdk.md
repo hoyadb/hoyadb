@@ -372,6 +372,15 @@ connection failure, child failure and an expired original deadline. Record the
 helper and its tests among verification source inputs. Diagnostics do not admit
 a failed page, identify an unobserved historical cause or change any time budget.
 
+For the owned diagnostic server, an explicit flag enables one 15-second Python
+traceback without stopping serving; ordinary invocation stays unchanged. Test
+an actual request before and after the trace and exclude its response content
+from diagnostics. After failed admission only, a separate one-second Node HTTP
+observation distinguishes connection, headers and completed body, caps buffering
+at 64KiB and records bounded facts. Exercise complete, stalled-body, no-response,
+oversized and refused cases with real loopback servers. These observations cannot
+replace the original fetch admission or make a failed module test pass.
+
 ## Original acceptance mapping
 
 TC-0016: no filesystem→G20; parity→G01/G05/G06/G20; fake contract→G21;

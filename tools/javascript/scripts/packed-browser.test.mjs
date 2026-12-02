@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os';
 import {basename,isAbsolute,join} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {waitForPackedPage} from './packed-browser-ready.mjs';
+import {observePackedHTTP,waitForPackedPage} from './packed-browser-ready.mjs';
 
 const repo=fileURLToPath(new URL('../../../',import.meta.url));
 const pause=()=>new Promise(resolve=>setTimeout(resolve,50));
@@ -21,7 +21,7 @@ test('packed browser resolves installed modules after delayed server startup',{t
  let output='';
  const capture=bytes=>{
   output=(output+bytes).slice(-1048576);
-  for(const [name,marker] of Object.entries({markerMs:'PACKED_BROWSER_SERVER',gateWaitingMs:'HOYADB_FIXTURE_GATE waiting',gateOpenMs:'HOYADB_FIXTURE_GATE open',delayDoneMs:'HOYADB_FIXTURE_GATE delay-done'})){
+  for(const [name,marker] of Object.entries({markerMs:'PACKED_BROWSER_SERVER',gateWaitingMs:'HOYADB_FIXTURE_GATE waiting',gateOpenMs:'HOYADB_FIXTURE_GATE open',delayDoneMs:'HOYADB_FIXTURE_GATE delay-done',watchdogMs:'HOYADB_FIXTURE_SERVER watchdog',listeningMs:'HOYADB_FIXTURE_SERVER listening'})){
    if(startup[name]===undefined&&output.includes(marker))startup[name]=Date.now()-started;
   }
  };
@@ -34,7 +34,7 @@ test('packed browser resolves installed modules after delayed server startup',{t
   const bin=join(profile,'fixture-bin'),start=join(profile,'start-server');
   await mkdir(bin);
   await writeFile(join(bin,'python3'),'#!/bin/sh\nif [ "${1##*/}" = consumer_server.py ]; then\n echo "HOYADB_FIXTURE_GATE waiting"\n while [ ! -f "$HOYADB_FIXTURE_START" ]; do /bin/sleep 0.05; done\n echo "HOYADB_FIXTURE_GATE open"\n /bin/sleep 8\n echo "HOYADB_FIXTURE_GATE delay-done"\nfi\nexec "$HOYADB_FIXTURE_PYTHON" "$@"\n',{mode:0o755});
-  server=spawn(process.execPath,[join(repo,'tools/javascript/scripts/packed-consumer.mjs'),'--serve'],{
+  server=spawn(process.execPath,[join(repo,'tools/javascript/scripts/packed-consumer.mjs'),'--serve','--diagnose-server'],{
    cwd:repo,detached:true,env:{...process.env,PATH:bin+':'+process.env.PATH,
     HOYADB_FIXTURE_START:start,HOYADB_FIXTURE_PYTHON:python.stdout.trim()}
   });
@@ -92,6 +92,10 @@ test('packed browser resolves installed modules after delayed server startup',{t
   assert.equal(result.exceptionDetails,undefined,JSON.stringify(result.exceptionDetails));
   assert.deepEqual(result.result.value,{transport:'function',encode:'function',decode:'function'});
  }finally{
+  if(startup.http?.ready===false&&server?.exitCode===null&&server.signalCode===null){
+   try{startup.controlHTTP=await observePackedHTTP('http://127.0.0.1:8878/browser.html');}
+   catch{startup.controlHTTP={kind:'observer-error'};}
+  }
   t.diagnostic('startup '+JSON.stringify(startup));
   socket?.close();
   if(browser){browser.kill('SIGTERM');if(browser.exitCode===null&&browser.signalCode===null)await once(browser,'exit');}

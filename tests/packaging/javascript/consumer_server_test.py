@@ -1,5 +1,14 @@
 """Application fixture tests preserve integer/float kinds and tuple correlations."""
 import unittest
+import os
+from pathlib import Path
+import re
+import selectors
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
 from consumer_server import outcomes
 
 
@@ -17,6 +26,50 @@ class Outcomes(unittest.TestCase):
 
     def test_business_rejection_is_an_explicit_outcome(self):
         self.assertEqual(outcomes([{'idempotencyKey': 'k', 'command': 'one-v1', 'args': {}}], 'rejected'), [{'idempotencyKey': 'k', 'status': 'rejected', 'reason': 'application fixture rejection'}])
+
+
+class StartupDiagnostics(unittest.TestCase):
+    def test_one_shot_watchdog_preserves_serving_and_excludes_response_data(self):
+        with tempfile.TemporaryDirectory(prefix='hoyadb-server-observation-') as tmp:
+            private = 'owned-fixture-private-response-content'
+            (Path(tmp) / 'probe.html').write_text(private)
+            server = Path(__file__).with_name('consumer_server.py')
+            process = subprocess.Popen([sys.executable, str(server), '--port', '0', '--diagnose-startup'],
+                                       cwd=tmp, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            output, errors = bytearray(), bytearray()
+            try:
+                with selectors.DefaultSelector() as selector:
+                    selector.register(process.stdout, selectors.EVENT_READ, output)
+                    selector.register(process.stderr, selectors.EVENT_READ, errors)
+                    deadline = time.monotonic() + 22
+                    port = None
+                    while time.monotonic() < deadline:
+                        for key, _ in selector.select(timeout=0.1):
+                            chunk = os.read(key.fileobj.fileno(), 65536)
+                            if chunk: key.data.extend(chunk)
+                            else: selector.unregister(key.fileobj)
+                        self.assertIsNone(process.poll(), errors.decode(errors='replace'))
+                        if port is None:
+                            match = re.search(rb'HOYADB_FIXTURE_SERVER listening port=(\d+)', output)
+                            if match:
+                                port = int(match[1])
+                                client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                                with client.open(f'http://127.0.0.1:{port}/probe.html', timeout=2) as reply:
+                                    self.assertEqual(reply.read().decode(), private)
+                        if b'Timeout (0:00:15)!' in errors and b'serve_forever' in errors:
+                            break
+                    self.assertIsNotNone(port, 'diagnostic fixture never listened')
+                    self.assertIn(b'Timeout (0:00:15)!', errors)
+                    self.assertIn(b'serve_forever', errors)
+                    self.assertEqual(errors.count(b'Timeout (0:00:15)!'), 1)
+                    self.assertNotIn(private.encode(), output + errors)
+                    with client.open(f'http://127.0.0.1:{port}/probe.html', timeout=2) as reply:
+                        self.assertEqual(reply.read().decode(), private)
+            finally:
+                process.terminate()
+                try: process.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill(); process.communicate()
 
 
 if __name__ == '__main__':

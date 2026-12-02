@@ -42,8 +42,21 @@ tags: [distribution, regression, tooling]
     compiler name. All slices retain exact export checks; historical binary
     comparisons remain limited to their retained two-slice baselines. This
     fixture is orchestration proof, not native compilation or execution.
+11. The manual packed-browser observation is main-only, SHA-bound and read-only.
+    It uses the reviewed native profile, records source/input maps before and
+    after the existing module test, preserves test failure through its log pipe,
+    and retains artifacts on failure. It has no publication/deployment actions,
+    secrets or write permissions and cannot replace Pages/candidate acceptance.
+    CI runs the consumer-server regression separately.
 
 Run `python3 -m unittest discover -s tools/ci -p 'test_*.py'` and
 `python3 -m unittest discover -s tests/packaging -p 'test_*.py'`, workflow lint,
 compatibility and traceability gates. Actual GitHub, registry and reviewed native
 runner execution require their configured external services/toolchains.
+
+Execute the actual Android provisioning shell prefix from both candidate and
+Pages workflows with a disposable package-manager fixture. Starting from a
+stale index must update before installing the existing `libpulse0` dependency.
+An update failure must stop before install; never use `--fix-missing`, ignore
+the failure or bypass emulator checks. The fixture performs no real package
+installation or network access. Fresh hosted provisioning remains required.

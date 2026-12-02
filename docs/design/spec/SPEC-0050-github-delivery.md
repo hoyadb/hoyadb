@@ -87,11 +87,27 @@ execution from compilation alone.
 
 ## Android SDK execution from the candidate
 
+Refresh Ubuntu package indexes before installing the existing `libpulse0`
+emulator prerequisite in both candidate and Pages provisioning. Candidate
+46928583410 passed native packaging but failed this install with a package
+archive 404 before SDK execution. A stale-index fixture must fail before this
+correction, then execute update before install; a failed refresh must stop
+before installation. This fixture is ordering/error propagation evidence,
+not an actual hosted package download or Android runtime pass.
+
 After native packaging, the trusted candidate workflow must consume its own
 source-bound Maven AAR in the existing independent Kotlin SDK APK fixture.
 Require matching run/repository/tag/source identity and complete source/payload
 inventories before tool activation and again after execution. Promotion still
 requires the entire candidate workflow to succeed; no in-progress run is promoted.
+
+The SDK route does not run the guide builder first. On a clean runner, owned
+emulator startup must create its log parent after valid AVD metadata and before
+launch. Candidate 46928583410 attempt 2 reached this path but failed opening the
+absent log directory before any SDK case or emulator process ran. Reproduce
+that exact missing-parent failure with a fresh temporary tree; preserve existing
+guide evidence and all startup/device/cleanup assertions. A host fixture proves
+initialization only; a fresh actual hosted SDK pass remains required.
 
 Use the existing Ubuntu Android provisioning pattern and owned AVD, with the
 explicit discoverable port 5584. Preserve local default 5588 and reject invalid
@@ -101,6 +117,16 @@ Keep the existing 900-second boot/fixture and 30-second ADB limits. Stop only th
 launched emulator; retain result/build evidence, excluding raw emulator
 logs and synthetic signing files. This is manual Kotlin SDK APK acceptance,
 not RN/Hermes, ordinary Gradle or physical-device certification.
+
+## Packed-browser diagnostic workflow
+
+Allow manual observation only from main, with read-only repository permissions,
+the reviewed Mac/native-tools profile and the existing native-job concurrency
+group. Bind the exact checked-out commit and clean source/generated fixture
+inventories before and after the unchanged browser test. Retain diagnostic logs
+and inventories after failure. This workflow has no deployment, publication or
+release-admission role; full Pages and candidate gates remain required. Normal
+CI also runs the consumer-server regression, including its owned one-shot trace.
 
 ## Rollback
 

@@ -2,8 +2,8 @@
   "scope": "Notices for the local unpublished dev.hoyadb:hoyadb-android:0.1.0 AAR: exact active native Rust graph (linked, build-only and C-source roles), SQLCipher/SQLite/LibTomCrypt C provider and approved Kotlin runtime.",
   "project_distribution_license": "MIT",
   "lock_sha256": {
-    "Cargo.lock": "e590757ce2881f320a99f80d89c71749ca5a25560497c9fea31f60e695619b08",
-    "crates/hoyadb-native/Cargo.lock": "40c6e6d368c91ed7060958091b6711eea9d5143ea11daa2cccebeb8762192516"
+    "Cargo.lock": "4cc8add96e918d8ce5e9a875ecd344f2b04624eedd819933cccab8decf99204c",
+    "crates/hoyadb-native/Cargo.lock": "23d974f22aee9feac24cac1df75cbf0b8b5217819666e1e6944a2673087ec549"
   },
   "not_enumerated": [],
   "packages": [
@@ -297,26 +297,26 @@
     },
     {
       "name": "zeroize",
-      "version": "1.9.1",
+      "version": "1.9.2",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "checksum": "e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879",
+      "checksum": "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa",
       "license": "Apache-2.0 OR MIT",
       "role": "linked_rust",
       "files": [
         {
-          "file": "rust/zeroize-1.9.1/LICENSE-APACHE",
+          "file": "rust/zeroize-1.9.2/LICENSE-APACHE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
           "origin": {
             "kind": "js_corpus",
-            "file": "zeroize-1.9.1/LICENSE-APACHE"
+            "file": "zeroize-1.9.2/LICENSE-APACHE"
           }
         },
         {
-          "file": "rust/zeroize-1.9.1/LICENSE-MIT",
+          "file": "rust/zeroize-1.9.2/LICENSE-MIT",
           "sha256": "8c7516d4b27b1e495be5e38b612298b63de48d05f49cdac94f70f3cd70f8864b",
           "origin": {
             "kind": "js_corpus",
-            "file": "zeroize-1.9.1/LICENSE-MIT"
+            "file": "zeroize-1.9.2/LICENSE-MIT"
           }
         }
       ]

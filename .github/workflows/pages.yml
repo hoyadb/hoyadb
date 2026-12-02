@@ -36,6 +36,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          sudo apt-get update
           sudo apt-get install --no-install-recommends -y libpulse0
           export JAVA_HOME="${JAVA_HOME_17_X64:?JDK 17 is required}"
           export ANDROID_SDK_ROOT="${ANDROID_HOME:?Android SDK is required}"
@@ -123,7 +124,7 @@ jobs:
           persist-credentials: false
           submodules: false
       - uses: ./.github/actions/native-tools
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: documentation-kotlin-${{ github.sha }}
           path: target/documentation-languages/kotlin
@@ -148,9 +149,10 @@ jobs:
           python3 docs/public/build.py --skip-rustdoc
           touch docs/public/dist/.nojekyll
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: docs/public/dist
+          include-hidden-files: true # Preserve the generated .nojekyll marker.
 
   deploy:
     needs: build
