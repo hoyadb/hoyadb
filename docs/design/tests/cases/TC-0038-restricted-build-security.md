@@ -5,7 +5,7 @@ type: test-case
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-25
-updated: 2026-11-30
+updated: 2026-12-02
 parents: [TP-0001]
 verifies: [REQ-0046, SPEC-0034]
 tags: [sdk, security, build-tooling]
@@ -307,3 +307,88 @@ these observations. Compiler/dependency holds are unchanged.
 DEF-0028 R01–R04 separately cover exact repository assembly and prelaunch
 verification. All security diagnostics are build-only; no product command,
 database content or runtime key is used in the fixtures.
+
+## 2026-12-02 SR-23 observations
+
+The prescribed pinned-JDK version-only probe ran in a fresh owned directory.
+All five JDK pins matched before each invocation and after capture. The launcher
+used the specified minimal child environments, resolved sandbox boundaries and
+30-second limits. Parent environment equality held; no invocation timed out.
+The three launcher controls first failed for the expected reasons, then passed:
+pre-capture settings hashing, exact unsupported-selection attribution, and
+decoding recordings from failed attempts as well as successful retries. Two
+independent read-only prep reviews found no remaining launch blocker.
+
+| Attempt | PID | Logging outcome | Recording SHA256 |
+| --- | --- | --- | --- |
+| A initial | 74966 | Failed: five unsupported combinations | 0d8c338717cbfb23a0e2c407df35335bc500e83497d2e06edc27cf5372a8c5f0 |
+| A narrowed | 74981 | Accepted selections | 2f64a5b0de2f663c09a92688c9b3d02c3a7beb15f311df5e91c125f3aab41d75 |
+| B initial | 74983 | Failed: five unsupported combinations | 425744823ac4dea6ab772b446a3ecf0d674d7a748cb2dfc674ebb15f76a87884 |
+| B narrowed | 74998 | Accepted selections | 8a5017a536a443769c81f8b432fd5f558c9f0797d00da20eb030cceb0f3d70e0 |
+
+Every version invocation returned zero, including the failed logging attempts.
+Both initial attempts rejected `library+load`, `library+unload`, `os+library`,
+`os+library+load` and `os+library+unload`; the one permitted retry per mode omitted
+exactly these selections. `jni+resolve=debug` and `library=trace` were accepted.
+All four resulting recordings were retained and decoded; all eight decoders
+returned zero without timeouts.
+
+Each recording has one JFR 2.1 chunk, exact byte coverage, state byte zero and
+the final-chunk bit set. Spawned PID, JVMInformation PID, recording filename and
+class-log PID agree. Each class log has 1,270 decorated lines, no unparsed
+nonempty lines and one `java.lang.Object` positive control. Each filtered
+recording contains 2 JVMInformation, 30 InitialSystemProperty,
+1,040 NativeLibrary and 1 Shutdown events. InitialEnvironmentVariable counts
+are 12 in A and 14 in B; ProcessStart is zero in all four. The complete summary
+additionally reports 7 CheckPoint and 1 Metadata events per recording; every
+other unrequested event type has zero count.
+
+Each native-library log is 12,365 bytes: 4 successful load records, 33 successful
+symbol resolutions, 70 failed symbol lookups and no unload record. The JFR
+snapshots contain 520 distinct image names, each repeated twice; their names
+and addresses agree between the two enumerations within each run. All 1,040
+top addresses are zero. Only 4 images have corresponding library-tag load
+records, and those opaque load handles differ from their JFR base addresses.
+An earlier supplemental empty-log statement does not describe these fresh files.
+
+The pinned release's source prefix resolves to Adoptium commit
+`571f1238bb46938bb964dfef1856d768ee964b51`. Its
+[JVM entrypoints](https://github.com/adoptium/jdk17u/blob/571f1238bb46938bb964dfef1856d768ee964b51/src/hotspot/share/prims/jvm.cpp#L3360-L3398)
+log specific load/unload and symbol-lookup calls. Its
+[macOS enumeration](https://github.com/adoptium/jdk17u/blob/571f1238bb46938bb964dfef1856d768ee964b51/src/hotspot/os/bsd/os_bsd.cpp#L1292-L1299)
+starts at dyld index 1 and reports the Mach-O header with top address zero.
+These are different observation and address domains. The source correspondence
+comes from the pinned release metadata; no reproducible equivalence between
+source and installed binary is claimed. No unload positive control or complete startup,
+transitive/direct-native or transient image coverage was established.
+
+Each captured property/environment key occurs twice with equal values. This
+does not establish visibility of later mutations. Effective `java.io.tmpdir`
+matches its owned directory. Actual JVM argument strings match the supplied
+options; after replacing only the owned run path, A and B strings agree.
+The launcher adds the environment name `__CF_USER_TEXT_ENCODING`; its value
+remains local. No visible denial symptoms, crash logs, rotated logs or leftover
+repository files were found in the version-run outputs. This is not a
+system-log-level check for attempted writes. The earlier preparation's
+`endChunk` description remains incorrect: the installed default uses
+`beginChunk`, while this probe explicitly requested `everyChunk`.
+
+Preserved local evidence identities:
+
+| Evidence | SHA256 |
+| --- | --- |
+| Probe launcher | 78a30bd9dfa00650ca00ac67349eff1fb8ed1370ea681fc2681d822209c409fe |
+| Settings recorded before capture | a92c210c1a162e02b107a0174c1b22b0276d0ff8d574ccca09edb58015df3c22 |
+| Independent byte-walk script, revision 2 | 24d77c3564e670e51f3ea3af48c3e029bc13d8fc57964dc46fa814f48fc2dbef |
+| Independent byte-walk report, revision 2 | 793f398540c5739c40d4fdc6094977904a81b423ff0f3e2b86fd83271cff490e |
+| Parent summary/options/key-equality analysis | 6caf707577ddd557c1730de42a96250f9693b8263e14a2c79ac79d9955257f46 |
+| Independent native-log/snapshot/source analysis | eeaa2b6929cd984d5716a1920da17a1ad6341b66dd1ffa21c42824a0734b2e66 |
+
+The first byte-walk report is retained; revision 2 corrects its parser for the
+actual padded TID decorator. Raw recordings, decoded values, full inventories,
+scripts and failed-attempt evidence remain local. No library image is enrolled
+by this report. Native lifetime completeness, child-process linkage, observed
+compiler strategy, effective compiling-JVM settings and actual RN conformance
+remain unresolved. Accepted tags and version-only snapshots do not clear
+SR-21/22, dependency activation or publication gates. Collector design and its
+behavioral cases still need their separate review before implementation.

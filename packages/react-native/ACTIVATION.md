@@ -107,3 +107,10 @@ with the Kotlin lane, then clean only owned application data/processes.
 
 Acceptance is recorded per actual platform/scenario. No simulator result implies
 physical arm64-device support, and no preliminary artifact is a completed SDK.
+
+The [SR-23 observations](../../docs/design/tests/cases/TC-0038-restricted-build-security.md#2026-12-02-sr-23-observations)
+record the bounded JDK capture probe, including unsupported initial logging
+attempts and preserved retries. These version-only observations do not release
+the compiling-JVM/native-load hold or establish RN runtime acceptance. Keep the
+complete included-build dependency review and ordinary packed iOS/Android
+consumer checks as release prerequisites.
