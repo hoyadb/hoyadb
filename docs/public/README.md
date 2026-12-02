@@ -50,8 +50,10 @@ is inferred from these checks.
 Verification also builds the separate default-off WASM test controls and runs
 the packed browser import regression (DEF-0080). It serves the ordinary installed
 client/testing tarballs and resolves the testing package's application-module
-dependency through the page's actual import map. Its server and Chrome profile
-are task-owned. Source hashes include the packer, regression, consumer fixtures,
+dependency through the page's actual import map. The task-owned server is
+deliberately delayed; HTTP readiness and successful page loading are required
+before module checks. Its Chrome profile is also task-owned. Source hashes
+include the packer, regression, consumer fixtures,
 schema data and both ordinary/test-only WASM outputs. This module-loading check
 does not replace the complete browser or mobile conformance runs.
 

@@ -5,7 +5,7 @@ type: test-case
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-24
-updated: 2026-10-26
+updated: 2026-12-02
 parents: [TP-0001]
 verifies: [REQ-0046, REQ-0034, NFR-0002, NFR-0005, SPEC-0033, API-0011, THR-0020]
 tags: [sdk, bindings, conformance, packaging]
@@ -354,6 +354,12 @@ transport/JSON codec exports. Missing mappings must fail, even when Node's
 package resolver succeeds. Keep the existing fixture assertions and separate
 test-controls artifact; record module loading separately from full conformance.
 DEF-0080 records the missing application entry and its regression.
+
+Delay the owned fixture server's startup as a controlled case. Its parent
+process printing a URL is not readiness. Require the endpoint to serve the
+packed page, successful navigation and an observed loaded import map before
+the same module assertions. A failed navigation or expired readiness wait must
+fail explicitly, with owned browser/server cleanup and unchanged time budgets.
 
 ## Original acceptance mapping
 

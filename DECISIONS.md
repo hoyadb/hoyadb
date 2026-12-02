@@ -78,3 +78,9 @@
   regression to documentation verification, with its source/fixture hashes and
   separate test-controls build recorded. Keep full conformance and publication
   gates; Node resolution alone does not establish browser module loading.
+
+- 2026-12-02 — Admit the packed browser's owned HTTP endpoint and loaded page
+  before module checks (DEF-0080). A controlled delayed-server case reproduces
+  connection refusal and the misleading unresolved testing specifier. Share the
+  original startup budget, retain all imports/export assertions and cleanup,
+  and require a fresh hosted Pages result.
