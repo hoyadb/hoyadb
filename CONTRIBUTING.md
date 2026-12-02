@@ -65,6 +65,15 @@ Changes require maintainer review before merge. Do not commit, publish, rewrite
 shared history or make destructive changes on behalf of someone without their
 explicit instruction. Existing release versioning is `vMAJOR.MINOR.PATCH`.
 
+Shared exact dependency updates must keep all standalone consumers consistent.
+The [dependency pin regression](tests/packaging/test_dependency_pins.py) lists the
+zeroize manifests and lockfiles, including examples, benchmarks and spikes.
+Update their locks together, then verify the source archive checksum and license
+texts before updating the maintained JavaScript, Android and Apple notice
+indexes and [active native dependency list](licenses/native-dependencies.json).
+Keep historical provider/build evidence unchanged. Rebuild release artifacts
+from the final source revision; updated notice inputs do not certify old binaries.
+
 Public API changes also run `python3 tools/release/compatibility.py sources` and
 the compatibility tool's tests in `tools/release/test_compatibility.py`. That
 source gate pins the explicitly reviewed declarations; it does not certify

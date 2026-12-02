@@ -223,6 +223,21 @@ registry npm upgrades ignore generated authentication with `--userconfig /dev/nu
 Node 22.23.5 and disabled package caches remain unchanged. Review local composite
 action pins too: the native-tools setup-node pin is updated with the workflows.
 
+The first-release dependency review keeps these changes coordinated:
+
+| Dependency | Current decision | Upstream notes |
+| --- | --- | --- |
+| zeroize 1.9.2 | Update all four exact manifests, seven locks and maintained notice indexes together; rebuild artifacts from that source. | [Optimized byte/slice wiping and fallback barrier](https://github.com/RustCrypto/utils/blob/zeroize-v1.9.2/zeroize/CHANGELOG.md). |
+| React Native 0.88.1 | Defer the Maven-only PRs: current peers remain exactly RN 0.86.3/React 19.2.3. A framework upgrade needs matching React, Codegen, Gradle plugin and Hermes. | [0.88.1 release](https://github.com/react/react-native/releases/tag/v0.88.1). |
+| Okio 3.18.2 | Defer until its selected runtime graph and archive/license/advisory delta are reviewed and exercised. The old strict pin is confirmed; an API reason for it was not found. | [Base64 compatibility fix](https://github.com/lysine-dev/okio/blob/main/CHANGELOG.md#version-3182). |
+| Isolated WASM spike 0.2.130 | Defer until matching reviewed CLI/glue and actual browser cases are migrated; current spike instructions still name 0.2.104. | [0.2.130 release](https://github.com/wasm-bindgen/wasm-bindgen/releases/tag/0.2.130). |
+
+The partial zeroize PRs failed split exact pins, stale standalone locks and
+maintained notice hashes. The shared-pin regression now checks the coordinated
+source inputs; it does not certify earlier binaries with the updated dependency.
+Historical provider/build evidence remains unchanged. Deferred versions are
+separate upgrades, not findings that those upstream releases are unsafe.
+
 Native recipes do not establish ordinary RN application conformance. Execute
 the exact packed candidate through the current iOS/Android activation consumers
 before approving publication. The official RN Gradle included-build graph still

@@ -661,18 +661,18 @@
     },
     {
       "name": "zeroize",
-      "version": "1.9.1",
+      "version": "1.9.2",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "checksum": "e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879",
+      "checksum": "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa",
       "license": "Apache-2.0 OR MIT",
       "repository": "https://github.com/RustCrypto/utils",
       "files": [
         {
-          "file": "zeroize-1.9.1/LICENSE-APACHE",
+          "file": "zeroize-1.9.2/LICENSE-APACHE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         },
         {
-          "file": "zeroize-1.9.1/LICENSE-MIT",
+          "file": "zeroize-1.9.2/LICENSE-MIT",
           "sha256": "8c7516d4b27b1e495be5e38b612298b63de48d05f49cdac94f70f3cd70f8864b"
         }
       ]

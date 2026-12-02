@@ -135,3 +135,10 @@
   the new uploader with an explicit hidden-file input and a failing-then-passing
   regression. Keep archived artifact compatibility, digest-mismatch rejection,
   project tool versions, disabled caches, permissions and publishing gates.
+
+- 2026-12-02 — Coordinate zeroize 1.9.2 across all four exact manifests, seven
+  standalone locks and maintained notice/dependency indexes. Partial bot updates
+  reproduced resolution and notice-digest failures. Verify the official archive
+  and unchanged license bytes, preserve historical provider/build evidence, and
+  rebuild final artifacts. Keep RN 0.88, Okio and isolated WASM upgrades separate
+  until their own compatibility and runtime-graph acceptance is complete.

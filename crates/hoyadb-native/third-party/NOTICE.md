@@ -23,7 +23,7 @@ Rust crates on the normal dependency graph of every Apple target
 | libsqlite3-sys | 0.40.0 | MIT | third-party/rust/libsqlite3-sys-0.40.0/ |
 | rusqlite | 0.43.0 | MIT | third-party/rust/rusqlite-0.43.0/ |
 | smallvec | 1.16.4 | MIT OR Apache-2.0 | third-party/rust/smallvec-1.16.4/ |
-| zeroize | 1.9.1 | Apache-2.0 OR MIT | third-party/rust/zeroize-1.9.1/ |
+| zeroize | 1.9.2 | Apache-2.0 OR MIT | third-party/rust/zeroize-1.9.2/ |
 
 C code compiled from the sqlcipher-src source package. The Apple build uses the
 CommonCrypto crypto provider; LibTomCrypt source is present in that package but

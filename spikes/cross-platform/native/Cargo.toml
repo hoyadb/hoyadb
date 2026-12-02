@@ -14,4 +14,4 @@ hoyadb-storage-memory = { path = "../../../crates/hoyadb-storage-memory" }
 hoyadb-storage-sqlite = { path = "../../../crates/hoyadb-storage-sqlite" }
 rusqlite = { version = "=0.43.0", default-features = false, features = ["bundled-sqlcipher"] }
 
-zeroize = "=1.9.1"
+zeroize = "=1.9.2"
