@@ -345,6 +345,16 @@ Feature: Consumer packaging proves claimed platforms
     And no stale completion changes replacement rows subscriptions or scheduling
 ```
 
+## Packed browser module-loading regression
+
+Before G01/G16/G17 browser behavior can count, the ordinary packed consumer page
+must resolve its installed modules. Use its generated import map in real Chrome,
+import `@hoyadb/testing` and `@hoyadb/client/application`, and check the actual
+transport/JSON codec exports. Missing mappings must fail, even when Node's
+package resolver succeeds. Keep the existing fixture assertions and separate
+test-controls artifact; record module loading separately from full conformance.
+DEF-0080 records the missing application entry and its regression.
+
 ## Original acceptance mapping
 
 TC-0016: no filesystem→G20; parity→G01/G05/G06/G20; fake contract→G21;

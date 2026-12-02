@@ -72,3 +72,9 @@
   graphics API3 and disabled Vulkan. Two fresh 23.0-generated AVDs passed the
   unchanged hosted boot checks. Keep the image, GPU, memory, budgets, runtime
   facts and full Pages gates; these controls do not establish guide execution.
+
+- 2026-12-02 — Resolve the installed application entry point in the packed
+  browser fixture's import map (DEF-0080). Add a real-Chrome module-loading
+  regression to documentation verification, with its source/fixture hashes and
+  separate test-controls build recorded. Keep full conformance and publication
+  gates; Node resolution alone does not establish browser module loading.

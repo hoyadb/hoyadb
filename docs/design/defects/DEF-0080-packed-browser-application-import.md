@@ -1,0 +1,56 @@
+---
+id: DEF-0080
+title: Packed browser consumer cannot resolve the testing package application import
+type: defect
+status: draft
+owner: contact@btk-consulting.fr
+created: 2026-12-02
+updated: 2026-12-02
+parents: [SPEC-0033]
+affects: [SPEC-0033, SPEC-0052]
+regression_for: [TC-0036, TC-0056]
+tags: [packaging, tooling, browser, regression]
+---
+
+# DEF-0080: Packed browser application import
+
+## Observed failure
+
+The ordinary `packed-consumer.mjs --serve` browser fixture remains at its
+initial loading text. Real Chrome reports `Failed to resolve module specifier
+"@hoyadb/client/application"` before the consumer starts. The generated import
+map names the client, host and testing entry points, but the installed testing
+package also imports the client's application entry point. The Node package
+checks resolve that export normally and do not expose this browser-only omission.
+
+This was reproduced using the exact npm tarballs from candidate workflow
+46878883500 at source `5b534f4cdc3abaaae8f21b639e5365509a1fa8d6`.
+It is a consumer-harness failure, not a passing full browser conformance result.
+
+## Acceptance before correction
+
+Add a real-browser regression using the actual served packed-consumer page and
+its generated import map. Import the installed testing and application entry
+points and check their public functions. First reproduce the missing application
+specifier, then add only its installed-package mapping. Keep the existing
+packed type/runtime assertions, ordinary WASM, separate test-controls artifact,
+conformance cases and disposable browser/server cleanup.
+
+Run the complete ordinary browser fixture, including the actual page reload,
+protected authored migrations, wrong-key rejection and owned-file cleanup.
+Retain failures as failures. No database/API/dependency or release-gate change.
+
+## Verification
+
+The focused real-Chrome regression first failed with the exact missing
+application specifier, then passed with the mapping. It checks the actual
+`createFakeTransport`, `encodeJson` and `decodeJson` exports. Source-hash
+expectations independently failed before the new regression and its consumed
+fixtures were recorded. Documentation verification now builds separate test
+controls, runs the regression and binds its source and generated inputs.
+
+The full ordinary browser fixture also passed all 37 reported cases using the
+exact candidate npm tarballs, including its real page reload, protected authored
+migrations, wrong-key failure and owned-file cleanup. This used the corrected
+consumer harness; candidate 46878883500 itself retains the earlier source cut.
+Fresh hosted verification and a new candidate remain required after the fix.
