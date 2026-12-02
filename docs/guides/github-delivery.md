@@ -210,6 +210,19 @@ run only from trusted main, without publishing secrets. Publication environments
 require review and disallow administrator bypass. Candidate archives are retained
 for 14 days; if they expire, build and review a new candidate.
 
+Reviewed updates use [download-artifact 8.0.2](https://github.com/actions/download-artifact/releases/tag/v8.0.2),
+[upload-pages-artifact 5.0.0](https://github.com/actions/upload-pages-artifact/releases/tag/v5.0.0),
+[setup-go 7.1.0](https://github.com/actions/setup-go/releases/tag/v7.1.0) and
+[setup-node 7.1.0](https://github.com/actions/setup-node/releases/tag/v7.1.0).
+The [download v8 transition](https://github.com/actions/download-artifact/releases/tag/v8.0.0)
+makes digest mismatches fail; keep that default with the existing archived uploads.
+Pages explicitly includes hidden files to preserve the generated `.nojekyll`
+marker. [Setup-node v7](https://github.com/actions/setup-node/releases/tag/v7.0.0)
+removes its dummy token; registry steps supply a real token or use OIDC, and
+registry npm upgrades ignore generated authentication with `--userconfig /dev/null`.
+Node 22.23.5 and disabled package caches remain unchanged. Review local composite
+action pins too: the native-tools setup-node pin is updated with the workflows.
+
 Native recipes do not establish ordinary RN application conformance. Execute
 the exact packed candidate through the current iOS/Android activation consumers
 before approving publication. The official RN Gradle included-build graph still

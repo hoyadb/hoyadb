@@ -129,3 +129,9 @@
   absent. A clean-tree regression reproduces the exact failure and preserves
   earlier guide evidence. Keep all existing boot limits, device facts, SDK
   cases and owned cleanup; setup proof is not runtime acceptance.
+
+- 2026-12-02 — Apply the four reviewed Actions updates together, including the
+  local native-tools setup-node pin. Preserve Pages' generated `.nojekyll` in
+  the new uploader with an explicit hidden-file input and a failing-then-passing
+  regression. Keep archived artifact compatibility, digest-mismatch rejection,
+  project tool versions, disabled caches, permissions and publishing gates.

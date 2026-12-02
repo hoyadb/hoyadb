@@ -53,6 +53,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("needs: build", pages)
         self.assertIn("path: docs/public/dist", pages)
 
+    def test_pages_uploader_preserves_generated_hidden_files(self):
+        pages = (ROOT / '.github/workflows/pages.yml').read_text()
+        upload = re.search(r'^      - uses: actions/upload-pages-artifact@[^\n]+\n'
+                           r'((?:        [^\n]*\n|\n)*)', pages, re.M)
+        self.assertIsNotNone(upload)
+        self.assertLess(pages.index('touch docs/public/dist/.nojekyll'), upload.start())
+        self.assertIn('          path: docs/public/dist\n', upload.group(1))
+        self.assertRegex(upload.group(1), r'(?m)^          include-hidden-files: true(?:\s+#.*)?$')
+
     def test_pages_preflights_discoverable_emulator_before_expensive_builds(self):
         pages = (ROOT / '.github/workflows/pages.yml').read_text()
         commands = ['avdmanager create avd', 'python3 docs/public/run_kotlin.py probe',
