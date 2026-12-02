@@ -5,7 +5,7 @@ type: spec
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-02
 parents: [ARC-0001]
 satisfies: [REQ-0048, NFR-0005]
 depends_on: [SPEC-0044, SPEC-0045, SPEC-0046, SPEC-0047, SPEC-0041, ADR-0035]
@@ -42,6 +42,11 @@ preserved in a verified external Git bundle. GitLab's server history is untouche
 - Use a reviewed native runner for the existing locally pinned Apple/Android
   recipes. Its required tools, paths, caches and runtime acceptance remain explicit
   provisioning/release gates. No mobile conformance is inferred from host tests.
+- Select all four existing Android builder targets for hosted release AARs:
+  `x86_64`, `arm64-v8a`, `armeabi-v7a` and `x86`. Match each provider, Rust target
+  and API24 NDK compiler, including ARM32's `armv7a` compiler spelling. Keep
+  exact export, ELF, source and notice checks. Additional slices do not inherit
+  historical runtime or compatibility results from the two retained baselines.
 - Publish tested client/testing/RN tarballs to npm with provenance, Android to
   Maven Central with complete metadata, signatures and checksums, and versioned
   Apple binaries to GitHub Releases. Keep registry credentials in publishing jobs.

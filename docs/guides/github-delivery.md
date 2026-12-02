@@ -30,6 +30,13 @@ or publishing. The native job uses **GitHub-hosted `macos-26-intel`** and the
 [native tool setup](../../.github/actions/native-tools/action.yml). A dedicated
 self-hosted Mac is no longer required by these workflow definitions.
 
+The release AAR explicitly selects the four existing Android builder ABIs:
+`x86_64`, `arm64-v8a`, `armeabi-v7a` and `x86`. This preserves the existing
+consumer's four-ABI configuration. Each slice retains provider/source, export,
+ELF and notice validation. Historical binary comparisons still cover only their
+two retained 64-bit baselines. Additional slices are build-only until their
+independent runtime checks pass; packaging does not establish device support.
+
 The setup selects Xcode 26.5 (17F42) and JDK 17, installs SDK 37.0/build-tools 37.0.0,
 NDK 27.1.12297006 and pinned Rust targets, and obtains LLVM 22.1.8 tools from
 Rust 1.98.1's checksum-verified `llvm-tools` component. WASM C compilation

@@ -1309,3 +1309,7 @@
 - id: DEF-0080
   title: Packed browser consumer cannot resolve the testing package application import
   file: defects/DEF-0080-packed-browser-application-import.md
+
+- id: DEF-0081
+  title: Hosted release omits the Android ABIs required by the existing consumer
+  file: defects/DEF-0081-hosted-release-android-abi-omission.md

@@ -84,3 +84,10 @@
   connection refusal and the misleading unresolved testing specifier. Share the
   original startup budget, retain all imports/export assertions and cleanup,
   and require a fresh hosted Pages result.
+
+- 2026-12-02 — Preserve the existing four-ABI Android consumer configuration
+  (DEF-0081). Extend the hosted release recipe's explicit selection to all four
+  implemented builder targets, matching ARM32's distinct Rust/NDK names. Retain
+  source, export, ELF, notice and historical comparison guards. The manual
+  packager default and retained baselines stay unchanged. Fixture command checks
+  are not native compilation or 32-bit runtime evidence.
