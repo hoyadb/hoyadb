@@ -392,3 +392,29 @@ compiler strategy, effective compiling-JVM settings and actual RN conformance
 remain unresolved. Accepted tags and version-only snapshots do not clear
 SR-21/22, dependency activation or publication gates. Collector design and its
 behavioral cases still need their separate review before implementation.
+
+## SR-24: offline capture reader
+
+This slice normalizes retained evidence only. No launcher, decoder execution,
+controller admission, native baseline enrollment or compilation is included.
+All result assertions exercise the reader entry point. Fixtures contain only
+synthetic values; real raw captures remain local.
+
+| Case | Expected behavior |
+| --- | --- |
+| Valid JFR 2.1 single/multiple chunks | Report offsets, sizes, times and final-bit state; sizes exactly cover bytes |
+| Malformed recording | Reject empty/short/wrong-magic/version/size/overrun/trailing/state/final-bit cases explicitly |
+| Decoder and summary | Match all six event counts, retain every nonzero extra summary type, reject malformed/duplicate/inconsistent tables and decoder structures |
+| PID consistency | Require a positive non-Boolean spawned PID matching recording basename, every JVMInformation event and every decorated class-log line; accept observed TID padding |
+| Positive controls | Recognize Object only as an actual class-load record; require Shutdown and every required snapshot type; ProcessStart zero retains unresolved child linkage |
+| Privacy | Sentinel property/environment/argument/Shutdown values and malformed lines never appear in facts or errors |
+| Scope | Always retain unknown native completeness and unverified source linkage/effective compiling settings; never emit an admitted guard observation or promote an external failed capture |
+
+Matching counts/PIDs cannot prove that the supplied decoder ran on these bytes.
+Source linkage remains unverified until separately reviewed producer records and
+controller integration bind it. Run the same pure behavioral cases with
+`python3 -I` and `python3 -I -O`; genuine result assertions must first fail for
+the missing reader behavior before implementation.
+The required GitHub design job must discover the complete pure security test
+suite in both isolated normal and isolated optimized Python; source-contract
+checks keep both invocations inside that required job.

@@ -5,7 +5,7 @@ type: spec
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-25
-updated: 2026-11-30
+updated: 2026-12-02
 parents: [ARC-0002]
 satisfies: [REQ-0046]
 depends_on: [ADR-0035, SPEC-0033, DEF-0028, ADR-0039]
@@ -178,6 +178,28 @@ establish the absence of a library that loaded and unloaded during the run.
 Keep native-load completeness unresolved unless a verified load-time facility
 covers that gap. Keep process linkage and observed compiler-strategy derivation
 for separately reviewed collector cases after this probe.
+
+### Offline capture reader
+
+The first collector slice only reads supplied evidence. It takes JFR bytes,
+the existing filtered decoder JSON, full summary and class log, plus the
+independently recorded spawned PID and recording basename. Return sanitized
+facts and explicit problems for recording structure, event-count consistency,
+four-source PID agreement, Object positive control and Shutdown presence.
+Check JFR 2.1 headers and the full summary against the six requested event
+types. Preserve nonzero extra summary counts. Do not execute a decoder, access
+files, classify libraries, recover arbitrary argument tokens or create a guard
+observation from these inputs.
+
+Counts and PID consistency do not establish decoder/source provenance. The
+reader always reports source linkage, compiling settings and native lifetime
+completeness as unverified/unknown. It cannot change a failed attempt's status,
+enroll a baseline or authorize compilation. Raw event values, arguments and
+unparsed lines never enter its returned facts or problems. TC-0038 SR-24 defines
+the behavioral cases before implementation; normal and optimized Python must
+produce the same checked results.
+
+### Remaining acceptance and rollback
 
 TC-0038 enumerates cases before implementation. Bounded security probes may
 use only reviewed tools and synthetic inputs after prep review; they do not

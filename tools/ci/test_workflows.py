@@ -11,6 +11,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_required_design_job_runs_pure_security_controls_in_both_modes(self):
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text()
+        design = workflow.split('  design:\n', 1)[1].split('  javascript:\n', 1)[0]
+        for mode in ['-I', '-I -O']:
+            with self.subTest(mode=mode):
+                command = f"python3 {mode} -m unittest discover -s packages/react-native/tools/security -p 'test_*.py'"
+                self.assertIn('          ' + command + '\n', design)
+
     def test_github_preserves_gitlab_verification_commands(self):
         github = (ROOT / ".github/workflows/ci.yml").read_text()
         gitlab = (ROOT / ".gitlab-ci.yml").read_text()
