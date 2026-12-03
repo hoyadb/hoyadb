@@ -206,14 +206,55 @@ def observe_ruby_description(root, env, integrity):
     return text
 
 
-def acquire_containers(out):
+def acquire_containers(out, *, integrity):
+    # Input acquisition has network access; every later payload profile still
+    # denies network. Use the reviewed system curl's ordinary client behavior.
+    from urllib.error import HTTPError
+    require(callable(integrity), 'container source integrity callback')
+    root=out.parent
     consumer.fresh(out)
-    for name,(url,size,sha,sha512) in CONTAINERS.items():
-        raw=npm.fetch_public(url)
-        require(len(raw)==size and hashlib.sha256(raw).hexdigest()==sha
-                and hashlib.sha512(raw).hexdigest()==sha512,'container identity')
-        with (out/name).open('xb') as stream:stream.write(raw)
-        (out/name).chmod(0o444)
+    curl_home=consumer.fresh(root/'container-curl-home')
+    require(os.environ.get('HOME'), 'unchanged HOME required')
+    env={'HOME':os.environ['HOME'],'PATH':'/usr/bin:/bin','LANG':'C','LC_ALL':'C',
+         'TMPDIR':str(root/'tmp'),'CURL_HOME':str(curl_home)}
+    curl=host_tools.TOOLS['curl']
+    for index,(name,(url,size,sha,sha512)) in enumerate(CONTAINERS.items()):
+        phase='container-acquisition-'+str(index)
+        partial=out/(name+'.partial')
+        policy='(version 1)(allow default)(deny process-fork)'
+        policy+='(deny process-exec (require-not (literal '+literal(curl)+')))'
+        policy+='(deny file-write* (require-all (require-not (literal '+literal(partial)+')) (require-not (subpath '+literal(root/'tmp')+')) (require-not (subpath "/dev"))))'
+        policy+='(deny file-read* (literal '+literal(Path(env['HOME'])/'.curlrc')+') (literal '+literal(Path(env['HOME'])/'.netrc')+'))'
+        argv=[curl,'-q','--fail','--location','--silent','--show-error',
+              '--proto','=https','--proto-redir','=https','--connect-timeout','30',
+              '--max-time','120','--max-filesize',str(size),'--output',partial,
+              '--write-out','%{http_code}\n',url]
+        c=command(root,phase,argv,root,env,policy,125,outputs=[partial])
+        try:
+            value=run_phase(phase,{'output_root':str(root),'commands':{phase:c}},
+                            integrity=integrity,cleanup=cleanup,popen=subprocess.Popen)
+            if not value['ok']:
+                status=Path(c['stdout']).read_bytes()
+                if (value.get('exit')==22 and value.get('timed_out') is False
+                        and value.get('cleanup',{}).get('cleanup_incomplete') is False
+                        and value.get('source_prepost_equal') is True
+                        and value.get('parent_environment_unchanged') is True
+                        and re.fullmatch(b'[45][0-9]{2}\n',status)):
+                    raise HTTPError('native-container',int(status), 'container HTTP status',None,None)
+                raise ValueError('native container acquisition incomplete')
+            require(not partial.is_symlink() and partial.is_file()
+                    and partial.stat().st_size==size,'container size/type')
+            before=record(partial)
+            digest=hashlib.sha512()
+            with partial.open('rb') as stream:
+                for block in iter(lambda:stream.read(1024*1024),b''):digest.update(block)
+            require(before=={'bytes':size,'sha256':sha} and digest.hexdigest()==sha512
+                    and record(partial)==before,'container identity')
+            final=out/name
+            require(not final.exists() and not final.is_symlink(),'prior container')
+            partial.rename(final);final.chmod(0o444)
+        finally:
+            partial.unlink(missing_ok=True)
 
 
 def installed_native(ios, containers):
@@ -440,7 +481,18 @@ def run(args):
         active_stage='gem-acquisition'
         gems=root/'gem-inputs';pods.acquire_gems(gems)
         active_stage='native-containers-acquisition'
-        containers=root/'containers';acquire_containers(containers)
+        def acquisition_integrity():
+            tools=host_tools.shared(host_tools.inventory())
+            same_tools(expected_tools,tools)
+            same_setup(expected_tools['simulator_setup'],host_tools.simulator_setup_facts(),expected_tools)
+            require(providers()==provider_before,'external provider drift')
+            selected,_=installed.verify()
+            require(selected['source_manifest_sha256']==checked['source_manifest_sha256'],'dependency source drift')
+            return {'recipe':record(Path(__file__)),'tools':tools,
+                    'npm_source_sha256':selected['source_manifest_sha256'],
+                    'node_npm_tools_sha256':npm.tree_digest(staging/'tools'),
+                    'ruby':ruby['integrity']()}
+        containers=root/'containers';acquire_containers(containers,integrity=acquisition_integrity)
         active_stage='consumer-preparation'
         context=consumer.prepare(args.candidate_source,args.native,args.javascript,dependency_root,root/'consumer')
         app=context['app'];node=staging/'tools/node/bin/node'

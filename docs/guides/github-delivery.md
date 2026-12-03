@@ -102,6 +102,16 @@ environment and child logs stay job-local. A preparation failure remains a faile
 job and retains an explicit incomplete receipt.
 The receipt identifies a fixed failing recipe stage and numeric HTTP status
 when available, without sharing exception text, URLs, headers or response bodies.
+The three fixed native containers use the reviewed system curl through the
+existing owned-process supervisor, with `-q` first, an empty task-owned CURL_HOME,
+unchanged HOME, no inherited proxy/configuration settings and default TLS and
+User-Agent behavior. HTTPS-only acquisition has finite connection/operation
+limits and an exact size limit. Each partial file must match its unchanged size,
+SHA256 and SHA512 before becoming a read-only input; failures remove the partial
+file. Source, tools and providers are checked around acquisition. On 2026-12-03,
+Python GET returned 403 while ordinary curl reached 200 on the same first fixed
+container; the server's reason remains unknown. Earlier failed runs remain
+failed evidence. No acquisition result establishes platform acceptance.
 
 The release AAR explicitly selects the four existing Android builder ABIs:
 `x86_64`, `arm64-v8a`, `armeabi-v7a` and `x86`. This preserves the existing
