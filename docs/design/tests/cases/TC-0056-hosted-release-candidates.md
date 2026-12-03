@@ -170,7 +170,16 @@ tags: [distribution, regression, security]
     canonical regular `/usr/bin/xcrun` before and after, bounded to 16 MiB;
     expose only scalar size/SHA256/equality/allowlisted-error facts. Missing,
     alias, changed or malformed identities remain unknown. Preserve the reviewed
-    tool table, executable policy, three console rows and every acceptance gate.
+    tool table, executable policy and every acceptance gate. Preserve the three
+    summary/stream rows and add at most 32 typed nonempty-line rows per stream,
+    from the existing one-MiB prefix with at most 2,048 scanned bytes per line.
+    Retain only fixed operation-word/reason/component/suffix/input-role labels,
+    explicit bounded error-domain/code facts, counts and line hashes. Every
+    unrecognized line remains represented by unknown counts, subject to explicit
+    line/row truncation. No raw words, basename/path fragments or URLs escape;
+    reject malformed enum, integer, boolean and identity fields. Keep lexical
+    configured-root matching separate from filesystem access. Same-line
+    permission/known-role relations establish no cause or permission grant.
     Diagnostic completion never counts as candidate, RN runtime or publication
     acceptance, and the historical failed ordinary runs remain failed evidence.
 

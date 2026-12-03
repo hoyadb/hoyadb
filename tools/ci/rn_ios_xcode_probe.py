@@ -16,6 +16,7 @@ import subprocess
 import rn_ios_host_tools as host_tools
 import rn_ios_run as recipe
 import rn_ios_xcode_setup as setup_recipe
+import rn_ios_xcode_payload as payload
 from rn_ios_process import cleanup, record, require, run_phase, write
 
 BASENAME = 'hoyadb-rn-ios-xcode-diagnostic'
@@ -87,6 +88,7 @@ def public_stream(value):
     for label in [*PATH_CATEGORIES, *ROOT_PATH_CATEGORIES]:
         item = source.get(label)
         result[label] = item if result['status'] == 'observed' and type(item) is bool else None
+    result['payload'] = payload.sanitize(source.get('payload')) if result['status'] == 'observed' else payload.unknown()
     return result
 
 
@@ -129,7 +131,22 @@ def xcrun_identity(before, after):
     return public_xcrun_identity({'error_type': after.get('error_type')} if type(after) is dict else {})
 
 
-def diagnostics(command, phase, home):
+def diagnostic_roots(root, project, home, boundary):
+    # Only existing configured locations, never a path learned from log text.
+    return {'owned-project': project, **{'owned-' + name: root / name for name in
+        ['derived', 'packages', 'package-cache', 'clang', 'swift', 'cache-root', 'tmp']},
+        'owned-result-bundle': root / 'build.xcresult', 'owned-output-other': root,
+        'darwin-temp': boundary['default_temp'], 'swiftpm-manifest-cache': boundary['manifest_cache'],
+        'swiftpm-cache': home / 'Library/Caches/org.swift.swiftpm',
+        'swiftpm-configuration': home / 'Library/org.swift.swiftpm/configuration',
+        'swiftpm-security': home / 'Library/org.swift.swiftpm/security',
+        'swiftpm-dot-root': home / '.swiftpm', 'swiftpm-library-root': home / 'Library/org.swift.swiftpm',
+        'home-other': home, 'xcode-toolchain': recipe.XCODE / 'Toolchains',
+        'xcode-installation': recipe.XCODE, 'system-library': Path('/System/Library'),
+        'system-usr': Path('/usr'), 'host-library': Path('/Library'), 'xcrun-helper': XCRUN, 'sandbox-helper': Path('/usr/bin/sandbox-exec')}
+
+
+def diagnostics(command, phase, home, *, roots=None):
     result = recipe.xcode_diagnostic(command, phase)
     for name in ['stdout', 'stderr']:
         try:
@@ -139,6 +156,7 @@ def diagnostics(command, phase, home):
             require(record(path) == before and len(raw) == min(before['bytes'], recipe.XCODE_SCAN_LIMIT)
                     and all(result[name].get(key) == value for key, value in before.items()), 'diagnostic log drift')
             result[name].update(classify_paths(raw, home))
+            result[name]['payload'] = payload.analyze(raw, roots or {})
         except (Exception, KeyboardInterrupt) as error:
             result[name] = {'error_type': type(error).__name__}
         result[name] = public_stream(result[name])
@@ -175,12 +193,19 @@ def public_result(value):
 
 def console_rows(value):
     public = public_result(value)
-    return [{'kind': 'short-xcode-summary', **{key: public[key] for key in [
+    rows = [{'kind': 'short-xcode-summary', **{key: public[key] for key in [
         'stage', 'diagnostic_complete', 'runtime_acceptance', 'publication_acceptance', 'error_type',
         'source_unchanged', 'parent_environment_unchanged']}, **public['phase'],
         **{'xcrun_' + key: item for key, item in public['xcrun_identity'].items()}},
-        *[{'kind': 'short-xcode-log', 'stream': name, **public['xcode_diagnostic'][name]}
+        *[{'kind': 'short-xcode-log', 'stream': name,
+           **{key: item for key, item in public['xcode_diagnostic'][name].items() if key != 'payload'},
+           'payload_status': public['xcode_diagnostic'][name]['payload']['status'],
+           'payload_line_count': public['xcode_diagnostic'][name]['payload']['line_count'],
+           'payload_rows_truncated': public['xcode_diagnostic'][name]['payload']['rows_truncated']}
           for name in ['stdout', 'stderr']]]
+    for name in ['stdout', 'stderr']:
+        rows.extend(payload.console_rows(public['xcode_diagnostic'][name]['payload'], name))
+    return rows
 
 
 def verify_host(expected, setup):
@@ -239,7 +264,8 @@ def run(args):
         # Retain known phase and stream facts even when expected outputs are missing.
         result['phase'] = {**phase, 'cleanup_complete': phase.get('cleanup') is not None
                             and not phase['cleanup']['cleanup_incomplete']}
-        result['xcode_diagnostic'] = diagnostics(c, phase, Path(parent['HOME']))
+        result['xcode_diagnostic'] = diagnostics(c, phase, Path(parent['HOME']),
+            roots=diagnostic_roots(root, project, Path(parent['HOME']), boundary))
         result['stage'] = 'post-verification'
         integrity()
         result['source_unchanged'] = True

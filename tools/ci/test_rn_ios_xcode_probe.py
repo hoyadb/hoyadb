@@ -109,7 +109,8 @@ class ShortXcodeProbe(unittest.TestCase):
             self.assertIsNone(public['xcode_diagnostic']['stdout'].get('helper-xcrun'))
             rows = probe.console_rows({'xcode_diagnostic': value})
             self.assertNotIn('PRIVATE', str(rows)); self.assertNotIn('/Users', str(rows))
-            self.assertEqual(len(rows), 3)
+            self.assertEqual(len(rows), 5)
+            self.assertEqual(sum(row['kind'] == 'short-xcode-payload' for row in rows), 2)
 
     def test_fixed_xcrun_read_is_data_only_canonical_regular_and_bounded(self):
         with tempfile.TemporaryDirectory() as name:

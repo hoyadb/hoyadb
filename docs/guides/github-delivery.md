@@ -151,7 +151,7 @@ boundary, network denial, owned process supervisor and finite cleanup. Project,
 build, result, package and module-cache outputs are task-owned. No configuration,
 security or repository directory receives a new write grant.
 
-Only a re-sanitized `diagnostic.json` and three fixed scalar console rows are
+Only a re-sanitized `diagnostic.json` and fixed scalar console rows are
 shared. In addition to the existing bounded Xcode stream facts, strict booleans
 identify absolute-path mentions of SwiftPM user configuration, security, cache
 and repository locations, plus exact `.swiftpm` and `Library/org.swift.swiftpm`
@@ -169,9 +169,24 @@ before and after the operation, bounded to 16 MiB per read. It shares only size,
 SHA256, a strict equality flag and an allowlisted error type; aliases, missing,
 changed or malformed identities stay unknown. These data reads neither execute
 the helper nor add it to the reviewed tool table or executable policy. The
-existing three console rows carry the same re-sanitized scalar facts. Installed
+three summary/stream console rows carry the same re-sanitized scalar facts. Installed
 Apple-tool provenance retains the hosted boundary, without a source-equivalence
 claim or a new acceptance gate.
+
+The short diagnostic also retains [typed line facts](../../tools/ci/rn_ios_xcode_payload.py)
+from the same verified one-MiB stream prefix: at most 32 nonempty lines per
+stream and 2,048 scanned bytes per line. Each record contains only line identity,
+counts, explicit error-domain/code facts and fixed operation-word, reason,
+component/suffix and configured-root role labels. Unknown words and paths never
+leave the job; only their counts or an `other-absolute`/`ambiguous-path` label
+remain. Permission wording and a known role on one line are recorded as a
+relation, not a cause or proof of a denied syscall. Words are mentions, not an
+inferred execution sequence. URLs, paths and private fragments never become
+operation terms. The three summary/stream rows remain, plus at most 64 typed
+scalar line rows; malformed records and changed/unreadable logs stay unknown.
+This adds no subprocess, log-derived filesystem access, permission, cache or
+HOME change and grants no helper execution. It does not assert that a public
+SwiftPM revision equals Xcode's embedded implementation.
 
 The release AAR explicitly selects the four existing Android builder ABIs:
 `x86_64`, `arm64-v8a`, `armeabi-v7a` and `x86`. This preserves the existing
