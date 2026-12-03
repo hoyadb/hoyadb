@@ -163,6 +163,14 @@ tags: [distribution, regression, security]
     bound to public primary path declarations. Reject path lookalikes, other
     homes, URLs, malformed fields and private text. Unreadable/changed logs stay
     unknown; matches are observations, not a cause or proof of reproduction.
+    Retain fixed process-launch and manifest compilation/evaluation signatures
+    and exact helper path/basename tokens without admitting new executables.
+    Distinguish exact `.swiftpm` and `Library/org.swift.swiftpm` root mentions
+    from their leaf categories and reject root lookalikes. Read only the fixed
+    canonical regular `/usr/bin/xcrun` before and after, bounded to 16 MiB;
+    expose only scalar size/SHA256/equality/allowlisted-error facts. Missing,
+    alias, changed or malformed identities remain unknown. Preserve the reviewed
+    tool table, executable policy, three console rows and every acceptance gate.
     Diagnostic completion never counts as candidate, RN runtime or publication
     acceptance, and the historical failed ordinary runs remain failed evidence.
 

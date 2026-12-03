@@ -79,6 +79,87 @@ class ShortXcodeProbe(unittest.TestCase):
                     b'X/Users/runner/.swiftpm/configuration', b'org.swift.swiftpm configuration security cache repositories']:
             self.assertFalse(any(probe.classify_paths(raw, Path('/Users/runner')).values()), raw)
 
+    def test_primary_swiftpm_root_mentions_are_exact_directory_tokens(self):
+        home = Path('/Users/runner')
+        roots = {'swiftpm-dot-root': '.swiftpm', 'swiftpm-library-root': 'Library/org.swift.swiftpm'}
+        for label, relative in roots.items():
+            path = str(home / relative)
+            for raw in [('PRIVATE "' + path + '": Permission denied').encode(), path.encode()]:
+                value = probe.classify_paths(raw, home)
+                self.assertIs(value.get(label), True, raw)
+                self.assertNotIn('PRIVATE', str(value)); self.assertNotIn(path, str(value))
+            for raw in [path + '-other', path + '/configuration', '/Users/other/' + relative,
+                        'https://PRIVATE.invalid' + path, 'X' + path]:
+                self.assertIs(probe.classify_paths(raw.encode(), home).get(label), False, raw)
+
+    def test_new_root_and_helper_fields_survive_only_strict_boolean_resanitization(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name).resolve()
+            raw = b'PRIVATE /Users/runner/.swiftpm Permission denied\nxcrun: error: PRIVATE'
+            (root / 'out').write_bytes(raw); (root / 'err').write_bytes(b'')
+            command = {'stdout': str(root / 'out'), 'stderr': str(root / 'err')}
+            value = probe.diagnostics(command, {}, Path('/Users/runner'))
+            public = probe.public_result({'xcode_diagnostic': value})
+            self.assertIs(public['xcode_diagnostic']['stdout'].get('swiftpm-dot-root'), True)
+            self.assertIs(public['xcode_diagnostic']['stdout'].get('helper-xcrun'), True)
+            value['stdout']['swiftpm-dot-root'] = 'PRIVATE'
+            value['stdout']['helper-xcrun'] = 'PRIVATE'
+            public = probe.public_result({'xcode_diagnostic': value})
+            self.assertIsNone(public['xcode_diagnostic']['stdout'].get('swiftpm-dot-root'))
+            self.assertIsNone(public['xcode_diagnostic']['stdout'].get('helper-xcrun'))
+            rows = probe.console_rows({'xcode_diagnostic': value})
+            self.assertNotIn('PRIVATE', str(rows)); self.assertNotIn('/Users', str(rows))
+            self.assertEqual(len(rows), 3)
+
+    def test_fixed_xcrun_read_is_data_only_canonical_regular_and_bounded(self):
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name).resolve() / 'xcrun'; path.write_bytes(b'owned synthetic helper')
+            with mock.patch.object(probe, 'XCRUN', path):
+                value = probe.observe_xcrun()
+                self.assertEqual(value, {'status': 'observed', 'bytes': path.stat().st_size,
+                    'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'error_type': None})
+            alias = path.with_name('alias'); alias.symlink_to(path)
+            for bad in [alias, path.with_name('absent'), path.parent]:
+                with mock.patch.object(probe, 'XCRUN', bad):
+                    self.assertEqual(probe.observe_xcrun()['status'], 'unknown')
+            with mock.patch.object(probe, 'XCRUN', path), mock.patch.object(probe, 'XCRUN_SIZE_LIMIT', 1):
+                self.assertEqual(probe.observe_xcrun()['status'], 'unknown')
+            with mock.patch.object(probe, 'XCRUN', path), \
+                 mock.patch.object(probe.host_tools, 'hash_file', side_effect=ValueError('PRIVATE drift')):
+                value = probe.observe_xcrun()
+                self.assertEqual(value['status'], 'unknown'); self.assertNotIn('PRIVATE', str(value))
+            with mock.patch.object(probe, 'XCRUN', path), \
+                 mock.patch.object(probe.host_tools, 'hash_file', side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    probe.observe_xcrun()
+
+    def test_xcrun_identity_requires_equal_fresh_reads_and_resanitizes_public_facts(self):
+        before = {'status': 'observed', 'bytes': 12, 'sha256': 'a' * 64, 'error_type': None}
+        value = probe.xcrun_identity(before, dict(before))
+        self.assertEqual(value, {**before, 'prepost_equal': True})
+        for change in [{'bytes': 13}, {'sha256': 'b' * 64}]:
+            after = {**before, **change}
+            value = probe.xcrun_identity(before, after)
+            self.assertEqual(value['status'], 'unknown'); self.assertFalse(value['prepost_equal'])
+            self.assertIsNone(value['bytes']); self.assertIsNone(value['sha256'])
+        for malformed in [None, [], {'status': 'observed', 'bytes': True, 'sha256': 'a' * 64},
+                          {'status': 'unknown', 'PRIVATE': 'PRIVATE', 'error_type': 'PRIVATE'}]:
+            value = probe.xcrun_identity(before, malformed)
+            self.assertEqual(value['status'], 'unknown'); self.assertNotIn('PRIVATE', str(value))
+        value = probe.xcrun_identity(None, {**before, 'prepost_equal': True})
+        self.assertEqual(value['status'], 'unknown')
+        raw = {'xcrun_identity': {**before, 'prepost_equal': True, 'PRIVATE': 'PRIVATE'}}
+        public = probe.public_result(raw)
+        self.assertEqual(public.get('xcrun_identity'), {**before, 'prepost_equal': True})
+        rows = probe.console_rows(raw)
+        self.assertEqual(rows[0].get('xcrun_sha256'), 'a' * 64)
+        self.assertIs(rows[0].get('xcrun_prepost_equal'), True)
+        self.assertNotIn('PRIVATE', str(rows)); self.assertEqual(len(rows), 3)
+        for change in [{'bytes': True}, {'sha256': 'PRIVATE'}, {'prepost_equal': 'PRIVATE'}]:
+            bad = {'xcrun_identity': {**raw['xcrun_identity'], **change}}
+            self.assertEqual(probe.public_result(bad)['xcrun_identity']['status'], 'unknown')
+            self.assertNotIn('PRIVATE', str(probe.console_rows(bad)))
+
     def test_log_observation_retains_hash_codes_and_bounded_path_categories(self):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name).resolve(); raw = (b'PRIVATE /Users/runner/Library/org.swift.swiftpm/configuration Permission denied\n'
@@ -180,12 +261,17 @@ class ShortXcodeProbe(unittest.TestCase):
             with mock.patch.dict(os.environ, {'HOME': '/Users/runner', 'GITHUB_SHA': 'a' * 40,
                     'GITHUB_REF': 'refs/heads/codex/rn-ios-hosted-20261203', 'GITHUB_EVENT_NAME': 'workflow_dispatch'}, clear=True), \
                  mock.patch.object(recipe, 'hosted_guard'), mock.patch.object(probe, 'verify_host', return_value={}), \
+                 mock.patch.object(probe, 'observe_xcrun', side_effect=[{'status': 'observed',
+                    'bytes': 12, 'sha256': 'a' * 64, 'error_type': None}, KeyboardInterrupt]), \
                  mock.patch.object(probe.setup_recipe, 'load', side_effect=[expected, {'setup': {'setup_complete': True}}]), \
                  mock.patch.object(recipe, 'cache_boundary', return_value={'default_temp': base / 'T', 'manifest_cache': base / 'manifests'}), \
                  mock.patch.object(probe, 'plan', wraps=probe.plan) as planned, \
                  mock.patch.object(probe, 'run_phase', side_effect=phase), \
                  mock.patch.object(Path, 'resolve', autospec=True, side_effect=lambda path, **kw: path):
-                self.assertEqual(probe.run(Namespace(out=out, diagnostic=True)), 1)
+                try:
+                    self.assertEqual(probe.run(Namespace(out=out, diagnostic=True)), 1)
+                except KeyboardInterrupt:
+                    self.fail('post-read interrupt discarded the known failed-build receipt')
                 planned.assert_called_once()
             result = json.loads((out / 'diagnostic.json').read_bytes())
             self.assertEqual(result['phase']['exit'], 74); self.assertTrue(result['phase']['cleanup_complete'])
@@ -194,6 +280,8 @@ class ShortXcodeProbe(unittest.TestCase):
             self.assertEqual(result['xcode_diagnostic']['verification_error_type'], 'FileNotFoundError')
             self.assertTrue(result['source_unchanged']); self.assertTrue(result['parent_environment_unchanged'])
             self.assertFalse(result['diagnostic_complete']); self.assertFalse(result['runtime_acceptance'])
+            self.assertEqual(result['xcrun_identity']['status'], 'unknown')
+            self.assertEqual(result['error_type'], 'KeyboardInterrupt')
             self.assertNotIn('PRIVATE', str(result)); self.assertNotIn('/Users', str(result))
 
     def test_manual_guard_rejects_before_any_output_or_child(self):

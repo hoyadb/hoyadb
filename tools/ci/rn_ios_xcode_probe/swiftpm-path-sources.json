@@ -1,7 +1,11 @@
 {
   "commit": "9997f60c212707745c3e1c6fcbb8089a76042bb6",
   "declarations": {
+    "AsyncProcess.swift": "Darwin posix_spawnp, fixed execution/missing-executable error descriptions",
     "FileSystem+Extensions.swift": "dotSwiftPM, idiomaticSwiftPMDirectory, swiftPMCacheDirectory, swiftPMConfigurationDirectory, swiftPMSecurityDirectory",
+    "ManifestLoader.swift": "swiftc manifest compilation and sandboxed compiled-manifest evaluation error descriptions",
+    "Sandbox.swift": "apply prefixes literal /usr/bin/sandbox-exec",
+    "UserToolchain.swift": "findTool invokes literal /usr/bin/xcrun; swiftc and clang discovery",
     "Workspace+Configuration.swift": "sharedRepositoriesCacheDirectory appends repositories to sharedCacheDirectory"
   },
   "files": [
@@ -19,7 +23,39 @@
       "path": "Sources/Workspace/Workspace+Configuration.swift",
       "sha256": "035fae22d4757a1730cabe3280ec59a4cee0c45c0d258aaf7995ba6f961cdb66",
       "url": "https://raw.githubusercontent.com/swiftlang/swift-package-manager/9997f60c212707745c3e1c6fcbb8089a76042bb6/Sources/Workspace/Workspace+Configuration.swift"
+    },
+    {
+      "bytes": 51502,
+      "commit": "9997f60c212707745c3e1c6fcbb8089a76042bb6",
+      "git_blob": "88f86aef1afc86d52d57e87c77846dab5c8ae7d7",
+      "path": "Sources/Basics/Concurrency/AsyncProcess.swift",
+      "sha256": "3e200a953b2965e9c8cd42dc26d0ffd2ba0dfaa2fcd25d5948e0563ff99c92a4",
+      "url": "https://raw.githubusercontent.com/swiftlang/swift-package-manager/9997f60c212707745c3e1c6fcbb8089a76042bb6/Sources/Basics/Concurrency/AsyncProcess.swift"
+    },
+    {
+      "bytes": 47827,
+      "commit": "9997f60c212707745c3e1c6fcbb8089a76042bb6",
+      "git_blob": "be9f01ce83e6c8dbad53654b6d8c69b35e11b813",
+      "path": "Sources/PackageLoading/ManifestLoader.swift",
+      "sha256": "3c6b63fc18d92abce01e9de6903fe42d1b5f1da0df65c67698d4acb629165ec1",
+      "url": "https://raw.githubusercontent.com/swiftlang/swift-package-manager/9997f60c212707745c3e1c6fcbb8089a76042bb6/Sources/PackageLoading/ManifestLoader.swift"
+    },
+    {
+      "bytes": 57744,
+      "commit": "9997f60c212707745c3e1c6fcbb8089a76042bb6",
+      "git_blob": "89150041974cd04d2bad47e2be30289899dd33aa",
+      "path": "Sources/PackageModel/UserToolchain.swift",
+      "sha256": "bdb20f2f4c9a7408d7d22b145b50ab4ba8c9cb2b2171d533c6dce2daaba7fd6c",
+      "url": "https://raw.githubusercontent.com/swiftlang/swift-package-manager/9997f60c212707745c3e1c6fcbb8089a76042bb6/Sources/PackageModel/UserToolchain.swift"
+    },
+    {
+      "bytes": 11034,
+      "commit": "9997f60c212707745c3e1c6fcbb8089a76042bb6",
+      "git_blob": "466dabe3a2950da1e87367f6d71cb8d2013c6467",
+      "path": "Sources/Basics/Sandbox.swift",
+      "sha256": "8cb131a21a6e4397cccff225b0318c168e75105b3ff67cb0442446dcb96287ab",
+      "url": "https://raw.githubusercontent.com/swiftlang/swift-package-manager/9997f60c212707745c3e1c6fcbb8089a76042bb6/Sources/Basics/Sandbox.swift"
     }
   ],
-  "purpose": "Public path declarations only; embedded Xcode SwiftPM source equivalence unknown."
+  "purpose": "Public path, helper and failure-message declarations only; embedded Xcode SwiftPM source equivalence unknown. Log mentions authorize no helper execution."
 }

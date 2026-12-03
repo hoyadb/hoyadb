@@ -32,7 +32,10 @@ class XcodeDiagnostics(unittest.TestCase):
                  b'Error Domain=NSCocoaErrorDomain Code=513 PRIVATE\n'
                  b'Error Domain=NSPOSIXErrorDomain Code=1 PRIVATE\n'
                  b'sandbox_apply: PRIVATE: Operation not permitted\n'
-                 b'Error communicating with helper application: PRIVATE\n')
+                 b'Error communicating with helper application: PRIVATE\n'
+                 b'error while executing `PRIVATE`: denied\n'
+                 b'Invalid manifest (compiled with: PRIVATE)\n'
+                 b'invalid manifest (evaluation failed)\n')
             command=self.logs(Path(name).resolve(),raw);result={'phase_results':{}}
             phase={'ok':False,'pid':21927,'exit':74,'timed_out':False,
                    'cleanup':{'cleanup_incomplete':False},'verification_error_type':'FileNotFoundError'}
@@ -70,6 +73,49 @@ class XcodeDiagnostics(unittest.TestCase):
             out=r.xcode_diagnostic(self.logs(root,b'PRIVATE helper communication setup complete'),{})['stdout']
             self.assertIs(out.get('helper-communication-failure'),False)
             self.assertNotIn('PRIVATE',str(out))
+
+    def test_primary_process_and_manifest_errors_have_distinct_fixed_labels(self):
+        cases = {
+            'process-launch-failure': [b'error while executing `PRIVATE`: denied',
+                b"could not find executable for 'PRIVATE'", b'posix_spawn failed: Permission denied',
+                b'posix_spawn error: 1 PRIVATE'],
+            'manifest-compilation-failure': [b'Invalid manifest (compiled with: PRIVATE)',
+                b'Manifest compilation failed with exit status terminated(1)'],
+            'manifest-evaluation-failure': [b'invalid manifest (evaluation failed) PRIVATE'],
+        }
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name).resolve()
+            for label, inputs in cases.items():
+                for raw in inputs:
+                    value = r.xcode_diagnostic(self.logs(root, raw), {})['stdout']
+                    self.assertIs(value.get(label), True, (label, raw))
+                    self.assertNotIn('PRIVATE', str(value))
+            value = r.xcode_diagnostic(self.logs(root,
+                b'PRIVATE posix_spawn setup succeeded; manifest compilation succeeded'), {})['stdout']
+            for label in cases:
+                self.assertIs(value.get(label), False, label)
+
+    def test_fixed_helper_paths_and_basename_tokens_reject_lookalikes_and_urls(self):
+        helpers = {'xcrun': '/usr/bin/xcrun', 'sandbox-exec': '/usr/bin/sandbox-exec',
+            **{name: str(r.XCODE / 'Toolchains/XcodeDefault.xctoolchain/usr/bin' / name)
+               for name in ['swiftc', 'swift-frontend', 'clang']}}
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name).resolve()
+            for helper, path in helpers.items():
+                for token in [helper, path]:
+                    value = r.xcode_diagnostic(self.logs(root,
+                        ('PRIVATE error while executing `' + token + '`: denied').encode()), {})['stdout']
+                    self.assertIs(value.get('helper-' + helper), True, token)
+                    self.assertNotIn('PRIVATE', str(value)); self.assertNotIn(path, str(value))
+                for token in ['my' + helper, helper + '-other', helper + '.other', '/foreign/' + helper,
+                              'https://PRIVATE.invalid' + path]:
+                    value = r.xcode_diagnostic(self.logs(root, token.encode()), {})['stdout']
+                    self.assertIs(value.get('helper-' + helper), False, token)
+            value = r.xcode_diagnostic(self.logs(root, b'xcrun: error: PRIVATE'), {})
+            value['stdout']['helper-xcrun'] = 'PRIVATE'
+            public = r.public_result({'xcode_diagnostic': value})
+            self.assertIsNone(public['xcode_diagnostic']['stdout'].get('helper-xcrun'))
+            self.assertNotIn('PRIVATE', str(r.console_diagnostics({'xcode_diagnostic': value})))
 
     def test_unknown_text_and_empty_stream_do_not_invent_a_cause(self):
         with tempfile.TemporaryDirectory() as name:

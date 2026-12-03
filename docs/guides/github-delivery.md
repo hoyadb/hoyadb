@@ -116,6 +116,10 @@ to four numeric Cocoa/POSIX codes per domain. Scan at most one MiB per stream;
 matches describe that prefix, not a proven cause. Unreadable, changed or malformed
 facts stay unknown. The console fallback prints the same fixed scalar records;
 raw messages, lines, paths, URLs and arbitrary error-type text stay job-local.
+Fixed process-launch and manifest compilation/evaluation labels, plus exact
+helper path or basename tokens, distinguish observed failure signatures without
+printing their commands. Helper mentions do not prove execution or a cause and
+grant no permission; `sandbox-exec` remains listed while `xcrun` remains unlisted.
 This changes no command, cache boundary, environment, budget or acceptance gate.
 The three fixed native containers use the reviewed system curl through the
 existing owned-process supervisor, with `-q` first, an empty task-owned CURL_HOME,
@@ -150,7 +154,8 @@ security or repository directory receives a new write grant.
 Only a re-sanitized `diagnostic.json` and three fixed scalar console rows are
 shared. In addition to the existing bounded Xcode stream facts, strict booleans
 identify absolute-path mentions of SwiftPM user configuration, security, cache
-and repository locations. Their [primary path declarations](../../tools/ci/rn_ios_xcode_probe/swiftpm-path-sources.json)
+and repository locations, plus exact `.swiftpm` and `Library/org.swift.swiftpm`
+root-directory tokens. Their [primary path and process declarations](../../tools/ci/rn_ios_xcode_probe/swiftpm-path-sources.json)
 are bound to exact public SwiftPM source files; this does not establish that
 Xcode's embedded implementation equals that revision. Matches describe the
 scanned log prefix; they prove neither a cause nor an access attempt. Unknown or
@@ -159,6 +164,14 @@ the permission/package-resolution labels in run 47067345441; it does not assert
 reproduction of the ordinary consumer failure. Diagnostic completion establishes
 no RN runtime, candidate, release or publication acceptance. Earlier failures and
 all ordinary acceptance gates remain in force.
+The same diagnostic reads only the fixed canonical regular `/usr/bin/xcrun`
+before and after the operation, bounded to 16 MiB per read. It shares only size,
+SHA256, a strict equality flag and an allowlisted error type; aliases, missing,
+changed or malformed identities stay unknown. These data reads neither execute
+the helper nor add it to the reviewed tool table or executable policy. The
+existing three console rows carry the same re-sanitized scalar facts. Installed
+Apple-tool provenance retains the hosted boundary, without a source-equivalence
+claim or a new acceptance gate.
 
 The release AAR explicitly selects the four existing Android builder ABIs:
 `x86_64`, `arm64-v8a`, `armeabi-v7a` and `x86`. This preserves the existing

@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 
 import rn_ios_host_tools as host_tools
@@ -20,6 +21,8 @@ from rn_ios_process import cleanup, record, require, run_phase, write
 BASENAME = 'hoyadb-rn-ios-xcode-diagnostic'
 REVIEWED_SHA256 = '8a624d6adbfaac8812e24dbf5d0a96b5dcbb8019b34160fe1ef6806e6f0a0bcd'
 FIXTURE = Path(__file__).with_suffix('')
+XCRUN = Path('/usr/bin/xcrun')
+XCRUN_SIZE_LIMIT = 16 * 1024 * 1024
 FIXTURE_FILES = ('ShortProbe/App.swift', 'LocalProbe/Package.swift',
                  'LocalProbe/Sources/ProbeValue/ProbeValue.swift',
                  'ShortProbe.xcodeproj/project.pbxproj',
@@ -33,6 +36,8 @@ PATH_CATEGORIES = {
     'swiftpm-user-cache': ('Library/Caches/org.swift.swiftpm', '.swiftpm/cache'),
     'swiftpm-user-repositories': ('Library/Caches/org.swift.swiftpm/repositories', '.swiftpm/cache/repositories'),
 }
+ROOT_PATH_CATEGORIES = {'swiftpm-dot-root': '.swiftpm',
+                        'swiftpm-library-root': 'Library/org.swift.swiftpm'}
 STAGES = {'host-verification', 'fixture-preparation', 'cache-boundary', 'build', 'post-verification'}
 
 
@@ -70,16 +75,58 @@ def classify_paths(raw, home):
         # Absolute path tokens only: no URL, another home or prefix lookalike.
         result[label] = any(re.search(rb'(?<![A-Za-z0-9_./:%+~-])' + re.escape(str(home / path).encode())
                            + rb'(?=$|[/\s\x22\x27<>):,\]])', raw) is not None for path in paths)
+    for label, path in ROOT_PATH_CATEGORIES.items():
+        result[label] = re.search(rb'(?<![A-Za-z0-9_./:%+~-])' + re.escape(str(home / path).encode())
+            + rb'(?=$|[\s\x22\x27`<>):,\]])', raw) is not None
     return result
 
 
 def public_stream(value):
     source = value if type(value) is dict else {}
     result = recipe.public_xcode_stream(source)
-    for label in PATH_CATEGORIES:
+    for label in [*PATH_CATEGORIES, *ROOT_PATH_CATEGORIES]:
         item = source.get(label)
         result[label] = item if result['status'] == 'observed' and type(item) is bool else None
     return result
+
+
+def observe_xcrun():
+    """Read one fixed installed helper; never execute it or alter its policy."""
+    try:
+        before = XCRUN.lstat()
+        require(XCRUN.resolve(strict=True) == XCRUN and stat.S_ISREG(before.st_mode)
+                and 0 < before.st_size <= XCRUN_SIZE_LIMIT, 'fixed xcrun file required')
+        return {'status': 'observed', **host_tools.hash_file(XCRUN), 'error_type': None}
+    except Exception as error:
+        return {'status': 'unknown', 'bytes': None, 'sha256': None,
+                'error_type': type(error).__name__ if type(error).__name__ in recipe.DIAGNOSTIC_ERRORS else None}
+
+
+def public_xcrun_identity(value):
+    value = value if type(value) is dict else {}
+    error = value.get('error_type')
+    result = {'status': 'unknown', 'bytes': None, 'sha256': None, 'prepost_equal': None,
+              'error_type': error if type(error) is str and error in recipe.DIAGNOSTIC_ERRORS else None}
+    if value.get('status') == 'unknown' and value.get('prepost_equal') is False:
+        result['prepost_equal'] = False
+    size, digest = value.get('bytes'), value.get('sha256')
+    if (value.get('status') == 'observed' and value.get('prepost_equal') is True
+            and error is None and type(size) is int and 0 < size <= XCRUN_SIZE_LIMIT
+            and type(digest) is str and re.fullmatch('[0-9a-f]{64}', digest)):
+        result.update(status='observed', bytes=size, sha256=digest, prepost_equal=True)
+    return result
+
+
+def xcrun_identity(before, after):
+    def valid(value):
+        return (type(value) is dict and value.get('status') == 'observed' and value.get('error_type') is None
+            and type(value.get('bytes')) is int and 0 < value['bytes'] <= XCRUN_SIZE_LIMIT
+            and type(value.get('sha256')) is str and re.fullmatch('[0-9a-f]{64}', value['sha256']))
+    if valid(before) and valid(after):
+        if all(before[key] == after[key] for key in ['bytes', 'sha256']):
+            return public_xcrun_identity({**before, 'prepost_equal': True})
+        return public_xcrun_identity({'status': 'unknown', 'prepost_equal': False, 'error_type': 'ValueError'})
+    return public_xcrun_identity({'error_type': after.get('error_type')} if type(after) is dict else {})
 
 
 def diagnostics(command, phase, home):
@@ -115,7 +162,8 @@ def public_result(value):
               'stage': value.get('stage') if type(value.get('stage')) is str and value['stage'] in STAGES else 'unknown',
               'error_type': error if type(error) is str and error in recipe.DIAGNOSTIC_ERRORS else None,
               'source_unchanged': boolean(value.get('source_unchanged')),
-              'parent_environment_unchanged': boolean(value.get('parent_environment_unchanged')), 'phase': phase}
+              'parent_environment_unchanged': boolean(value.get('parent_environment_unchanged')), 'phase': phase,
+              'xcrun_identity': public_xcrun_identity(value.get('xcrun_identity'))}
     source = value.get('xcode_diagnostic')
     source = source if type(source) is dict else {}
     error = source.get('verification_error_type')
@@ -129,7 +177,8 @@ def console_rows(value):
     public = public_result(value)
     return [{'kind': 'short-xcode-summary', **{key: public[key] for key in [
         'stage', 'diagnostic_complete', 'runtime_acceptance', 'publication_acceptance', 'error_type',
-        'source_unchanged', 'parent_environment_unchanged']}, **public['phase']},
+        'source_unchanged', 'parent_environment_unchanged']}, **public['phase'],
+        **{'xcrun_' + key: item for key, item in public['xcrun_identity'].items()}},
         *[{'kind': 'short-xcode-log', 'stream': name, **public['xcode_diagnostic'][name]}
           for name in ['stdout', 'stderr']]]
 
@@ -161,7 +210,7 @@ def run(args):
             and os.environ.get('GITHUB_REF') == 'refs/heads/codex/rn-ios-hosted-20261203', 'manual diagnostic only')
     root.mkdir(mode=0o700); (root / 'logs').mkdir(); (root / 'tmp').mkdir()
     result = {'harness_commit': os.environ['GITHUB_SHA'], 'diagnostic_complete': False, 'stage': 'host-verification'}
-    before = None
+    before = xcrun_before = None
     try:
         expected_path = Path(__file__).with_name('rn_ios_hosted_reviewed_tools.json')
         require(record(expected_path)['sha256'] == REVIEWED_SHA256, 'independent reviewed tool pin')
@@ -169,6 +218,7 @@ def run(args):
         setup_path = root.parent / setup_recipe.BASENAME / 'hosted-xcode-setup.json'
         setup = setup_recipe.load(setup_path); setup_pin = record(setup_path)
         providers = verify_host(expected, setup)
+        xcrun_before = observe_xcrun()
         before = source_records()
         result['stage'] = 'fixture-preparation'
         project = root / 'project'; shutil.copytree(FIXTURE, project, symlinks=False)
@@ -197,6 +247,12 @@ def run(args):
     except (Exception, KeyboardInterrupt) as error:
         result['error_type'] = type(error).__name__
     finally:
+        if xcrun_before is not None:
+            try:
+                result['xcrun_identity'] = xcrun_identity(xcrun_before, observe_xcrun())
+            except KeyboardInterrupt:
+                result['xcrun_identity'] = public_xcrun_identity({'error_type': 'KeyboardInterrupt'})
+                result.update(error_type='KeyboardInterrupt', diagnostic_complete=False)
         result['parent_environment_unchanged'] = parent == dict(os.environ)
         if before is not None:
             try:

@@ -185,10 +185,19 @@ XCODE_FAMILIES = {
     'package-resolution-failure': rb'could not resolve package dependencies|package resolution failed|failed to resolve package dependencies',
     'sandbox-apply-failure': rb'sandbox_apply:[^\r\n]*Operation not permitted',
     'helper-communication-failure': rb'Error communicating with helper application',
+    'process-launch-failure': rb'error while executing\s+[`\x22\x27]|could not find executable for\s+\x27|\bposix_spawnp?(?:\s+(?:failed|error)\b|\s*:)',
+    'manifest-compilation-failure': rb'\binvalid manifest \(compiled with:|\bmanifest compilation failed with exit status\b',
+    'manifest-evaluation-failure': rb'\binvalid manifest \(evaluation failed\)',
     'logstore-manifest': rb'LogStoreManifest\.plist',
     'manifest-loading': rb'ManifestLoading',
     'Foundation-replacement-temp': rb'itemReplacementDirectory|replacementDirectoryForURL|NSItemReplacementDirectory|TemporaryItems'}
 XCODE_COMPONENTS = ('LogStoreManifest.plist','ManifestLoading','TemporaryItems','org.swift.swiftpm')
+# Source declarations are pinned in rn_ios_xcode_probe/swiftpm-path-sources.json.
+# These are log mentions, not executable identities or permission grants.
+XCODE_HELPERS = {'helper-xcrun': ('xcrun', '/usr/bin/xcrun'),
+    'helper-sandbox-exec': ('sandbox-exec', '/usr/bin/sandbox-exec'),
+    **{'helper-' + name: (name, str(XCODE / 'Toolchains/XcodeDefault.xctoolchain/usr/bin' / name))
+       for name in ['swiftc', 'swift-frontend', 'clang']}}
 
 
 def public_xcode_stream(value):
@@ -196,7 +205,7 @@ def public_xcode_stream(value):
     value = value if type(value) is dict else {}
     result = {'status':'unknown','classification':'unknown','bytes':None,'sha256':None,
               'scanned_bytes':None,'truncated':None,'codes_truncated':None,'error_type':None}
-    for label in [*XCODE_FAMILIES,*XCODE_COMPONENTS]:result[label] = None
+    for label in [*XCODE_FAMILIES,*XCODE_COMPONENTS,*XCODE_HELPERS]:result[label] = None
     for domain in ['cocoa','posix']:
         for index in range(4):result[domain+'_code_'+str(index)] = None
     error = value.get('error_type')
@@ -208,7 +217,7 @@ def public_xcode_stream(value):
             and type(value.get('truncated')) is bool and value['truncated'] == (size > XCODE_SCAN_LIMIT)):
         return result
     result.update(status='observed',bytes=size,sha256=digest,scanned_bytes=scanned,truncated=value['truncated'])
-    for label in [*XCODE_FAMILIES,*XCODE_COMPONENTS]:
+    for label in [*XCODE_FAMILIES,*XCODE_COMPONENTS,*XCODE_HELPERS]:
         item = value.get(label)
         result[label] = item if type(item) is bool else None
     # A match describes the scanned prefix, never an inferred cause or absence
@@ -241,6 +250,9 @@ def xcode_diagnostic(command, phase):
             value.update(before,status='observed',scanned_bytes=len(raw),truncated=before['bytes'] > XCODE_SCAN_LIMIT,codes_truncated=False)
             for label,pattern in XCODE_FAMILIES.items():value[label] = re.search(pattern,raw,re.IGNORECASE) is not None
             for label in XCODE_COMPONENTS:value[label] = label.encode() in raw
+            for label,tokens in XCODE_HELPERS.items():
+                value[label] = any(re.search(rb'(?<![A-Za-z0-9_./:%+~-])' + re.escape(token.encode())
+                    + rb'(?=$|[\s\x22\x27`<>):,\]])', raw) is not None for token in tokens)
             for domain,source,low,high in [('cocoa',b'NSCocoaErrorDomain',-2**31,2**31-1),('posix',b'NSPOSIXErrorDomain',0,4095)]:
                 codes = sorted({int(item) for item in re.findall(source+rb'\s+(?:Code\s*=\s*|code\s*:\s*|error\s+)(-?\d{1,10})(?!\d)',raw,re.IGNORECASE)
                                 if low <= int(item) <= high})
