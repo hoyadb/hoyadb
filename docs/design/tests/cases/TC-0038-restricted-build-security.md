@@ -5,7 +5,7 @@ type: test-case
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-25
-updated: 2026-12-02
+updated: 2026-12-03
 parents: [TP-0001]
 verifies: [REQ-0046, SPEC-0034]
 tags: [sdk, security, build-tooling]
@@ -75,6 +75,17 @@ Feature: Vulnerable embedded paths and inventory gaps are verified
     And the Kotlin execution strategy observed JVM identities and JDK observation mechanism are recorded
     And an otherwise valid path-enabling control demonstrates the detection works
     And any surviving reachable path leaves the security gate open
+
+  Scenario: SR-21 plain snapshot serialization is not an affected entry point
+    Given the exact reviewed embedded 2.2.21 and candidate 2.4.21 compiler bytes
+    And an otherwise valid synthetic compiling-JVM observation
+    When the observation includes plain snapshot and data externalizer classes
+    Then those predecessor-package classes alone do not reject as LZ4 entry points
+    And each relocated jpountz CompressionUtil PersistentMapWal and CompressedAppendableFile family rejects independently
+    And LazyStorage and AppendableLazyStorage each reject independently
+    And mixing a plain snapshot with any affected family still rejects
+    And classes_loaded is preserved without filtering
+    And missing capture unsafe effective settings and unknown native libraries still reject
 
   Scenario: SR-22 embedded Jansi native-load behavior is dispositioned
     Given the exact embedded native inventory and bounded observed compiler JVM
@@ -160,6 +171,14 @@ Feature: Vulnerable embedded paths and inventory gaps are verified
     And an added untriaged component missing identity or failed scan rejects
     And the present missing embedded gate first fails the detection requirement
 ```
+
+SR-21's predicate controls follow the
+[guard guide's exact two-compiler source and byte review](../../../../packages/react-native/tools/security/README.md#lz4-class-load-predicate-sr-21).
+The review scanned all 25,234 embedded 2.2.21 and 26,016 candidate 2.4.21
+classes without parse failures and checked the plain DataOutputStream
+externalizer path. These synthetic controls are not actual compilation,
+snapshot-transform or path-enabling runtime evidence; those cases above
+remain required.
 
 ### SR-22d RED order and diagnostic controls
 

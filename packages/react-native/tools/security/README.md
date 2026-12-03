@@ -140,3 +140,40 @@ API for the RN Android runner owner (wiring happens after handback):
   (exact three constraints, scope, no override keywords; string-aware comment
   handling, unterminated input rejects). `check(path, approved)` is the
   structural part only. Neither is a general Gradle parser.
+
+## LZ4 class-load predicate (SR-21)
+
+The guard rejects the relocated `net/jpountz/` family and the
+`CompressionUtil`, `PersistentMapWal` and `CompressedAppendableFile` families.
+It also conservatively rejects `incremental/storage/LazyStorage` and
+`AppendableLazyStorage` (conservatively including nested names): their `LazyStorage.kt`
+implementation constructs and operates a `PersistentHashMap`. It does not
+infer an LZ4 entry point from every class in `incremental/classpathDiff/` or
+`incremental/storage/`. In both reviewed source archives,
+`ClasspathSnapshotSerializer.kt` delegates snapshot serialization to data
+externalizers, and `externalizers.kt`'s `saveToFile` uses a buffered
+`DataOutputStream`, without compression.
+
+The 2026-12-03 passive review scanned every class constant pool, method
+reference and relevant named resource in these exact compiler JARs, with no
+parse failures:
+
+| Compiler | Classes | JAR SHA256 |
+| --- | ---: | --- |
+| Gradle 9.3.1 embedded 2.2.21 | 25,234 | `9588fa696ac5507af764fd5660df6894185e12704ec1bc3f5cb772af4987f295` |
+| Candidate 2.4.21 | 26,016 | `ef19419c765e7ac8404465fa026ca8fc4dbb8a822de0fc79aa53c8dce29f1d02` |
+
+All direct LZ4 method targets and the identified reflective LZ4 factories
+remain covered by the four affected families. The compressed-file subclass
+in `PersistentHashMapValueStorage` invokes the covered
+`CompressedAppendableFile` superclass. Plain snapshot serialization therefore
+does not require a predecessor-package rejection. Primary source archives:
+[compiler 2.2.21](https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-embeddable/2.2.21/kotlin-compiler-embeddable-2.2.21-sources.jar),
+[compiler 2.4.21](https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-embeddable/2.4.21/kotlin-compiler-embeddable-2.4.21-sources.jar).
+
+This is a predicate review of those bytes, not a runtime call trace or a
+proof for arbitrary compiler versions. Exact graph/source approval and
+complete class/native capture remain prerequisites. The guard preserves
+`classes_loaded`; incomplete capture, unsafe effective settings and unknown
+native libraries still reject. Actual compilation, snapshot transforms and
+the path-enabling control remain separate acceptance evidence.
