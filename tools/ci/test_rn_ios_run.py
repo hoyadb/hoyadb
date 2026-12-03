@@ -67,6 +67,26 @@ class FixedRunner(unittest.TestCase):
         self.assertEqual(r.failure_diagnostic(ValueError('PRIVATE'),'PRIVATE'),{'stage':'unknown'})
         self.assertEqual(r.public_result({'diagnostic':{'stage':'PRIVATE','http_status':True,'error':'PRIVATE'}})['diagnostic'],{'stage':'unknown'})
 
+    def test_console_diagnostics_are_bounded_scalar_facts_not_nested_public_data(self):
+        value={'ok':False,'error_type':'ValueError','diagnostic':{'stage':'native-containers-acquisition','http_status':403,'body':'PRIVATE'},
+          'graph':{'PRIVATE':'PRIVATE'},'argv':['PRIVATE'],'environment':{'PRIVATE':'PRIVATE'},
+          'phase_results':{'container-acquisition-0':{'pid':123,'exit':22,'timed_out':False,'ok':False,
+            'cleanup_complete':True,'cli_reaped':True,'source_prepost_equal':True,'parent_environment_unchanged':True,'stdout':'PRIVATE'},
+            'PRIVATE':{'pid':999,'exit':0}}}
+        rows=r.console_diagnostics(value)
+        self.assertEqual(rows[0],{'kind':'summary','stage':'native-containers-acquisition','status':'failed','error_type':'ValueError','http_status':403})
+        self.assertEqual(rows[1],{'kind':'container-phase','phase_index':0,'phase':'container-acquisition-0',
+          'pid':123,'exit':22,'timed_out':False,'ok':False,'cleanup_complete':True,'cli_reaped':True,
+          'source_prepost_equal':True,'parent_environment_unchanged':True})
+        self.assertNotIn('PRIVATE',str(rows));self.assertEqual(len(rows),2)
+        self.assertTrue(all(type(v) in [str,int,bool,type(None)] for row in rows for v in row.values()))
+        for malformed in [None,[],{'ok':'PRIVATE','error_type':'PRIVATE','diagnostic':{'stage':[],'http_status':True},
+                                    'phase_results':{'container-acquisition-0':{'pid':True,'exit':'PRIVATE','timed_out':'PRIVATE'}}}]:
+            with self.subTest(value=malformed):
+                result=r.console_diagnostics(malformed)
+                self.assertEqual(result[0],{'kind':'summary','stage':'unknown','status':'unknown'})
+                self.assertNotIn('PRIVATE',str(result));self.assertLessEqual(len(result),4)
+
     def test_exact_native_and_javascript_download_metadata_are_required(self):
         rows=[{'id':key,'expired':False,'digest':'sha256:'+value,'workflow_run':{'id':47016492367,'head_sha':r.rn_ios.CANDIDATE_COMMIT}} for key,value in r.ARTIFACT_SHA.items()]
         self.assertTrue(r.check_downloads(rows))

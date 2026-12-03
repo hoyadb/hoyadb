@@ -33,7 +33,7 @@ class ContainerAcquisition(unittest.TestCase):
         return {'ok':True,'exit':0,'timed_out':False,'cleanup':{'cleanup_incomplete':False},
                 'source_prepost_equal':True,'parent_environment_unchanged':True}
 
-    def invoke(self, phase=None, catalog=None):
+    def invoke(self, phase=None, catalog=None, phase_results=None):
         # Bridge the old private helper signature so RED exercises its actual
         # urllib403 path, rather than merely failing on a new keyword argument.
         blocked=HTTPError('PRIVATE',403,'PRIVATE',None,None)
@@ -42,7 +42,9 @@ class ContainerAcquisition(unittest.TestCase):
              mock.patch.object(r,'run_phase',side_effect=phase or self.fake_phase), \
              mock.patch.object(r.npm,'fetch_public',side_effect=blocked) as old:
             if 'integrity' in inspect.signature(r.acquire_containers).parameters:
-                value=r.acquire_containers(self.out,integrity=self.integrity)
+                options={'integrity':self.integrity}
+                if 'phase_results' in inspect.signature(r.acquire_containers).parameters:options['phase_results']=phase_results
+                value=r.acquire_containers(self.out,**options)
             else:
                 value=r.acquire_containers(self.out)
             self.assertEqual(old.call_count,0)
@@ -104,6 +106,20 @@ class ContainerAcquisition(unittest.TestCase):
                          {'stage':'native-containers-acquisition','http_status':403})
         caught.exception.close()
         self.assertEqual(list(self.out.iterdir()),[])
+
+    def test_failed_phase_retains_only_fixed_safe_process_facts_before_raise(self):
+        phases={}
+        def fail(name,inputs,**kwargs):
+            value=self.fake_phase(name,inputs,**kwargs)
+            return {**value,'ok':False,'pid':321,'exit':6,'cleanup':{'cleanup_incomplete':False,'cli_reaped':True,'PRIVATE':'PRIVATE'},
+                    'argv':['PRIVATE'],'environment':{'PRIVATE':'PRIVATE'},'stderr':'PRIVATE'}
+        with self.assertRaises(ValueError):self.invoke(fail,phase_results=phases)
+        self.assertEqual(phases,{'container-acquisition-0':{'phase_index':0,'phase':'container-acquisition-0',
+          'pid':321,'exit':6,'ok':False,'timed_out':False,'cleanup_complete':True,'cli_reaped':True,
+          'source_prepost_equal':True,'parent_environment_unchanged':True}})
+        self.assertNotIn('PRIVATE',str(r.public_result({'phase_results':phases})))
+        import inspect
+        self.assertIn("phase_results=result['phase_results']",inspect.getsource(r.run))
 
     def test_malformed_status_cannot_manufacture_http_diagnostic(self):
         def fail(name,inputs,**kwargs):

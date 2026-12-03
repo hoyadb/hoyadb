@@ -102,6 +102,13 @@ environment and child logs stay job-local. A preparation failure remains a faile
 job and retains an explicit incomplete receipt.
 The receipt identifies a fixed failing recipe stage and numeric HTTP status
 when available, without sharing exception text, URLs, headers or response bodies.
+Before artifact upload, the always-retainer also prints a fixed-prefix scalar
+summary of that known stage/status and up to three fixed container-phase records.
+Only bounded PID/exit values, strict cleanup/source/environment booleans and
+allowlisted error types are shared; unknown facts remain null/unknown. This
+console fallback survives artifact-service failure without printing the receipt,
+graph, raw logs, local reports, arguments or environment values. Missing preparation
+evidence stays incomplete and does not become an acceptance result.
 The three fixed native containers use the reviewed system curl through the
 existing owned-process supervisor, with `-q` first, an empty task-owned CURL_HOME,
 unchanged HOME, no inherited proxy/configuration settings and default TLS and

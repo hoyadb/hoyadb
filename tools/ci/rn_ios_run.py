@@ -173,6 +173,55 @@ def failure_diagnostic(error, stage):
     return public_diagnostic(value)
 
 
+DIAGNOSTIC_ERRORS = {'ValueError', 'RuntimeError', 'OSError', 'FileNotFoundError',
+    'PermissionError', 'HTTPError', 'URLError', 'TimeoutExpired', 'CalledProcessError',
+    'KeyboardInterrupt', 'SystemExit', 'TypeError', 'KeyError', 'AttributeError',
+    'UnicodeDecodeError', 'JSONDecodeError'}
+
+
+def container_phase_facts(index, value):
+    require(type(index) is int and 0 <= index < 3, 'fixed container phase index')
+    value = value if type(value) is dict else {}
+    boolean = lambda item: item if type(item) is bool else None
+    result = {'phase_index':index, 'phase':'container-acquisition-'+str(index)}
+    for key, low, high in [('pid',1,2**31-1), ('exit',-255,255)]:
+        item = value.get(key)
+        result[key] = item if type(item) is int and low <= item <= high else None
+    for key in ['ok','timed_out','source_prepost_equal','parent_environment_unchanged']:
+        result[key] = boolean(value.get(key))
+    cleaned = value.get('cleanup')
+    if type(cleaned) is dict:
+        incomplete = boolean(cleaned.get('cleanup_incomplete'))
+        result['cleanup_complete'] = not incomplete if incomplete is not None else None
+        result['cli_reaped'] = boolean(cleaned.get('cli_reaped'))
+    else:
+        for key in ['cleanup_complete','cli_reaped']:result[key] = boolean(value.get(key))
+    return result
+
+
+def console_diagnostics(value):
+    """At most four scalar records; never print the public receipt wholesale."""
+    value = value if type(value) is dict else {}
+    diagnostic = value.get('diagnostic')
+    diagnostic = diagnostic if type(diagnostic) is dict else {}
+    stage = diagnostic.get('stage')
+    status = 'passed' if value.get('ok') is True else 'failed' if value.get('ok') is False else 'unknown'
+    if value.get('preparation_incomplete') is True:status = 'incomplete'
+    summary = {'kind':'summary', 'stage':stage if type(stage) is str and stage in DIAGNOSTIC_STAGES else 'unknown', 'status':status}
+    error = value.get('error_type')
+    if type(error) is str and error in DIAGNOSTIC_ERRORS:summary['error_type'] = error
+    http = diagnostic.get('http_status')
+    if type(http) is int and 100 <= http <= 599:summary['http_status'] = http
+    rows = [summary]
+    phases = value.get('phase_results')
+    if type(phases) is dict:
+        for index in range(3):
+            name = 'container-acquisition-'+str(index)
+            if name in phases:
+                rows.append({'kind':'container-phase', **container_phase_facts(index,phases[name])})
+    return rows
+
+
 def public_result(value):
     result = {key:value[key] for key in ['format','candidate_run_id','candidate_commit','harness_commit','ok','error_type','source_unchanged','parent_environment_unchanged','phase_results','graph','bundle_sha256','app_sha256'] if key in value}
     if 'diagnostic' in value:
@@ -206,11 +255,12 @@ def observe_ruby_description(root, env, integrity):
     return text
 
 
-def acquire_containers(out, *, integrity):
+def acquire_containers(out, *, integrity, phase_results=None):
     # Input acquisition has network access; every later payload profile still
     # denies network. Use the reviewed system curl's ordinary client behavior.
     from urllib.error import HTTPError
     require(callable(integrity), 'container source integrity callback')
+    require(phase_results is None or type(phase_results) is dict, 'container phase facts sink')
     root=out.parent
     consumer.fresh(out)
     curl_home=consumer.fresh(root/'container-curl-home')
@@ -231,8 +281,10 @@ def acquire_containers(out, *, integrity):
               '--write-out','%{http_code}\n',url]
         c=command(root,phase,argv,root,env,policy,125,outputs=[partial])
         try:
+            if phase_results is not None:phase_results[phase]=container_phase_facts(index,{})
             value=run_phase(phase,{'output_root':str(root),'commands':{phase:c}},
                             integrity=integrity,cleanup=cleanup,popen=subprocess.Popen)
+            if phase_results is not None:phase_results[phase]=container_phase_facts(index,value)
             if not value['ok']:
                 status=Path(c['stdout']).read_bytes()
                 if (value.get('exit')==22 and value.get('timed_out') is False
@@ -492,7 +544,7 @@ def run(args):
                     'npm_source_sha256':selected['source_manifest_sha256'],
                     'node_npm_tools_sha256':npm.tree_digest(staging/'tools'),
                     'ruby':ruby['integrity']()}
-        containers=root/'containers';acquire_containers(containers,integrity=acquisition_integrity)
+        containers=root/'containers';acquire_containers(containers,integrity=acquisition_integrity,phase_results=result['phase_results'])
         active_stage='consumer-preparation'
         context=consumer.prepare(args.candidate_source,args.native,args.javascript,dependency_root,root/'consumer')
         app=context['app'];node=staging/'tools/node/bin/node'

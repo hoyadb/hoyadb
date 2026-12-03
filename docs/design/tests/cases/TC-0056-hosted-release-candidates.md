@@ -126,6 +126,14 @@ tags: [distribution, regression, security]
     all three reports validated; raw close-error detail remains local.
     Network failures retain only a fixed recipe stage and numeric HTTP status;
     exception text, URLs, response headers and response bodies remain local.
+    Before upload, the always-retainer prints only an allowlisted scalar
+    stage/status summary and up to three fixed container-phase records, so
+    artifact-service failure cannot erase known failure facts. Malformed or
+    missing facts remain unknown/incomplete; raw receipt/graph/argv/environment
+    content and arbitrary error-type text never enter this console fallback.
+    Container facts retain only bounded PID/exit, fixed name/index and strict
+    cleanup/source/environment booleans (null when unobserved), without changing
+    command identities, budgets, cleanup or acceptance gates.
 
 Run the contribution, CI-tooling, packaging, native-tooling, compatibility and
 traceability checks. Report hosted/native execution and external account gates

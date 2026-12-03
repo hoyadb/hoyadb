@@ -1,7 +1,14 @@
 """Manual candidate execution keeps trusted identities and local diagnostics."""
 from pathlib import Path
+import contextlib
+import io
+import json
+import os
 import re
+import sys
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -66,6 +73,31 @@ class AcceptanceWorkflowTests(unittest.TestCase):
         self.assertNotIn('logs/', upload)
         self.assertIn("'preparation_incomplete':True", job)
         self.assertIn('actions: read', self.text)
+
+    def test_always_retainer_prints_safe_known_failure_before_lost_upload(self):
+        step=self.acceptance().split('- name: Retain the one sanitized acceptance receipt',1)[1].split('      - uses: actions/upload-artifact@',1)[0]
+        self.assertIn('if: always()',step)
+        script=step.split("<<'PY'\n",1)[1].rsplit('          PY',1)[0]
+        script='\n'.join(line.removeprefix('          ') for line in script.splitlines())
+        for exists in [True,False]:
+            with self.subTest(receipt=exists),tempfile.TemporaryDirectory() as name:
+                root=Path(name).resolve();acceptance=root/'hoyadb-rn-ios-acceptance';acceptance.mkdir()
+                value={'ok':False,'error_type':'ValueError','diagnostic':{'stage':'native-containers-acquisition'},
+                  'graph':{'PRIVATE':'PRIVATE'},'argv':['PRIVATE'],'environment':{'PRIVATE':'PRIVATE'},
+                  'phase_results':{'container-acquisition-0':{'pid':42,'exit':6,'timed_out':False,'cleanup_complete':True}}}
+                if exists:(acceptance/'acceptance.json').write_text(json.dumps(value))
+                (acceptance/'acceptance-local.json').write_text('PRIVATE')
+                output=io.StringIO()
+                with mock.patch.dict(os.environ,{'RUNNER_TEMP':str(root),'GITHUB_SHA':'a'*40}),contextlib.redirect_stdout(output),mock.patch.object(sys,'path',[str(ROOT/'tools/ci'),*sys.path]):
+                    exec(compile(script,'workflow-retainer','exec'),{})
+                # The uploader is never called: these lines must survive its failure.
+                rows=[json.loads(line.removeprefix('RN_IOS_DIAGNOSTIC ')) for line in output.getvalue().splitlines()]
+                self.assertTrue(rows)
+                self.assertEqual(rows[0]['stage'],'native-containers-acquisition' if exists else 'unknown')
+                self.assertEqual(rows[0]['status'],'failed' if exists else 'incomplete')
+                self.assertNotIn('PRIVATE',output.getvalue())
+                self.assertTrue(all(type(v) in [str,int,bool,type(None)] for row in rows for v in row.values()))
+                self.assertEqual(sorted(p.name for p in (root/'hoyadb-rn-ios-public-report').iterdir()),['acceptance.json'])
 
 
 if __name__ == '__main__':

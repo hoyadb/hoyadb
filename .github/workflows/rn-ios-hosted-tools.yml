@@ -196,12 +196,25 @@ jobs:
         if: always()
         run: |
           python3 -B - <<'PY'
-          import json,os,shutil
+          import json,os,shutil,sys
           from pathlib import Path
+          sys.path.insert(0,'tools/ci')
+          import rn_ios_run as recipe
           root=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
           out=root/'hoyadb-rn-ios-public-report';out.mkdir(mode=0o700)
           source=root/'hoyadb-rn-ios-acceptance/acceptance.json'
-          if source.is_file() and not source.is_symlink() and source.resolve(strict=True)==source:
+          present=source.is_file() and not source.is_symlink() and source.resolve(strict=True)==source
+          value={'preparation_incomplete':True}
+          if present:
+              value={}
+              if source.stat().st_size<=1024*1024:
+                  try:value=json.loads(source.read_bytes())
+                  except (ValueError,OSError):pass
+          # A fixed prefix plus re-sanitized scalar fields survives upload loss.
+          # Never print the receipt, graph, local report, logs or exception text.
+          for facts in recipe.console_diagnostics(value):
+              print('RN_IOS_DIAGNOSTIC '+json.dumps(facts,sort_keys=True),flush=True)
+          if present:
               # This is the caller's explicit public_result receipt, never its
               # raw acceptance-local.json, receiver data, maps, env or logs.
               shutil.copyfile(source,out/'acceptance.json')
