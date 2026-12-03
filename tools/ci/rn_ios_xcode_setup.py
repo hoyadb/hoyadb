@@ -19,6 +19,7 @@ XCODEBUILD = Path('/Applications/Xcode_26.5.app/Contents/Developer/usr/bin/xcode
 XCODEBUILD_SHA256 = '7521e30043289fafe6db5d4759e7b9014525887a4aff601c1b740877402fd06c'
 XCODE_METADATA_SHA256 = '14fe47aa50107e5eebb39f6e93acb96c2c81dc39ed9bd51ad1edbcc71488b91f'
 PYTHON_ROOT = Path('/Users/runner/hostedtoolcache/Python/3.14.10/x64')
+PYTHON_FRAMEWORK_ROOT = Path('/Library/Frameworks/Python.framework/Versions/3.14')
 BASENAME = 'hoyadb-rn-ios-xcode-setup'
 CLEANUP_ACTIVE = False
 INTERRUPTED = False
@@ -94,7 +95,10 @@ def fresh_host(out):
 def runtime_identity():
     require(sys.version_info[:3] == (3, 14, 10), 'selected-bootstrap-Python-version')
     path = Path(sys.executable).resolve(strict=True)
-    require(path.is_relative_to(PYTHON_ROOT) and path != PYTHON_ROOT,
+    # The official macOS >=3.11 installer aliases this toolcache bin directory
+    # to the selected Python.org framework, rather than copying the binary.
+    require(path.is_relative_to(PYTHON_FRAMEWORK_ROOT) and path != PYTHON_FRAMEWORK_ROOT
+            and (PYTHON_ROOT / 'bin/python3.14').resolve(strict=True) == path,
             'selected-bootstrap-Python-prefix')
     return {'path': str(path), **record(path)}
 

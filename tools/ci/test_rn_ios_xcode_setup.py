@@ -217,6 +217,28 @@ class PrivilegedSupervisor(unittest.TestCase):
  def test_runtime_identity_requires_exact_bootstrap_version_and_prefix(self):
   with patch.object(sys,'version_info',(3,14,9)),self.assertRaises(ValueError):s.runtime_identity()
   with patch.object(sys,'version_info',(3,14,10)),patch.object(sys,'executable','/usr/bin/python3'),self.assertRaises(ValueError):s.runtime_identity()
+ def framework_identity(self, *, mismatch=False, outside=False):
+  temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);root=Path(temp.name).resolve()
+  framework=root/'Python.framework/Versions/3.14';toolcache=root/'Python/3.14.10/x64'
+  actual=(root/'outside' if outside else framework/'Resources/Python.app/Contents/MacOS')/'Python'
+  actual.parent.mkdir(parents=True);actual.write_bytes(b'official framework layout fixture never executed')
+  target=actual
+  if mismatch:target=actual.with_name('different');target.write_bytes(b'different selected interpreter')
+  (framework/'bin').mkdir(parents=True,exist_ok=True)
+  (framework/'bin/python3.14').symlink_to(target)
+  toolcache.mkdir(parents=True);(toolcache/'bin').symlink_to(framework/'bin',target_is_directory=True)
+  stack=ExitStack();self.addCleanup(stack.close)
+  for item in [patch.object(sys,'version_info',(3,14,10)),patch.object(sys,'executable',str(actual)),patch.object(s,'PYTHON_ROOT',toolcache),patch.object(s,'PYTHON_FRAMEWORK_ROOT',framework,create=True)]:stack.enter_context(item)
+  return actual
+ def test_official_framework_target_matches_selected_toolcache_alias(self):
+  actual=self.framework_identity()
+  self.assertEqual(s.runtime_identity(),{'path':str(actual),**s.record(actual)})
+ def test_selected_toolcache_alias_cannot_name_another_framework_binary(self):
+  self.framework_identity(mismatch=True)
+  with self.assertRaises(ValueError):s.runtime_identity()
+ def test_matching_toolcache_alias_cannot_admit_outside_framework_target(self):
+  self.framework_identity(outside=True)
+  with self.assertRaises(ValueError):s.runtime_identity()
 
 
 if __name__=='__main__':unittest.main()
