@@ -149,8 +149,34 @@ def check_packaged_bundle(staged, packaged):
     return True
 
 
+DIAGNOSTIC_STAGES = {'candidate-verification', 'tool-verification', 'npm-acquisition',
+    'npm-staging', 'npm-source-verification', 'ruby-acquisition', 'ruby-installation',
+    'gem-acquisition', 'native-containers-acquisition', 'consumer-preparation',
+    'ruby-description', 'pod-preparation', 'local-configuration', 'consumer-lock',
+    'git-init', 'git-add', 'git-commit', 'project', 'pod-eperm', 'pod', 'graph',
+    'native-input-verification', 'metro', 'hermes', 'maps', 'xcode', 'runtime'}
+
+
+def public_diagnostic(value):
+    result = {'stage': value.get('stage') if value.get('stage') in DIAGNOSTIC_STAGES else 'unknown'}
+    status = value.get('http_status')
+    if type(status) is int and 100 <= status <= 599:
+        result['http_status'] = status
+    return result
+
+
+def failure_diagnostic(error, stage):
+    from urllib.error import HTTPError
+    value = {'stage': stage}
+    if isinstance(error, HTTPError):
+        value['http_status'] = error.code
+    return public_diagnostic(value)
+
+
 def public_result(value):
     result = {key:value[key] for key in ['format','candidate_run_id','candidate_commit','harness_commit','ok','error_type','source_unchanged','parent_environment_unchanged','phase_results','graph','bundle_sha256','app_sha256'] if key in value}
+    if 'diagnostic' in value:
+        result['diagnostic'] = public_diagnostic(value['diagnostic'])
     if 'runtime' in value:
         runtime = value['runtime']
         result['runtime'] = {key:runtime[key] for key in ['runtime_complete','cleanup_complete','created_device','launches','error_type'] if key in runtime}
@@ -376,10 +402,12 @@ def run(args):
     (root/'logs').mkdir();(root/'tmp').mkdir()
     result={'format':1,'candidate_run_id':rn_ios.CANDIDATE_RUN,'candidate_commit':rn_ios.CANDIDATE_COMMIT,
       'harness_commit':os.environ['GITHUB_SHA'],'ok':False,'phase_results':{}}
+    active_stage='candidate-verification'
     try:
         proof=rn_ios.verify_candidate(args.candidate_source,args.native,args.javascript,json.loads(args.run_metadata.read_bytes()))
         check_downloads(json.loads(args.artifact_metadata.read_bytes()))
         write(root/'candidate-proof.json',proof)
+        active_stage='tool-verification'
         require(record(args.reviewed_tools)['sha256']==args.reviewed_tools_sha256,'independent tool review pin')
         expected_tools=json.loads(args.reviewed_tools.read_bytes())
         require(expected_tools.get('candidate_commit')==rn_ios.CANDIDATE_COMMIT and expected_tools.get('candidate_run_id')==rn_ios.CANDIDATE_RUN,'tool review candidate binding')
@@ -390,22 +418,30 @@ def run(args):
         same_setup(expected_tools['simulator_setup'],host_tools.simulator_setup_facts(),expected_tools)
         provider_before=providers()
         require(len(expected_tools['tools'])==25 and set(expected_tools['tools'])==set(host_tools.TOOLS),'fixed helper scope')
+        active_stage='npm-acquisition'
         acquisition=root/'npm-inputs';npm.acquire(acquisition)
         npm.configure(acquisition,expected_tools['tools']['sandbox']['sha256'])
         staging=acquisition/'offline-staging-acceptance'
+        active_stage='npm-staging'
         require(npm.run(staging)['status']=='PASS-staging-only','scripts-disabled npm staging incomplete')
         dependency_root=staging/'fixture/node_modules'
+        active_stage='npm-source-verification'
         installed.configure(acquisition,staging/'fixture')
         checked,_manifest=installed.verify();require(checked['source_manifest_sha256']=='91631d01e0bdb0f85932b0ce40f51162873be08e3b086787cdb849474fed8dad','npm source manifest differs')
         ruby_inputs=consumer.fresh(root/'ruby-inputs')
+        active_stage='ruby-acquisition'
         rn_ios_host.acquire_ruby(ruby_inputs)
         # Only the selected compiled-prefix parent is provisioned. Existing
         # differing content is rejected by install_ruby; no relocation.
         require(RUBY.parent.parent.resolve(strict=True)==RUBY.parent.parent,'hosted toolcache parent')
         RUBY.parent.mkdir(mode=0o755,exist_ok=True)
+        active_stage='ruby-installation'
         ruby=pods.install_ruby(ruby_inputs/'ruby-3.4.9-darwin-x64.tar.gz',RUBY)
+        active_stage='gem-acquisition'
         gems=root/'gem-inputs';pods.acquire_gems(gems)
+        active_stage='native-containers-acquisition'
         containers=root/'containers';acquire_containers(containers)
+        active_stage='consumer-preparation'
         context=consumer.prepare(args.candidate_source,args.native,args.javascript,dependency_root,root/'consumer')
         app=context['app'];node=staging/'tools/node/bin/node'
         def bootstrap_integrity():
@@ -414,7 +450,9 @@ def run(args):
             require(providers()==provider_before,'external provider drift')
             ruby['integrity']()
             return context['integrity']()
+        active_stage='ruby-description'
         description=observe_ruby_description(root,environment(root,node,RUBY),bootstrap_integrity)
+        active_stage='pod-preparation'
         pod=pods.prepare(ruby_root=RUBY,acquisition_root=gems,dependency_root=dependency_root,consumer_root=app,out=root/'pod',
           ruby_description=description)
         tool_digest=npm.tree_digest(staging/'tools')
@@ -438,6 +476,7 @@ def run(args):
             ruby['integrity']();pod_source=pod['integrity']();consumer_source=context['integrity']()
             require(record(args.native/'candidate.json')['sha256']==source_before,'candidate proof drift')
             return {'consumer':consumer_source,'pod':pod_source,'npm_source_sha256':checked['source_manifest_sha256'],'tools_sha256':tool_digest}
+        active_stage='local-configuration'
         env=environment(root,node,RUBY)
         config=consumer.fresh(root/'config')
         for name in ['git-global','git-system','npm-user','npm-global']: (config/name).write_bytes(b'')
@@ -456,6 +495,8 @@ def run(args):
         policy=profile(execs,[root/'tmp',root/'pod',root/'spec-source',app/'ios',root/'logs',staging/'cache'],Path(env['HOME']),RUBY)
         policy+='(deny file-write* (subpath '+literal(config)+')(subpath '+literal(curl)+')(subpath '+literal(root/'pod/inputs')+')(subpath '+literal(root/'pod/gems')+'))'
         def execute(name,c):
+            nonlocal active_stage
+            active_stage=name
             value=run_phase(name,{'output_root':str(root),'commands':{name:c}},integrity=integrity,cleanup=cleanup,popen=subprocess.Popen)
             result['phase_results'][name]={'ok':value['ok'],'pid':value['pid'],'exit':value['exit'],'timed_out':value['timed_out'],'cleanup_complete':value['cleanup'] is not None and not value['cleanup']['cleanup_incomplete']}
             require(value['ok'],'ordinary phase incomplete')
@@ -489,8 +530,10 @@ def run(args):
         metadata=pods.read_report(pod['report_path'],pod['data'],outcome['exit'])
         require(metadata.get('metadata_complete') is True and metadata.get('metadata_known') is True,'ordinary Pod loaded source incomplete')
         write(root/'pod-source-result-local.json',metadata)
+        active_stage='graph'
         result['graph']=rn_ios_graph.check(app/'ios',containers,dependency_root)
         graph_ready=True
+        active_stage='native-input-verification'
         extra_pins.update(installed_native(app/'ios',containers))
         # Source-bound descriptors/codegen become explicit build inputs only
         # after actual successful Pod + exact graph, never a future baseline.
@@ -510,12 +553,14 @@ def run(args):
         c,app_bundle=xcode_plan(root,app,environment(root,node,RUBY),boundary,staged)
         execute('xcode',c);check_packaged_bundle(staged,app_bundle/'main.jsbundle')
         result.update(bundle_sha256=record(staged)['sha256'],app_sha256=record(app_bundle/'HoyaConsumer')['sha256'])
+        active_stage='runtime'
         result['runtime']=run_runtime(root,app_bundle,app,environment(root,node,RUBY),integrity)
         require(result['runtime']['runtime_complete'] is True and result['runtime']['cleanup_complete'] is True,'actual runtime incomplete')
         result['source_unchanged']=True
         result['ok']=True
     except BaseException as error:
         result['error_type']=type(error).__name__
+        result['diagnostic']=failure_diagnostic(error,active_stage)
         (root/'failure-local.txt').write_text(repr(error))
     finally:
         result['parent_environment_unchanged']=parent==dict(os.environ)

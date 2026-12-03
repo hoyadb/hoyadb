@@ -124,6 +124,8 @@ tags: [distribution, regression, security]
     preparation failure remains a failed job with an incomplete receipt.
     A receiver close failure must also retain an incomplete outcome even when
     all three reports validated; raw close-error detail remains local.
+    Network failures retain only a fixed recipe stage and numeric HTTP status;
+    exception text, URLs, response headers and response bodies remain local.
 
 Run the contribution, CI-tooling, packaging, native-tooling, compatibility and
 traceability checks. Report hosted/native execution and external account gates

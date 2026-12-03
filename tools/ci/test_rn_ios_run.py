@@ -53,6 +53,20 @@ class FixedRunner(unittest.TestCase):
         self.assertNotIn('PRIVATE',str(value));self.assertEqual(value['runtime']['reports']['case_counts']['all'],51)
         self.assertNotIn('envelope',value['runtime']['reports'])
 
+    def test_http_failure_diagnostic_keeps_only_status_and_fixed_stage(self):
+        from urllib.error import HTTPError
+        error=HTTPError('https://PRIVATE.invalid/path?secret=PRIVATE',429,'PRIVATE',{'PRIVATE':'PRIVATE'},None)
+        facts=r.failure_diagnostic(error,'npm-acquisition')
+        error.close()
+        self.assertEqual(facts,{'stage':'npm-acquisition','http_status':429})
+        public=r.public_result({'ok':False,'diagnostic':{**facts,'url':'PRIVATE','body':'PRIVATE'}})
+        self.assertEqual(public['diagnostic'],facts)
+        self.assertNotIn('PRIVATE',str(public))
+
+    def test_failure_diagnostic_does_not_share_exception_text_or_unknown_stage(self):
+        self.assertEqual(r.failure_diagnostic(ValueError('PRIVATE'),'PRIVATE'),{'stage':'unknown'})
+        self.assertEqual(r.public_result({'diagnostic':{'stage':'PRIVATE','http_status':True,'error':'PRIVATE'}})['diagnostic'],{'stage':'unknown'})
+
     def test_exact_native_and_javascript_download_metadata_are_required(self):
         rows=[{'id':key,'expired':False,'digest':'sha256:'+value,'workflow_run':{'id':47016492367,'head_sha':r.rn_ios.CANDIDATE_COMMIT}} for key,value in r.ARTIFACT_SHA.items()]
         self.assertTrue(r.check_downloads(rows))

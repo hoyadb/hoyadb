@@ -100,6 +100,8 @@ and the runtime profile still denies implicit wrapper-triggered xcodebuild setup
 Only the named sanitized `acceptance.json` is uploaded; raw reports, maps,
 environment and child logs stay job-local. A preparation failure remains a failed
 job and retains an explicit incomplete receipt.
+The receipt identifies a fixed failing recipe stage and numeric HTTP status
+when available, without sharing exception text, URLs, headers or response bodies.
 
 The release AAR explicitly selects the four existing Android builder ABIs:
 `x86_64`, `arm64-v8a`, `armeabi-v7a` and `x86`. This preserves the existing
