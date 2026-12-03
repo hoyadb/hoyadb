@@ -9,4 +9,4 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 hoyadb-cross-platform-spike = { path = ".." }
-wasm-bindgen = "=0.2.104"
+wasm-bindgen = "=0.2.130"
