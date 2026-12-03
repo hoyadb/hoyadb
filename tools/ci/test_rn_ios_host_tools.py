@@ -52,9 +52,12 @@ class ToolIdentities(unittest.TestCase):
         self.assertTrue(modules.isdisjoint({'subprocess','ctypes','tarfile','zipfile'}))
         for label in ['sandbox','command','tr','rsync','git','git_upload_pack','tar','curl','bash','sh','env','find','head','basename','mkdir','mv','cp','rm','xcodebuild','clang','swiftc','simctl_wrapper','simctl','plistbuddy']:
             self.assertIn(label,h.TOOLS)
-        self.assertEqual(len(h.TOOLS),24)
+        self.assertEqual(len(h.TOOLS),25)
 
-    def test_successor_workflow_only_uploads_two_named_sanitized_records(self):
+    def test_source_defined_rn_pod_architecture_check_has_fixed_sysctl_identity(self):
+        self.assertEqual(h.TOOLS.get('sysctl'),Path('/usr/sbin/sysctl'))
+
+    def test_successor_workflow_only_uploads_named_sanitized_records(self):
         root=Path(__file__).resolve().parents[2]
         text=(root/'.github/workflows/rn-ios-hosted-tools.yml').read_text()
         self.assertIn('python3 -B tools/ci/rn_ios_host_tools.py --out "$RUNNER_TEMP/hoyadb-rn-ios-helpers"',text)

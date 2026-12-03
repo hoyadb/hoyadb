@@ -18,6 +18,7 @@ CORE_SIMULATOR = Path('/Library/Developer/PrivateFrameworks/CoreSimulator.framew
 TOOLS = {
     'sandbox': Path('/usr/bin/sandbox-exec'), 'command': Path('/usr/bin/command'),
     'tr': Path('/usr/bin/tr'), 'rsync': Path('/usr/bin/rsync'),
+    'sysctl': Path('/usr/sbin/sysctl'),
     'git': XCODE / 'usr/bin/git', 'git_upload_pack': XCODE / 'usr/libexec/git-core/git-upload-pack',
     'tar': Path('/usr/bin/tar'), 'curl': Path('/usr/bin/curl'),
     'bash': Path('/bin/bash'), 'sh': Path('/bin/sh'), 'env': Path('/usr/bin/env'),

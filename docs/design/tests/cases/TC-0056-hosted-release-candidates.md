@@ -84,6 +84,17 @@ tags: [distribution, regression, security]
     Missing or unknown evidence cannot grant activation or RN runtime acceptance.
     Keep the observation harness revision separate from the candidate revision.
 
+12. Xcode system-component preparation defaults off and rejects local, push,
+    wrong-platform or wrong-tool contexts before activation. Only explicit
+    manual selection on the fresh hosted review branch may run the fixed
+    Xcode 26.5 first-launch command. Its isolated privileged supervisor owns
+    the measured installer session, bounds execution and cleanup, and retains
+    timeouts, interruptions, permission failures and incomplete cleanup as
+    failures. Wrong worker/source identities or changed providers reject.
+    Post-setup metadata must match the selected wrapper. Share only the named
+    sanitized receipt; raw command context and output stay local. Neither setup
+    nor its mocked controls establish ordinary consumer or runtime acceptance.
+
 Run the contribution, CI-tooling, packaging, native-tooling, compatibility and
 traceability checks. Report hosted/native execution and external account gates
 separately from local fixture tests.

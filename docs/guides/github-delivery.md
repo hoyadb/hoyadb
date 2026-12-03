@@ -66,6 +66,18 @@ The candidate remains run `47016492367`, source
 harness commit. Merging harness changes before candidate promotion requires a
 fresh candidate under the ordinary source-inventory rules.
 
+If the hosted simulator component version differs from the selected Xcode
+wrapper, the manual `provision_selected_xcode` input enables the separate
+[setup helper](../../tools/ci/rn_ios_xcode_setup.py). It defaults off on every
+push. Following [Apple's documented setup](https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components),
+the helper runs only the pinned Xcode 26.5 `xcodebuild -runFirstLaunch` on a fresh
+GitHub-hosted Intel runner. Its isolated privileged supervisor owns the fixed
+installer child and bounds execution and cleanup. It preserves HOME and adds no
+component-download or policy-change command. The named sanitized setup record
+retains completion, cleanup and tool identities; raw context and output stay
+job-local. Post-setup readers still run after a setup failure. A version match
+or successful setup grants no library or app-runtime acceptance.
+
 The release AAR explicitly selects the four existing Android builder ABIs:
 `x86_64`, `arm64-v8a`, `armeabi-v7a` and `x86`. This preserves the existing
 consumer's four-ABI configuration. Each slice retains provider/source, export,
