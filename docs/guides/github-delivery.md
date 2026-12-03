@@ -78,6 +78,29 @@ retains completion, cleanup and tool identities; raw context and output stay
 job-local. Post-setup readers still run after a setup failure. A version match
 or successful setup grants no library or app-runtime acceptance.
 
+The same workflow has a separate manual `accept_candidate` input, also off by
+default. It checks out the harness and candidate separately, verifies the two
+fixed candidate artifact IDs and raw ZIP digests with the
+[artifact reader](../../tools/ci/rn_ios_artifacts.py), then runs the
+[ordinary consumer recipe](../../tools/ci/rn_ios_run.py). The reviewed expected
+tool record is a retained independent observation; the current job cannot
+replace it with its own observations. Explicit setup and the existing simulator
+compatibility check are required before candidate acquisition or app execution.
+The retained observation records wrapper `1051.54` and installed component
+`1051.55`; the earlier strict version-match attempts remain failed evidence.
+On 2026-12-03 the user authorized a compatibility test for this exact pair and
+its reviewed wrapper, metadata, simctl and xcodebuild byte identities. The
+separate `compatibility-test-authorized` disposition preserves
+`installed_version_matches_wrapper=false`. It requires the independently pinned
+authorization record, fresh successful selected first-launch worker and cleanup,
+and unchanged pre/post source, provider and tool facts. Another pair or changed
+identity still rejects. This authorizes testing, not runtime acceptance: all 51
+groups, process restart, packed identities and owned cleanup remain required,
+and the runtime profile still denies implicit wrapper-triggered xcodebuild setup.
+Only the named sanitized `acceptance.json` is uploaded; raw reports, maps,
+environment and child logs stay job-local. A preparation failure remains a failed
+job and retains an explicit incomplete receipt.
+
 The release AAR explicitly selects the four existing Android builder ABIs:
 `x86_64`, `arm64-v8a`, `armeabi-v7a` and `x86`. This preserves the existing
 consumer's four-ABI configuration. Each slice retains provider/source, export,

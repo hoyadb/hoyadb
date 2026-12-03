@@ -1,0 +1,316 @@
+{
+  "format": 1,
+  "lock_sha256": "1d66125a9eb0e3ee01ebcb0b0bdf1ca99924f98c9cece719a1fb38deb39e5e41",
+  "original_graph_freeze_sha256": "20e3612b7ad1d5feaffcfbf99d47068777f3049638686b86f984d9e39089110f",
+  "scope": "Expected graph inputs only, never actual current install or runtime evidence",
+  "specs": {
+    "FBLazyVector": {
+      "original_sha1": "2138c6c2ab66c31bf5754dc18097fbc498a49c7f",
+      "sha256": "67aa3d8859c0cb766f946d424cd6839cd202ff3aab9e127b2ba584d8d1e808e7"
+    },
+    "HoyaDBReactNative": {
+      "original_sha1": "53b99b2afa1cc30633aafa5437794817fd02fc8e",
+      "sha256": "8fd99607abfd77cbfe4f967c9bbb43409f66693b0ff4bcf3bd2220e6d660decb"
+    },
+    "RCTDeprecation": {
+      "original_sha1": "96f68ebf33f8762466b01d57d6e873c4f30efb07",
+      "sha256": "a7602641f9565770c02e17e357cada3518e72ab959f0b6e4b4fb5142a69f956a"
+    },
+    "RCTRequired": {
+      "original_sha1": "166eed8ad6d8440e73e56d09a9090366609823d2",
+      "sha256": "911a4cada7a982b27be796aa3d50ffff4f0584db169670333f343b3b8e93a736"
+    },
+    "RCTSwiftUI": {
+      "original_sha1": "e818198d11928a78c2b2afe281d072171dab617f",
+      "sha256": "8458600f95a6463b593f704cdc17cc78ea269840ed8899a4ff0c0786099bdfb2"
+    },
+    "RCTSwiftUIWrapper": {
+      "original_sha1": "b9457f8613a1d0c8146c08844a04154702ff8809",
+      "sha256": "e7e319d02fc7ab4ca49de18adb4740165abca58b041edbdb290daf9d1f68c1ef"
+    },
+    "RCTTypeSafety": {
+      "original_sha1": "efc19e6b92931abf0b68b064212323a258a5f019",
+      "sha256": "a62de4ee1cce4511f51d167ff0211021e578eab3765a2cd24b774f68321c54f8"
+    },
+    "React": {
+      "original_sha1": "52dce66f71097ed7a4968673d95eeb8095ded74e",
+      "sha256": "74969193210269bd99ba561b91e14e4d1f3a850b6c82428d5affc3fd8bd53c92"
+    },
+    "React-Core": {
+      "original_sha1": "fdb67992e049f2526ade3e258c21b8404e7943a3",
+      "sha256": "c09cc81b672477817b06f861fe0660fdf25057842af4571e4929935577d53046"
+    },
+    "React-Core-prebuilt": {
+      "original_sha1": "dfe471e90685f6302e3e72dc099fda395d53ed7c",
+      "sha256": "ea72daf4f69bb70d5d9fe9c83754a90e8d12140181c03aba0d758b51581b00f1"
+    },
+    "React-CoreModules": {
+      "original_sha1": "456d91152aa283ddc6ae8abfcec3292af88912f6",
+      "sha256": "ca061a54cba41136da8836ec0241002ea4d1443b904c26f8c62e949a7d663932"
+    },
+    "React-Fabric": {
+      "original_sha1": "363e0524d0724a17afbcba653da4f3398f41236e",
+      "sha256": "f871d8347b8bcff786ef210b84d93db329047b2c431c2d9a2fc97ceb52bb2ab2"
+    },
+    "React-FabricComponents": {
+      "original_sha1": "d41c87cd39ccf6c4c1df7f726ced22db1f90f072",
+      "sha256": "c659dfa4d77262c180ad6f78bd856b23625976a061fcf1dbdd7af636c5ad3441"
+    },
+    "React-FabricImage": {
+      "original_sha1": "b4fb0ebc0a2e6fabfd8de8b3fa441331bda99403",
+      "sha256": "e443d0054dd2b1e8274356de58ee1950f0f36b3683019b45b1a147d2af8c4771"
+    },
+    "React-ImageManager": {
+      "original_sha1": "02effe13f7b0ca3a7282ee364a8691cd789b9726",
+      "sha256": "685fa563129a72d7afd375dfe73783986e56575984f8d0639c86664ce1c6f44b"
+    },
+    "React-Mapbuffer": {
+      "original_sha1": "3c805ea54675b00ef1755f23b3c1fccf34962b93",
+      "sha256": "f3792fef9276e889c37b4c51d2e779eccd6709694609f500be7bf91a3b0545c2"
+    },
+    "React-NativeModulesApple": {
+      "original_sha1": "2b658272ca69df0694cf5d54f9510aa7c33977bc",
+      "sha256": "2673f8f219f4f994a48d17a188a1f945261dc6cd93a56f62e86c2ca74ed3eeaa"
+    },
+    "React-RCTActionSheet": {
+      "original_sha1": "aeb20277150454e9020517c6a2cb70410d4856d9",
+      "sha256": "77eb4b36ec5896a61b042a41a3b31aa412581892d3e9b023789c3b7e9d8fa9d8"
+    },
+    "React-RCTAnimation": {
+      "original_sha1": "8453deeb01d0f284202c9670b5f7d827575b4967",
+      "sha256": "4e745941e98400081e4527a0485ec8c45355fd0899db4182e84fd3906b31f178"
+    },
+    "React-RCTAppDelegate": {
+      "original_sha1": "5e9c748cc138decd9045683d8987700d824a99ff",
+      "sha256": "ec55658aaf8d22a7a6c2f0191726c59a7b78ae24f015c12e2390b18ff80e650a"
+    },
+    "React-RCTBlob": {
+      "original_sha1": "e6c01cae3eeb7e63a55b12f72b7dfcfd8236b4b2",
+      "sha256": "b6b5c25c303de06a3749335b0df2daa41c0155199547c655d13558dd7cdc1846"
+    },
+    "React-RCTFBReactNativeSpec": {
+      "original_sha1": "83d67909e5c67b460bec8851d8413a8ce1ecc6b2",
+      "sha256": "08f25a948c01da0db56b74a5f3ee5798d628a91b56a67a1f0c3e21892195f5ae"
+    },
+    "React-RCTFabric": {
+      "original_sha1": "deab07276af1b74b0b8d0772a9a58cac15785312",
+      "sha256": "d136211b5a4a030ca7ca410c82eaa30691ce0f2e707ee6b4598cc5f37c992b88"
+    },
+    "React-RCTImage": {
+      "original_sha1": "ec8488bc119d7e5d3209f85be3ebda7e4a937c61",
+      "sha256": "63feea41795c89282d56f59ac7ce52c3e1ed961efa782d51293a6f062fa3b3f1"
+    },
+    "React-RCTLinking": {
+      "original_sha1": "b6ff56c2f206127d49d338262418c097ea306ad0",
+      "sha256": "14d6b699c84deb6d2c296a6d77c267f2b6e4c57d9deaaf352e27a816bd98a4e0"
+    },
+    "React-RCTNetwork": {
+      "original_sha1": "08d71b365278511a9bb07885b4a54bdc510d99bf",
+      "sha256": "6bc45078f3b5eb86aa0df0746c523e36485170a451e2e379d915267cbada5305"
+    },
+    "React-RCTRuntime": {
+      "original_sha1": "634c58094cc601bc2a63ef38b2389cf81143fbcb",
+      "sha256": "7f5b53aa91f6c37ebfdf358a243ef2728ce9ee9c155687ee8ce130c3e0d6ea4e"
+    },
+    "React-RCTSettings": {
+      "original_sha1": "372551bc9f30d26890f5c5fd569dcd15243c656c",
+      "sha256": "98a912f30ffe4183b1ff00b8a0c93779bb121e6c050e5f81820049d4720ad549"
+    },
+    "React-RCTText": {
+      "original_sha1": "62cff7e93aeb3c06e3634f1c59984e8c5322b542",
+      "sha256": "86e84ffa6c27e4b22e667ed2be6529dd66aa4ee1129aa154bd62c0a404663136"
+    },
+    "React-RCTVibration": {
+      "original_sha1": "2e8c1630ae80c092f437db9638a03715f616ac03",
+      "sha256": "1407ebde2d9f697dd9cd49913d038551351d39de755570dad9ba49389886103e"
+    },
+    "React-RuntimeApple": {
+      "original_sha1": "2daf515379135ccd5e3af5306c90f7827428f4ca",
+      "sha256": "6dc605b95c88bac687f9cf27fbce8952d7950e5968524c85ce25278b51a8a987"
+    },
+    "React-RuntimeCore": {
+      "original_sha1": "637867058de3e0ae7f1ef2653cd0e01c4c850d71",
+      "sha256": "09e939c8aaecd769ca793919a0026010aded8804e531eae191a82f7b1b271a1f"
+    },
+    "React-RuntimeHermes": {
+      "original_sha1": "390a5605857f207c8261c75fd4a296ead9aeee0f",
+      "sha256": "d1aa6b56a4564b1af0e7a63ae259ea289a051887e5715efba71de3675d8904eb"
+    },
+    "React-callinvoker": {
+      "original_sha1": "afa0525ab27f4ffbb4c377f855fe9368edb099bc",
+      "sha256": "a6d4b1b703b1b6068ce826f16d51dff4d8296067fb1f2691027a09ec8e292e9b"
+    },
+    "React-cxxreact": {
+      "original_sha1": "73a20c0dde5ec221f98d5e4da0e71349ab48353d",
+      "sha256": "116eef2af1864dbf70aa20eccdf1281bb6095771fbef439de3f5e93d311ffb92"
+    },
+    "React-debug": {
+      "original_sha1": "d06757ac6c78b84af0c31e513a83662d6b8d0ac7",
+      "sha256": "c12be0960f7dab54d75001fdc70598a92c92114e2e175dac6a3e27f7366ed107"
+    },
+    "React-defaultsnativemodule": {
+      "original_sha1": "ad832e8ce045ef01ea586834b1732c3d4d4d5d86",
+      "sha256": "2568969795a15c36ea203726b30a4111e61fc0407163e14f122992317db54fa0"
+    },
+    "React-domnativemodule": {
+      "original_sha1": "7d1bd200df2d58c2f61d416cf16838c0c9fbb06c",
+      "sha256": "f727bc54ee9e5deb9288c099ffe08e304425fdff28910a48a987164c3baeef84"
+    },
+    "React-featureflags": {
+      "original_sha1": "1c88b4566806604500a8a9fdf9ad0108c2e9d541",
+      "sha256": "02c2826d75e8ae37a826ab39517dc032f07541444e91cd64ad9829af37bb8fcc"
+    },
+    "React-featureflagsnativemodule": {
+      "original_sha1": "dab00693f49c6629f186dedcc3cdaeadd094972f",
+      "sha256": "f8932248913d0aa3ca71c9f698ee830085077be006d31fbe417e055a67c50299"
+    },
+    "React-graphics": {
+      "original_sha1": "991a75fa954a20d0297580dc7fd4e365982cef3b",
+      "sha256": "0c876b9e3f78133a0ba83429f40ca73f5ad9db5b5a06ae88ec4df3238647f3bc"
+    },
+    "React-hermes": {
+      "original_sha1": "65cfbf62d8d31c1e69f3556ff6836a2890cf4a62",
+      "sha256": "f77da81bb454e93ce929da9763d34cdc7b4ff3a06afd1f8fd2c7f5a5d48fdcc4"
+    },
+    "React-idlecallbacksnativemodule": {
+      "original_sha1": "492f6da9e5a2fa37e2ac0c3a7447302a342d42c2",
+      "sha256": "0c0c72eafb96522314a19f84d33592c1f6992e8ecda64076e0b876525b3a43b8"
+    },
+    "React-intersectionobservernativemodule": {
+      "original_sha1": "91b54a39a2e7187b9caf62e8b7310aa2d0026679",
+      "sha256": "3b6edd7ced732b9574b150e069949f0c4f527c9c27b25863f3af6cf2c75afd2e"
+    },
+    "React-jserrorhandler": {
+      "original_sha1": "91985482e35b0b102febda42168ee71946db9958",
+      "sha256": "8294c5678b117aade626b2d45f5caffe2ad587dc4d2505f71941336856bd0f74"
+    },
+    "React-jsi": {
+      "original_sha1": "69052b2d1958c9069a143f1637f382b933917b43",
+      "sha256": "d5192b138e48cb09ca17a12dc3ee170ad95617663651ffcfd70494396ab9e417"
+    },
+    "React-jsiexecutor": {
+      "original_sha1": "b9b98ea432f58ee2899a60204f090d0bc8d48313",
+      "sha256": "d6294387072cc609ac177e62bc8e9d67da9da99fd7ae4a0d490b6f98d109263d"
+    },
+    "React-jsinspector": {
+      "original_sha1": "75119552df2413c48d33e9f0a72836b30c1ccb14",
+      "sha256": "17eace83c1b9338cb85a5eee520a28cd08f47b794efec56c55a90d35fb1c7873"
+    },
+    "React-jsinspectorcdp": {
+      "original_sha1": "8e65995e9083f7bce0839d3169f6f2d304049e2e",
+      "sha256": "19fb9eb2967ada283c0b3cdcb63139e482cd06d6d1c286584ba5f93f32e9c8c8"
+    },
+    "React-jsinspectornetwork": {
+      "original_sha1": "7e8375e27430cc7694c52fb904db2b9118194480",
+      "sha256": "84b38e1626b8abfa962c5caf9a38a60e0ceda9083a02038cb71d0d4ded3a3bfe"
+    },
+    "React-jsinspectortracing": {
+      "original_sha1": "643bd9d6f9dc64ea9b28b0e915b4fb0b9b0b1b90",
+      "sha256": "49eca16ecf3ce2917f78e384da2ba3a2cd6f4ff09023fd725899c62c201cdd23"
+    },
+    "React-jsitooling": {
+      "original_sha1": "b7ec4b982dfc62f744587deeb1948b983f9edaa4",
+      "sha256": "721941f005c4a53065065228323f748aead64057498c7de3466d592880c0964d"
+    },
+    "React-jsitracing": {
+      "original_sha1": "8d2f0c8d6d81324606b6d55b946cb443a0c5a425",
+      "sha256": "d0c78d3af45b56f2a6c21adc19b4e0b4bb0a6e187ed8f948eed28b74f66f5e92"
+    },
+    "React-logger": {
+      "original_sha1": "b9bf04943233973fece220497f0784eaad409b3a",
+      "sha256": "28e74ef3a68d5d302695d119915b2600da14fc5bdc83e41bf360fcfeb771f525"
+    },
+    "React-microtasksnativemodule": {
+      "original_sha1": "97a771dbbb4315c71579995b53e4e3e351a99d89",
+      "sha256": "c238df1cfee3b1d3438557db0caf69acac7c5049423c6ccd3c37502ebed52eaf"
+    },
+    "React-mutationobservernativemodule": {
+      "original_sha1": "530bff1bba9511a5133e3cf8170e3b2c0df49e89",
+      "sha256": "80112df188a3d8c0a8f1ea52932b5236f573b6645841f06ce3b7f777c0b403ff"
+    },
+    "React-networking": {
+      "original_sha1": "6be0b80e18e710dd30e77b04838ec46666a7bb78",
+      "sha256": "9ce4bb238c13437fbe94bfe64cfa3f999e1097f2a54b549149ab35d9500211eb"
+    },
+    "React-oscompat": {
+      "original_sha1": "cea7c66df8076bd97e95885d7f584b86afffde41",
+      "sha256": "465a9c134e8fc210123482f999ea22f2db02fa1c8dd93c53d8a99b24c1b214bb"
+    },
+    "React-perflogger": {
+      "original_sha1": "9110ba33a4aa70c708e9d50aeca040e6f2aefaf7",
+      "sha256": "b51eedf31353db9c9aa701c4b842ce033b8213d440e08409f746194258c044fc"
+    },
+    "React-performancecdpmetrics": {
+      "original_sha1": "d9c07c4855c5a975cc7abc482fcb086e8a87abd1",
+      "sha256": "e9c7dea8c21f762e76b2a8cd2b62619c692e5b0c55556ca80cded0f3d51b7f88"
+    },
+    "React-performancetimeline": {
+      "original_sha1": "336af57802d9cdb4ac079774007677031c891fe0",
+      "sha256": "d64a9512b114c0db2add32367be070e4a7e53c0894e2ddf2c39458170465f867"
+    },
+    "React-rendererconsistency": {
+      "original_sha1": "e8b244c284931cac80a30ce754d77f6c64e528f9",
+      "sha256": "d6889b8ed0ae1b3bce13103afcc467de470f717ea8e5fb5268f161f658297120"
+    },
+    "React-renderercss": {
+      "original_sha1": "97791244f7ff7a2a060d07acbf240261d4a0519c",
+      "sha256": "26d7b0d1c884911dff79d799eb94e1c5da0b18444adf102c51e324fd7ecdf199"
+    },
+    "React-rendererdebug": {
+      "original_sha1": "9d023ca26ed3daf60e7b7615729bb7ba6027a96a",
+      "sha256": "6ef60b1d7399876ab0e424117ac388b5b14037dff576feb50e7c402e4d85826a"
+    },
+    "React-runtimeexecutor": {
+      "original_sha1": "a5cdf5961ec221a40e6612f35bd1e23f84fd9702",
+      "sha256": "e93a9681c95550478feae1c88bafc1f490156b96ba276652733d5d5523f41daf"
+    },
+    "React-runtimescheduler": {
+      "original_sha1": "1be91f9ec0417bb69bd8dfabbe11b07147b24538",
+      "sha256": "ac4308f86134789a8bafa8282359d94449fb60e8fe80503835a271126e45d74e"
+    },
+    "React-timing": {
+      "original_sha1": "bbb861d02c9bcee3e9c08c51a38f59d27c0904ce",
+      "sha256": "dce4d48b189a39dd82a4e6ee24ab51fbd0d01a6ead269056ddcdd10bbfa9a9f5"
+    },
+    "React-utils": {
+      "original_sha1": "28c555b582a9607a938cc0f47b5a7600db42393a",
+      "sha256": "6686b1232af9ede6fee43659c493f5d3fc3a7f5980d1fd05b47d83b31a4f1988"
+    },
+    "React-viewtransitionnativemodule": {
+      "original_sha1": "3977270cf367fd1562221047e2358a26da174f2d",
+      "sha256": "afa54bf99c8387de96108cd8c2334091fb574cb362b1c6e6ae21b24bfc81c602"
+    },
+    "React-webperformancenativemodule": {
+      "original_sha1": "fb203d77856165582e519855fc13773a2855f9a6",
+      "sha256": "724ecf2997a29484d4498001cfadd874cf11521104fac15575b653f3e793391f"
+    },
+    "ReactAppDependencyProvider": {
+      "original_sha1": "bb350d1333fd459c1aabe782088419a9b8894d3a",
+      "sha256": "a7a6cb584110afe22309140fd62f2a242977e0cea5874e2b967caa0ed5c1f46c"
+    },
+    "ReactCodegen": {
+      "original_sha1": "ee0105683b5d3e759fe618e739e18e9e704d396a",
+      "sha256": "93e9bbbc673832274d43bebcdc8fbcaa48cea876a92cbdd65e7176955d528701"
+    },
+    "ReactCommon": {
+      "original_sha1": "02f6a489d5eb4ab79d7deba5cd4434e0ba351a07",
+      "sha256": "c7acfcbe91d2726f40a1656715f93f50f65c3a615dcb5f6388d7808e5b87fa22"
+    },
+    "ReactNativeDependencies": {
+      "original_sha1": "fad41554663c4b847b2e711eb7a60830753fc42e",
+      "sha256": "9cb905a96177aeea4c5f12af3e968bfc87823f84541342303f5d08e5637cbd3c"
+    },
+    "Yoga": {
+      "original_sha1": "18b74b3ade30bebc1904004dfaceae1dd02a330a",
+      "sha256": "1f0db7b6f17af72d52a5bd9980798decc43b32dc76c140bd27d70ac68f22e3d2"
+    },
+    "hermes-engine": {
+      "original_sha1": "3a609ed3a760c290fa61a0a483eefda633068391",
+      "sha256": "fa547c3e3adaa10eee5119938483e1d6bff7a10029ab6f1c48856ca569e59bc6"
+    }
+  },
+  "tokens": {
+    "@CONTAINERS@": 3,
+    "@RN_RELATIVE_TO_IOS@": 1
+  }
+}

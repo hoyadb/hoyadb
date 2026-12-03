@@ -1,0 +1,154 @@
+# Fixed task-owned -r observer only. No command dispatch, exit change or tool patch.
+require 'rbconfig'
+require 'digest/sha2'
+require 'json'
+require 'rubygems'
+
+pod_report_input_path = '__HOYADB_POD_INPUT_PATH__'
+pod_report_input_bytes = File.binread(pod_report_input_path)
+pod_report_input_sha = Digest::SHA256.hexdigest(pod_report_input_bytes)
+raise 'pod reporter input pin' unless pod_report_input_sha == '__HOYADB_POD_INPUT_SHA256__'
+pod_report_input = JSON.parse(pod_report_input_bytes)
+pod_report_source = File.realpath(__FILE__)
+raise 'pod reporter source path' unless pod_report_source == pod_report_input.fetch('reporter_path')
+raise 'pod reporter runtime' unless RUBY_DESCRIPTION == pod_report_input.fetch('ruby_description') &&
+  File.realpath(RbConfig.ruby) == pod_report_input.fetch('ruby_path')
+pod_report_baselines = {}
+pod_report_input.fetch('baseline_files').each do |path, sha|
+  raise 'pod reporter baseline path' unless File.realpath(path) == path
+  bytes = File.binread(path)
+  raise 'pod reporter baseline pin' unless Digest::SHA256.hexdigest(bytes) == sha
+  pod_report_baselines[File.basename(path)] = JSON.parse(bytes)
+end
+pod_report_catalog = pod_report_baselines.fetch('metadata-observation-input.json').fetch('expected_files')
+pod_report_additional_input = pod_report_input.fetch('additional_source_catalog')
+pod_report_additional_path = pod_report_additional_input.fetch('path')
+raise 'pod reporter additional source path' unless File.realpath(pod_report_additional_path) == pod_report_additional_path
+pod_report_additional_bytes = File.binread(pod_report_additional_path)
+raise 'pod reporter additional source pin' unless Digest::SHA256.hexdigest(pod_report_additional_bytes) == pod_report_additional_input.fetch('sha256')
+pod_report_additional = JSON.parse(pod_report_additional_bytes)
+raise 'pod reporter additional source schema' unless pod_report_additional.fetch('schema') == 'hoyadb.pod.rn-source-catalog/1'
+pod_report_additional.fetch('expected_files').each do |path, sha|
+  raise 'pod reporter additional canonical source' unless File.realpath(path) == path
+  raise 'pod reporter additional catalog conflict' if pod_report_catalog.key?(path) && pod_report_catalog.fetch(path) != sha
+end
+pod_report_catalog = pod_report_catalog.merge(pod_report_additional.fetch('expected_files'))
+pod_report_ruby_input = pod_report_input.fetch('additional_ruby_catalog')
+pod_report_ruby_path = pod_report_ruby_input.fetch('path')
+raise 'pod reporter bundled Ruby path' unless File.realpath(pod_report_ruby_path) == pod_report_ruby_path
+pod_report_ruby_bytes = File.binread(pod_report_ruby_path)
+raise 'pod reporter bundled Ruby pin' unless Digest::SHA256.hexdigest(pod_report_ruby_bytes) == pod_report_ruby_input.fetch('sha256')
+pod_report_ruby_catalog = JSON.parse(pod_report_ruby_bytes)
+raise 'pod reporter bundled Ruby schema' unless pod_report_ruby_catalog.fetch('schema') == 'hoyadb.pod.bundled-ruby-source-catalog/1'
+pod_report_ruby_catalog.fetch('expected_files').each do |path, sha|
+  raise 'pod reporter bundled Ruby canonical source' unless File.realpath(path) == path
+  raise 'pod reporter bundled Ruby catalog conflict' if pod_report_catalog.key?(path) && pod_report_catalog.fetch(path) != sha
+end
+pod_report_catalog = pod_report_catalog.merge(pod_report_ruby_catalog.fetch('expected_files'))
+pod_report_aliases = pod_report_additional.fetch('feature_aliases')
+pod_report_identities = pod_report_baselines.fetch('reviewed-identities.json')
+pod_report_identities_sha = pod_report_input.fetch('baseline_files').fetch(
+  pod_report_input.fetch('baseline_packet') + '/reviewed-identities.json')
+pod_report_source_sha = Digest::SHA256.file(pod_report_source).hexdigest
+pod_report_catalog = pod_report_catalog.merge(pod_report_source => pod_report_source_sha)
+pod_report_root = ENV.fetch('HOYADB_POD_REPORT_OUT')
+raise 'pod reporter output shape' unless File.dirname(pod_report_root) == pod_report_input.fetch('output_parent') &&
+  File.basename(pod_report_root).match?(%r{\Apod-install-[A-Za-z0-9_-]+\z})
+raise 'pod reporter canonical output' unless File.realpath(pod_report_root) == pod_report_root && File.directory?(pod_report_root)
+pod_report_path = File.join(pod_report_root, pod_report_input.fetch('report_basename'))
+raise 'pod reporter existing output' if File.exist?(pod_report_path) || File.symlink?(pod_report_path)
+pod_report_actual_specs = lambda do
+  Gem.loaded_specs.transform_values do |spec|
+    path = spec.loaded_from
+    path = File.realpath(path) if path && File.file?(path)
+    { 'version' => spec.version.to_s, 'specification_path' => path, 'gem_directory' => spec.full_gem_path }
+  end
+end
+pod_report_delta = lambda do |before, after|
+  { 'added' => after.reject { |name| before.include?(name) },
+    'removed' => before.reject { |name| after.include?(name) } }
+end
+# Warm fixed reporter operations before the unchanged official Pod dispatcher starts.
+pod_report_entry_paths = Gem.path.map(&:dup)
+JSON.generate({ 'string' => 'reporter', 'array' => [1, nil, true, false], 'map' => {} })
+pod_report_entry_specs = pod_report_actual_specs.call
+pod_report_entry_features = $LOADED_FEATURES.map(&:dup)
+raise 'pod reporter bootstrap' unless pod_report_entry_specs == pod_report_identities.fetch('bootstrap_specs')
+raise 'pod reporter gem paths' unless pod_report_entry_paths == [pod_report_input.fetch('gem_home')]
+
+at_exit do
+  pod_report_original_error = $!
+  pod_report_exit = if pod_report_original_error.nil?
+    { 'kind' => 'normal', 'status' => nil, 'exception_class' => nil }
+  elsif pod_report_original_error.is_a?(SystemExit)
+    { 'kind' => 'system_exit', 'status' => pod_report_original_error.status,
+      'exception_class' => pod_report_original_error.class.name }
+  else
+    { 'kind' => 'exception', 'status' => nil, 'exception_class' => pod_report_original_error.class.name }
+  end
+  begin
+    pod_report_exit_specs = pod_report_actual_specs.call
+    pod_report_exit_features = $LOADED_FEATURES.map(&:dup)
+    pod_report_errors = []
+    pod_report_plugins = {}
+    pod_report_manager_source = pod_report_input.fetch('gem_home') + '/gems/claide-1.1.0/lib/claide/command/plugin_manager.rb'
+    pod_report_manager_seen = pod_report_exit_features.include?(pod_report_manager_source) &&
+      !!defined?(CLAide::Command::PluginManager)
+    if pod_report_manager_seen
+      CLAide::Command::PluginManager.specifications.each do |spec|
+        path = spec.loaded_from
+        path = File.realpath(path) if path && File.file?(path)
+        pod_report_plugins[spec.name] = { 'version' => spec.version.to_s,
+          'specification_path' => path, 'gem_directory' => spec.full_gem_path }
+      end
+    end
+    pod_report_paths = Gem.path.map(&:dup)
+    JSON.generate({ 'string' => 'reporter', 'array' => [1, nil, true, false], 'map' => {} })
+    pod_report_warm_specs = pod_report_actual_specs.call
+    pod_report_warm_features = $LOADED_FEATURES.map(&:dup)
+    pod_report_record_feature = lambda do |feature, hash_known|
+      path = File.file?(feature) ? File.realpath(feature) : nil
+      expected_path = pod_report_aliases.fetch(feature, feature)
+      sha = hash_known && path == expected_path && pod_report_catalog.key?(expected_path) ? Digest::SHA256.file(path).hexdigest : nil
+      { 'feature' => feature, 'path' => path, 'sha256' => sha }
+    rescue Exception => error
+      pod_report_errors << error.class.name
+      { 'feature' => feature, 'path' => nil, 'sha256' => nil }
+    end
+    pod_report_features = (pod_report_entry_features + pod_report_exit_features + pod_report_warm_features).uniq.map do |feature|
+      pod_report_record_feature.call(feature, true)
+    end
+    pod_report_after_specs = pod_report_actual_specs.call
+    pod_report_after_features = $LOADED_FEATURES.map(&:dup)
+    (pod_report_after_features - pod_report_features.map { |feature| feature['feature'] }).each do |feature|
+      pod_report_features << pod_report_record_feature.call(feature, false)
+    end
+    pod_report = {
+      'schema' => 'hoyadb.pod.loaded-source/1', 'purpose' => pod_report_input.fetch('purpose'),
+      'ruby_description' => RUBY_DESCRIPTION, 'ruby_executable' => File.realpath(RbConfig.ruby),
+      'gem_paths' => pod_report_paths, 'input_sha256' => pod_report_input_sha,
+      'identities_sha256' => pod_report_identities_sha, 'reporter_sha256' => pod_report_source_sha,
+      'entry_specs' => pod_report_entry_specs, 'entry_features' => pod_report_entry_features,
+      'spec_snapshots' => { 'at_exit' => pod_report_exit_specs, 'warm' => pod_report_warm_specs, 'after' => pod_report_after_specs },
+      'feature_snapshots' => { 'at_exit' => pod_report_exit_features, 'warm' => pod_report_warm_features, 'after' => pod_report_after_features },
+      'loaded_features' => pod_report_features, 'loaded_plugin_specs' => pod_report_plugins,
+      'plugin_manager_observed' => pod_report_manager_seen,
+      'warm_delta' => pod_report_delta.call(pod_report_exit_features, pod_report_warm_features),
+      'collection_delta' => pod_report_delta.call(pod_report_warm_features, pod_report_after_features),
+      'original_exit' => pod_report_exit, 'collection_error_classes' => pod_report_errors,
+    }
+    # String generation avoids IO-streaming JSON. Raw facts precede offline classification.
+    pod_report_serialized = JSON.generate(pod_report)
+    File.open(pod_report_path, 'wx', 0600) { |file| file.write(pod_report_serialized); file.write("\n") }
+  rescue Exception => error
+    # Fixed stderr marker; preserve the original Pod exception/status without exit/abort.
+    begin
+      File.open(File.join(pod_report_root, 'pod-reporter-failure-local.txt'), 'wx', 0600) do |file|
+        file.write(error.class.name); file.write("\n"); file.write(error.message); file.write("\n")
+      end
+    rescue Exception
+      nil
+    end
+    STDERR.write("HOYADB_POD_REPORTER_INCOMPLETE\n") rescue nil
+  end
+end

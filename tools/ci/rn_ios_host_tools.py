@@ -96,6 +96,42 @@ def simulator_setup_facts():
             'installed_version_matches_wrapper': matched, 'first_launch_executed': False}
 
 
+# Dated user authorization is only for this exact observed pair and installed bytes.
+COMPATIBILITY_TEST_AUTHORIZATION = {'state': 'compatibility-test-authorized',
+ 'authorized_on': '2026-12-03',
+ 'scope': 'exact-1051.54-wrapper-1051.55-installed-compatibility-test'}
+COMPATIBILITY_TEST_FACTS = {'expected_version': '1051.54',
+ 'first_launch_executed': False,
+ 'installed_version': '1051.55',
+ 'installed_version_matches_wrapper': False,
+ 'metadata_bytes': 874,
+ 'metadata_sha256': 'd3c289f5476c94b1c089c757ca704c676c2e03cf6b649160de643f42b7257ded',
+ 'wrapper_sha256': '52b0b0e1d558df72146de39aa365df14d355fe07f6aac4e2ac7223d2d769ba8e'}
+COMPATIBILITY_TEST_TOOLS = {'simctl': {'bytes': 1460336,
+            'present': True,
+            'sha256': '1c780d45d0ac9e6f1daff53e3c17ca8408602c58e3fc6d555d453d5b1af1b224'},
+ 'simctl_wrapper': {'bytes': 729,
+                    'present': True,
+                    'sha256': '52b0b0e1d558df72146de39aa365df14d355fe07f6aac4e2ac7223d2d769ba8e'},
+ 'xcodebuild': {'bytes': 182752,
+                'present': True,
+                'sha256': '7521e30043289fafe6db5d4759e7b9014525887a4aff601c1b740877402fd06c'}}
+
+
+def setup_compatibility(facts, observed_tools):
+    if facts.get('installed_version_matches_wrapper') is True:
+        return 'version-match'
+    if facts != COMPATIBILITY_TEST_FACTS or observed_tools.get('tools_complete') is not True:
+        return 'blocked'
+    observed = observed_tools.get('tools', {})
+    for label, expected in COMPATIBILITY_TEST_TOOLS.items():
+        row = observed.get(label, {})
+        if ({key: row.get(key) for key in ['present', 'bytes', 'sha256']} != expected
+                or row.get('error_type') is not None):
+            return 'blocked'
+    return 'compatibility-test-authorized'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', required=True, type=Path)

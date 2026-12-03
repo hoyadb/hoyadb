@@ -135,9 +135,22 @@ class HostObservation(unittest.TestCase):
         text=(root/'.github/workflows/rn-ios-hosted-tools.yml').read_text()
         for item in ['macos-26-intel','contents: read','codex/rn-ios-hosted-20261203','persist-credentials: false','hosted-tool-observation.json']:
             self.assertIn(item,text)
-        upload=text.split('uses: actions/upload-artifact@',1)[1]
-        self.assertIn('path: ${{ runner.temp }}/hoyadb-rn-ios-tools/hosted-tool-observation.json',upload)
-        self.assertNotIn('*',upload)
+        # Inspect actual upload paths across both jobs. Text after the first
+        # upload also contains the acceptance job's unittest discovery globs.
+        import re
+        uploads=re.findall(r'uses: actions/upload-artifact@[^\n]+\n((?:        [^\n]*\n|\n)*)',text)
+        paths=[]
+        for upload in uploads:
+            selected=re.findall(r'^          path: (.+)$',upload,re.M)
+            self.assertEqual(len(selected),1)
+            self.assertNotIn('*',selected[0])
+            paths.extend(selected)
+        self.assertEqual(len(paths),4)
+        self.assertEqual(set(paths),{
+            '${{ runner.temp }}/hoyadb-rn-ios-xcode-setup/hosted-xcode-setup.json',
+            '${{ runner.temp }}/hoyadb-rn-ios-tools/hosted-tool-observation.json',
+            '${{ runner.temp }}/hoyadb-rn-ios-helpers/hosted-helper-identities.json',
+            '${{ runner.temp }}/hoyadb-rn-ios-public-report/acceptance.json'})
         for item in ['native-tools','xcodebuild','pod install','ruby --version','continue-on-error','secrets.']:
             self.assertNotIn(item,text)
 

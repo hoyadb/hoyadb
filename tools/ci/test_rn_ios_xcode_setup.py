@@ -31,7 +31,7 @@ class FirstLaunch(unittest.TestCase):
     launch=Mock()
     with self.assertRaises(ValueError):s.run(Path(name)/'new',enabled,popen=launch)
     launch.assert_not_called()
- def invoke(self,*,timeout=False,post_match=True,drift=False,worker_change=None,host_change=False):
+ def invoke(self,*,timeout=False,post_match=True,drift=False,worker_change=None,host_change=False,setup_rows=None,tool_rows=None):
   temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);root=Path(temp.name).resolve();out=root/'new';tool=root/'xcodebuild';tool.write_bytes(b'Apple pinned fixture never run')
   process=Mock(pid=1234,returncode=0)
   facts={'activation_reviewed':False,'observation_complete':True,'providers':{'fixed':{'present':True,'sha256':'a'*64}}}
@@ -46,9 +46,24 @@ class FirstLaunch(unittest.TestCase):
    return 0
   timed=timeout;process.wait.side_effect=wait
   import hashlib
-  with patch.object(s,'fresh_host',side_effect=[True,not host_change]),patch.object(s,'XCODEBUILD',tool),patch.object(s,'XCODEBUILD_SHA256',hashlib.sha256(tool.read_bytes()).hexdigest()),patch.object(s,'runtime_identity',return_value=bootstrap),patch.object(s,'provider_observation',side_effect=[facts,after]),patch.object(s,'setup_observation',side_effect=[{'installed_version_matches_wrapper':False},{'installed_version_matches_wrapper':post_match}]),patch.object(s,'tool_observation',return_value={'tools_complete':True,'tools':{}}):
+  with patch.object(s,'fresh_host',side_effect=[True,not host_change]),patch.object(s,'XCODEBUILD',tool),patch.object(s,'XCODEBUILD_SHA256',hashlib.sha256(tool.read_bytes()).hexdigest()),patch.object(s,'runtime_identity',return_value=bootstrap),patch.object(s,'provider_observation',side_effect=[facts,after]),patch.object(s,'setup_observation',side_effect=setup_rows or [{'installed_version_matches_wrapper':False},{'installed_version_matches_wrapper':post_match}]),patch.object(s,'tool_observation',return_value=tool_rows or {'tools_complete':True,'tools':{}}):
    launch=Mock(return_value=process);result=s.run(out,True,popen=launch)
   return result,launch,out,process
+ def test_authorized_exact_pair_still_requires_fresh_worker_and_retains_mismatch(self):
+  import copy,json
+  reviewed=json.loads(Path(__file__).with_name('rn_ios_hosted_reviewed_tools.json').read_bytes())
+  facts=reviewed['simulator_setup']
+  result,launch,_out,_process=self.invoke(setup_rows=[copy.deepcopy(facts),copy.deepcopy(facts)],tool_rows=reviewed)
+  self.assertTrue(result['setup_complete']);self.assertTrue(result['attempted']);self.assertTrue(result['worker_complete'])
+  self.assertEqual(result['simulator_compatibility'],'compatibility-test-authorized')
+  self.assertFalse(result['installed_version_matches_wrapper']);launch.assert_called_once()
+ def test_authorized_pair_cannot_replace_worker_cleanup_or_provider_evidence(self):
+  import copy,json
+  reviewed=json.loads(Path(__file__).with_name('rn_ios_hosted_reviewed_tools.json').read_bytes());facts=reviewed['simulator_setup']
+  for options in [{'worker_change':{'tools_unchanged':False}},{'worker_change':{'cleanup':{'cli_reaped':True,'group_absent':False,'cleanup_incomplete':True,'cleanup_errors':[]}}},{'drift':True}]:
+   with self.subTest(options=options):
+    result,_launch,_out,_process=self.invoke(setup_rows=[copy.deepcopy(facts),copy.deepcopy(facts)],tool_rows=reviewed,**options)
+    self.assertFalse(result['setup_complete'])
  def test_exact_command_once_bounded_and_home_unchanged(self):
   result,launch,_clean,process=self.invoke();self.assertTrue(result['setup_complete'])
   argv=launch.call_args.args[0];self.assertEqual(argv[0:2],['/usr/bin/sudo','-n']);self.assertEqual(argv[3:6],['-I','-B','-S']);self.assertIn('--worker',argv)

@@ -290,8 +290,10 @@ def run(out, enabled=False, popen=subprocess.Popen):
     out.mkdir(mode=0o700)
     (out / 'tmp').mkdir(mode=0o700)
     before, initial = provider_observation(), setup_observation()
+    initial_tools = tool_observation()
     write(out / 'pre-provider-observation-local.json', before)
     write(out / 'pre-setup-metadata-local.json', initial)
+    write(out / 'pre-helper-observation-local.json', initial_tools)
     require(before.get('observation_complete') is True, 'provider-observation-incomplete')
     state = {'setup_complete': False, 'activation_reviewed': False, 'runtime_acceptance': False,
              'attempted': False, 'timed_out': False, 'exit': None, 'pid': None,
@@ -346,7 +348,15 @@ def run(out, enabled=False, popen=subprocess.Popen):
         after, final, tools = provider_observation(), setup_observation(), tool_observation()
         write(out / 'post-provider-observation-local.json', after)
         write(out / 'post-helper-observation-local.json', tools)
-        state.update(provider_bytes_unchanged=before == after,
+        tool_reader = observer_module('rn_ios_host_tools')
+        disposition = tool_reader.setup_compatibility(final, tools)
+        if disposition == 'compatibility-test-authorized' and not (
+                initial == final and tool_reader.setup_compatibility(initial, initial_tools) == disposition
+                and tool_reader.shared(initial_tools) == tool_reader.shared(tools)):
+            disposition = 'blocked'
+        state.update(simulator_compatibility=disposition,
+                     simulator_compatibility_verified=disposition in ['version-match', 'compatibility-test-authorized'],
+                     provider_bytes_unchanged=before == after,
                      installed_version_matches_wrapper=final.get('installed_version_matches_wrapper') is True,
                      tools_complete=tools.get('tools_complete') is True,
                      source_unchanged=(driver == {'path': str(source), **record(source)}
@@ -359,7 +369,7 @@ def run(out, enabled=False, popen=subprocess.Popen):
         state['setup_complete'] = (not state.get('error_type') and not state.get('cleanup_error_type')
             and not state['timed_out'] and (not state['attempted'] or
                 (state['exit'] == 0 and state['supervisor_reaped'] and state['worker_complete']))
-            and all(state[key] for key in ['provider_bytes_unchanged', 'installed_version_matches_wrapper',
+            and all(state[key] for key in ['provider_bytes_unchanged', 'simulator_compatibility_verified',
                                           'tools_complete', 'source_unchanged', 'parent_environment_unchanged']))
         host, tool_reader = observer_module('rn_ios_host'), observer_module('rn_ios_host_tools')
         write(out / 'hosted-xcode-setup.json', {'setup': state, 'helpers': tool_reader.shared(tools),

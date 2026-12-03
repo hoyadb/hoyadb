@@ -1,0 +1,153 @@
+{
+  "activation_reviewed": false,
+  "candidate_commit": "874dce5c265363d1dcd8b9088d12209fc292b153",
+  "candidate_run_id": 47016492367,
+  "format": 1,
+  "harness_commit": "f8885e62f0276301e576ff0d27b5164ee9d87210",
+  "observer_sha256": "086b38faaa54dcc5c894bcd07637b68b69ee8fd528cf2d1afb57dc9aaca4aa89",
+  "parent_environment_unchanged": true,
+  "purpose": "inert-fixed-hosted-tool-identities",
+  "runtime_acceptance": false,
+  "simulator_compatibility": {
+    "authorized_on": "2026-12-03",
+    "scope": "exact-1051.54-wrapper-1051.55-installed-compatibility-test",
+    "state": "compatibility-test-authorized"
+  },
+  "simulator_setup": {
+    "expected_version": "1051.54",
+    "first_launch_executed": false,
+    "installed_version": "1051.55",
+    "installed_version_matches_wrapper": false,
+    "metadata_bytes": 874,
+    "metadata_sha256": "d3c289f5476c94b1c089c757ca704c676c2e03cf6b649160de643f42b7257ded",
+    "wrapper_sha256": "52b0b0e1d558df72146de39aa365df14d355fe07f6aac4e2ac7223d2d769ba8e"
+  },
+  "tools": {
+    "basename": {
+      "bytes": 101376,
+      "present": true,
+      "sha256": "41915bd8ab6d809900d5f17f244b1c2989b082dafc92a5bbba95231ddbc47182"
+    },
+    "bash": {
+      "bytes": 1290128,
+      "present": true,
+      "sha256": "a4c638ae036d92d55661de7d50896ec630145acaa3afeb1818ef4fc4e0ee45a7"
+    },
+    "clang": {
+      "bytes": 290664032,
+      "present": true,
+      "sha256": "bd27e506760168f19f1c82d80a6c9cdafd5fa7226f08c77b347c9d3e7cdb1028"
+    },
+    "command": {
+      "bytes": 120,
+      "present": true,
+      "sha256": "6b84445c57c474382fd4083629b8308d189e10a9a2bbd66c06b288e56b5b08a8"
+    },
+    "cp": {
+      "bytes": 152976,
+      "present": true,
+      "sha256": "48f8e2964a1866e3e734f5dbdd0949ee2f30a881540f8925d480407d1be0f3cc"
+    },
+    "curl": {
+      "bytes": 551152,
+      "present": true,
+      "sha256": "9b3d0c8eae03bd1be5e5c13c35a2464fc9a7ec719eff5deb94b2905dad25244e"
+    },
+    "env": {
+      "bytes": 102176,
+      "present": true,
+      "sha256": "6e8b85a2efe5bf44ad11302f2b7b7e8c6b2f2c94f9bf117f5d4654b79bf85271"
+    },
+    "find": {
+      "bytes": 170864,
+      "present": true,
+      "sha256": "05aa84ee15d95122cfa3de6a132ace019eb78b27da57534b5d555719c8380f7b"
+    },
+    "git": {
+      "bytes": 7604272,
+      "present": true,
+      "sha256": "492bd04fb367c1d51dce2be4eb6d6778829a3623dc4327318dfcdd81bc4fac2e"
+    },
+    "git_upload_pack": {
+      "bytes": 7604272,
+      "present": true,
+      "sha256": "492bd04fb367c1d51dce2be4eb6d6778829a3623dc4327318dfcdd81bc4fac2e"
+    },
+    "head": {
+      "bytes": 101760,
+      "present": true,
+      "sha256": "c69cbdb77c2002284176b314f595450fd61c40d67022bafe3c07125d4a9f9c03"
+    },
+    "mkdir": {
+      "bytes": 101280,
+      "present": true,
+      "sha256": "eb3b48e064031c5491bcb9a99bbf44753c9ee074d10c69d114cb4cbc236ca02c"
+    },
+    "mv": {
+      "bytes": 119248,
+      "present": true,
+      "sha256": "505ba0b74953c59dba4bab70cf316ab152ba6a3b878471aece27dda71d6be3b9"
+    },
+    "plistbuddy": {
+      "bytes": 157168,
+      "present": true,
+      "sha256": "e944ab7507887b1e19f0b54b4a79475918715d015663c276bc6f3985e10ab86e"
+    },
+    "rm": {
+      "bytes": 118992,
+      "present": true,
+      "sha256": "c12e91a60bbc9da47579b3d78275bd2e08e694833b030b41c7bcdb64f88123e7"
+    },
+    "rsync": {
+      "bytes": 916368,
+      "present": true,
+      "sha256": "ae173ea5db41d6017f117714c3cb25c9dd51903ce2a443be243efe258c08b2fc"
+    },
+    "sandbox": {
+      "bytes": 102368,
+      "present": true,
+      "sha256": "e3d7a792c58a5d3783d2f7274c82d70062393830d8cb1ded713ca554a470bd2f"
+    },
+    "sh": {
+      "bytes": 101040,
+      "present": true,
+      "sha256": "20b3611c22060628aad78e40da5e5458f969eb3429ed71e7c1a2bf0c8be9b089"
+    },
+    "simctl": {
+      "bytes": 1460336,
+      "present": true,
+      "sha256": "1c780d45d0ac9e6f1daff53e3c17ca8408602c58e3fc6d555d453d5b1af1b224"
+    },
+    "simctl_wrapper": {
+      "bytes": 729,
+      "present": true,
+      "sha256": "52b0b0e1d558df72146de39aa365df14d355fe07f6aac4e2ac7223d2d769ba8e"
+    },
+    "swiftc": {
+      "bytes": 357109424,
+      "present": true,
+      "sha256": "3fb2fc53bc6d89a96e074bead6384a540e25f7cbffec62c4f028fe24ba01540f"
+    },
+    "sysctl": {
+      "bytes": 119088,
+      "present": true,
+      "sha256": "1dd5d567600ff0b068c67f237ee3c28811406f210eb841ee863b3cc0767a07d5"
+    },
+    "tar": {
+      "bytes": 274448,
+      "present": true,
+      "sha256": "bc069dd7ef2ecea4c27ff9daa97f4ba4c5a1a41938bad8050e96bce5daa64346"
+    },
+    "tr": {
+      "bytes": 135056,
+      "present": true,
+      "sha256": "4e1228488279bbd6dc171c608f2402dd8a3b89dbe45bac13f8bfd8f1bb995b7a"
+    },
+    "xcodebuild": {
+      "bytes": 182752,
+      "present": true,
+      "sha256": "7521e30043289fafe6db5d4759e7b9014525887a4aff601c1b740877402fd06c"
+    }
+  },
+  "tools_complete": true
+}

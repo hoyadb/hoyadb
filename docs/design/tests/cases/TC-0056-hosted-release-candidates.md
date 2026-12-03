@@ -95,6 +95,36 @@ tags: [distribution, regression, security]
     sanitized receipt; raw command context and output stay local. Neither setup
     nor its mocked controls establish ordinary consumer or runtime acceptance.
 
+    **2026-12-03 user-authorized supersession of the version-match clause:**
+    The retained first-launch failures and wrapper `1051.54` / installed
+    `1051.55` observations remain historical failures under the earlier rule.
+    The user explicitly authorized a compatibility test for this exact pair,
+    bound to the reviewed wrapper, component metadata and direct simctl /
+    xcodebuild byte identities. Record a distinct
+    `compatibility-test-authorized` disposition and retain
+    `installed_version_matches_wrapper=false`; do not describe the versions
+    as matching or accept an arbitrary newer component. Missing authorization,
+    any changed identity or another pair rejects. A fresh selected first-launch
+    worker, successful owned cleanup, unchanged source/provider/tool observations
+    and the independently pinned expected record remain required. This permits
+    the compatibility test only: the 51 runtime groups, process restart, packed
+    identities and owned simulator cleanup remain unchanged. The runtime profile
+    still denies an implicit wrapper-triggered xcodebuild setup.
+
+13. Ordinary RN iOS candidate acceptance is a separate manual, default-off job
+    on the review branch. Keep the harness revision separate from the exact
+    candidate checkout. Require explicit setup and the independently pinned
+    expected tool record before any candidate payload execution; current-job
+    observations cannot enroll new expected identities. Download only the two
+    fixed artifact IDs as raw ZIPs, verify their full identities and file tables,
+    and retain the complete source/proof/graph/runtime gates in the caller.
+    The API credential is confined to metadata acquisition and the fixed-ID
+    download actions. Upload only the explicit sanitized acceptance receipt;
+    no raw log/report/map/environment directory is shared. An earlier setup or
+    preparation failure remains a failed job with an incomplete receipt.
+    A receiver close failure must also retain an incomplete outcome even when
+    all three reports validated; raw close-error detail remains local.
+
 Run the contribution, CI-tooling, packaging, native-tooling, compatibility and
 traceability checks. Report hosted/native execution and external account gates
 separately from local fixture tests.

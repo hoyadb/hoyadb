@@ -3,6 +3,11 @@ name: RN iOS hosted tool observation
 on:
   workflow_dispatch:
     inputs:
+      accept_candidate:
+        description: Run fixed candidate 47016492367 ordinary iOS consumer acceptance
+        type: boolean
+        required: false
+        default: false
       provision_selected_xcode:
         description: Prepare the selected Xcode system components on this fresh runner
         type: boolean
@@ -21,6 +26,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: rn-ios-hosted-tools
@@ -28,7 +34,7 @@ concurrency:
 
 jobs:
   observe:
-    if: github.repository == 'hoyadb/hoyadb' && github.ref == 'refs/heads/codex/rn-ios-hosted-20261203'
+    if: github.repository == 'hoyadb/hoyadb' && github.ref == 'refs/heads/codex/rn-ios-hosted-20261203' && !inputs.accept_candidate
     runs-on: macos-26-intel
     timeout-minutes: 10
     steps:
@@ -75,5 +81,139 @@ jobs:
         with:
           name: rn-ios-hosted-helpers-${{ github.sha }}-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/hoyadb-rn-ios-helpers/hosted-helper-identities.json
+          if-no-files-found: error
+          retention-days: 7
+
+  acceptance:
+    if: github.repository == 'hoyadb/hoyadb' && github.ref == 'refs/heads/codex/rn-ios-hosted-20261203' && github.event_name == 'workflow_dispatch' && inputs.accept_candidate
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: harness
+    env:
+      # Retained exact identities plus dated, exact-pair compatibility-test authorization.
+      REVIEWED_TOOLS_FILE: tools/ci/rn_ios_hosted_reviewed_tools.json
+      REVIEWED_TOOLS_SHA256: 8a624d6adbfaac8812e24dbf5d0a96b5dcbb8019b34160fe1ef6806e6f0a0bcd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: harness
+          persist-credentials: false
+          submodules: false
+          fetch-depth: 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 874dce5c265363d1dcd8b9088d12209fc292b153
+          path: candidate-source
+          persist-credentials: false
+          submodules: false
+          fetch-depth: 1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.10'
+      - name: Require explicit setup and independent reviewed expected data
+        env:
+          PROVISION_SELECTED_XCODE: ${{ inputs.provision_selected_xcode }}
+        run: |
+          python3 -B - <<'PY'
+          import hashlib,json,os,re,sys
+          from pathlib import Path
+          sys.path.insert(0,'tools/ci')
+          import rn_ios_run as recipe
+          if os.environ['PROVISION_SELECTED_XCODE']!='true':raise SystemExit('Explicit fresh-host setup required for acceptance')
+          expected=os.environ['REVIEWED_TOOLS_SHA256']
+          if not re.fullmatch('[0-9a-f]{64}',expected):raise SystemExit('Parent-reviewed post-setup SHA is not bound')
+          path=Path(os.environ['REVIEWED_TOOLS_FILE'])
+          if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:raise SystemExit('Reviewed post-setup file differs')
+          data=json.loads(path.read_bytes())
+          recipe.reviewed_setup_compatibility(data)
+          PY
+      - name: Verify pure preparation controls
+        run: |
+          python3 -B -m unittest discover -s tools/ci -p 'test_rn_ios*.py'
+          python3 -B -O -m unittest discover -s tools/ci -p 'test_rn_ios*.py'
+          python3 -B -m unittest discover -s tools/ci/rn_ios_runtime -p 'test_*.py'
+          python3 -B -O -m unittest discover -s tools/ci/rn_ios_runtime -p 'test_*.py'
+      - name: Prepare selected Xcode components on this fresh host only
+        run: python3 -I -B tools/ci/rn_ios_xcode_setup.py --provision --out "$RUNNER_TEMP/hoyadb-rn-ios-xcode-setup"
+      - name: Verify setup and compare actual data to the reviewed record
+        run: |
+          python3 -B - <<'PY'
+          import hashlib,json,os,sys
+          from pathlib import Path
+          sys.path.insert(0,'tools/ci')
+          import rn_ios_host_tools as tools
+          import rn_ios_run as recipe
+          expected_path=Path(os.environ['REVIEWED_TOOLS_FILE'])
+          if hashlib.sha256(expected_path.read_bytes()).hexdigest()!=os.environ['REVIEWED_TOOLS_SHA256']:raise SystemExit('Reviewed record drift')
+          expected=json.loads(expected_path.read_bytes())
+          setup=json.loads((Path(os.environ['RUNNER_TEMP'])/'hoyadb-rn-ios-xcode-setup/hosted-xcode-setup.json').read_bytes())
+          if setup.get('setup',{}).get('setup_complete') is not True:raise SystemExit('Fresh setup incomplete')
+          recipe.same_tools(expected,tools.shared(tools.inventory()))
+          recipe.same_setup(expected['simulator_setup'],tools.simulator_setup_facts(),expected)
+          recipe.providers()
+          # Observed data is compared only, never written into expected data.
+          PY
+      - name: Read exact official candidate API metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/ci/rn_ios_artifacts.py metadata --root "$RUNNER_TEMP/hoyadb-rn-ios-candidate"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: '15679462634'
+          repository: hoyadb/hoyadb
+          run-id: '47016492367'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/hoyadb-rn-ios-candidate/incoming/native
+          skip-decompress: true
+          digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: '15678400173'
+          repository: hoyadb/hoyadb
+          run-id: '47016492367'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/hoyadb-rn-ios-candidate/incoming/javascript
+          skip-decompress: true
+          digest-mismatch: error
+      - name: Verify raw ZIPs and extract exact separate payload roots
+        run: python3 -B tools/ci/rn_ios_artifacts.py extract --root "$RUNNER_TEMP/hoyadb-rn-ios-candidate"
+      - name: Run ordinary Pod bundle Xcode and owned simulator acceptance
+        run: |
+          python3 -B tools/ci/rn_ios_run.py \
+            --candidate-source "$GITHUB_WORKSPACE/candidate-source" \
+            --native "$RUNNER_TEMP/hoyadb-rn-ios-candidate/native" \
+            --javascript "$RUNNER_TEMP/hoyadb-rn-ios-candidate/javascript" \
+            --run-metadata "$RUNNER_TEMP/hoyadb-rn-ios-candidate/candidate-run.json" \
+            --artifact-metadata "$RUNNER_TEMP/hoyadb-rn-ios-candidate/candidate-artifacts.json" \
+            --reviewed-tools "$GITHUB_WORKSPACE/harness/$REVIEWED_TOOLS_FILE" \
+            --reviewed-tools-sha256 "$REVIEWED_TOOLS_SHA256" \
+            --out "$RUNNER_TEMP/hoyadb-rn-ios-acceptance"
+      - name: Retain the one sanitized acceptance receipt
+        if: always()
+        run: |
+          python3 -B - <<'PY'
+          import json,os,shutil
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          out=root/'hoyadb-rn-ios-public-report';out.mkdir(mode=0o700)
+          source=root/'hoyadb-rn-ios-acceptance/acceptance.json'
+          if source.is_file() and not source.is_symlink() and source.resolve(strict=True)==source:
+              # This is the caller's explicit public_result receipt, never its
+              # raw acceptance-local.json, receiver data, maps, env or logs.
+              shutil.copyfile(source,out/'acceptance.json')
+          else:
+              (out/'acceptance.json').write_text(json.dumps({'format':1,'ok':False,'candidate_run_id':47016492367,
+                  'candidate_commit':'874dce5c265363d1dcd8b9088d12209fc292b153','harness_commit':os.environ['GITHUB_SHA'],
+                  'preparation_incomplete':True},sort_keys=True)+'\n')
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rn-ios-acceptance-47016492367-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hoyadb-rn-ios-public-report/acceptance.json
           if-no-files-found: error
           retention-days: 7

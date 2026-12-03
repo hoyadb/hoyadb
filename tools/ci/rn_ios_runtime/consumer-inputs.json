@@ -1,0 +1,14 @@
+{
+  "authored_migration": "TC17.2",
+  "conformance_each_engine": 16,
+  "expected_all_cases": 51,
+  "files": {
+    "conformance.mjs": "a758e996b0c838f4732a4468e6cf1efabb07a00bd27e4285c11cd7be0ad8be29",
+    "guards.mjs": "908113709901dfb97e83b78aed3a21b7d2ebcc4014243a943cb91be1aea95cc3",
+    "index.js": "8e3f34a81f83721eb45458163b5422e8a258ef3fc51c67eb4a598be00107d548",
+    "mixed.mjs": "519e2066375055ddedcac604c3a7ea9dc97e097edb79d297e0ca77dfe4d687b5",
+    "retained.mjs": "03b2c650bea9c17c465c782411fb2adb6c881f0c2e6f83d3006917edbd1c5f48",
+    "walkthrough.mjs": "34190a8bad4f74dd8152128296322b0dc471412e8112ae754fa7df9537846590"
+  },
+  "walkthrough_protected": 15
+}
