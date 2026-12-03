@@ -87,9 +87,12 @@ def simulator_setup_facts():
     raw, info = read(wrapper), read(metadata)
     matches = re.findall(rb'^EXPECTED_VERSION="([0-9.]{1,32})"$', raw, re.M)
     version = plistlib.loads(info).get('CFBundleVersion')
-    matched = len(matches) == 1 and isinstance(version, str) and matches[0].decode('ascii') == version
+    expected = matches[0].decode('ascii') if len(matches) == 1 else None
+    installed = version if isinstance(version, str) and re.fullmatch(r'[0-9.]{1,32}', version) else None
+    matched = expected is not None and installed is not None and expected == installed
     return {'wrapper_sha256': hashlib.sha256(raw).hexdigest(),
             'metadata_sha256': hashlib.sha256(info).hexdigest(), 'metadata_bytes': len(info),
+            'expected_version': expected, 'installed_version': installed,
             'installed_version_matches_wrapper': matched, 'first_launch_executed': False}
 
 
