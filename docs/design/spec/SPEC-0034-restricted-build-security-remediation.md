@@ -5,7 +5,7 @@ type: spec
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-10-25
-updated: 2026-12-02
+updated: 2026-12-03
 parents: [ARC-0002]
 satisfies: [REQ-0046]
 depends_on: [ADR-0035, SPEC-0033, DEF-0028, ADR-0039]
@@ -54,6 +54,15 @@ tags: [sdk, security, build-tooling, dependency-integrity]
    LZ4 entry points in the selected workflow. A property name or missing cache
    directory alone is not proof; if a reachable path remains, keep the gate
    open and propose the smallest compatible correction.
+   Class-load detection targets the relocated jpountz, CompressionUtil,
+   PersistentMapWal and CompressedAppendableFile families; retain conservative
+   LazyStorage/AppendableLazyStorage detection. Loading plain snapshot/data
+   externalizers does not itself establish an LZ4 invocation. The
+   [guard guide's exact two-compiler review](../../../packages/react-native/tools/security/README.md#lz4-class-load-predicate-sr-21)
+   covers the Gradle-embedded 2.2.21 and candidate 2.4.21 bytes and their plain
+   DataOutputStream snapshot path. Its static-reference evidence does not
+   replace actual workflow capture, the positive control or exact graph
+   approval, and makes no claim about arbitrary compiler versions.
    Pin and record the Kotlin execution strategy and every compiling JVM being
    observed. Use existing JDK observation facilities such as class-load logging
    or JFR, not a newly downloaded agent. The path-enabling control must prove

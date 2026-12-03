@@ -24,8 +24,12 @@ LZ4_ENTRY_PREFIXES = (
     'org/jetbrains/kotlin/com/intellij/util/CompressionUtil',
     'org/jetbrains/kotlin/com/intellij/util/io/PersistentMapWal',
     'org/jetbrains/kotlin/com/intellij/util/io/CompressedAppendableFile',
-    'org/jetbrains/kotlin/incremental/storage/',
-    'org/jetbrains/kotlin/incremental/classpathDiff/',
+)
+# Persistent-map construction remains conservative; plain snapshot/data externalizers
+# in these packages are not themselves LZ4 entry points (see README's two-compiler review).
+LZ4_STORAGE_CLASSES = (
+    'org/jetbrains/kotlin/incremental/storage/LazyStorage',
+    'org/jetbrains/kotlin/incremental/storage/AppendableLazyStorage',
 )
 
 
@@ -225,7 +229,8 @@ def check_observed_jvms(observations, required_roles, native_inventory=None, nat
                 out.add(Violation(role, NATIVE_COMPRESSION))
         for name in o.get('classes_loaded') or []:
             internal = name.replace('.', '/')
-            if internal.startswith(LZ4_ENTRY_PREFIXES):
+            if internal.startswith(LZ4_ENTRY_PREFIXES) or any(
+                    internal == storage or internal.startswith(storage + '$') for storage in LZ4_STORAGE_CLASSES):
                 out.add(Violation(role, 'vulnerable LZ4 entry point: ' + internal))
         cached = []
         for lib in o.get('native_libraries_loaded') or []:

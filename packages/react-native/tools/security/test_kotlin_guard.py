@@ -173,6 +173,67 @@ class ObservedJvms(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIn('vulnerable LZ4 entry point', ' '.join(v.setting for v in result.violations))
 
+    def test_plain_snapshot_and_data_externalizers_are_not_lz4_entry_points(self):
+        # Both reviewed compilers serialize these snapshots through plain DataOutputStream.
+        # These are synthetic capture inputs, not evidence that an actual compiler ran.
+        loaded = [
+            'org/jetbrains/kotlin/incremental/classpathDiff/ClasspathEntrySnapshotter',
+            'org/jetbrains/kotlin/incremental/classpathDiff/ClasspathEntrySnapshotExternalizer',
+            'org/jetbrains/kotlin/incremental/classpathDiff/ClasspathEntrySnapshot',
+            'org/jetbrains/kotlin/incremental/classpathDiff/ClassSnapshotExternalizer',
+            'org/jetbrains/kotlin/incremental/storage/ExternalizersKt',
+            'org/jetbrains/kotlin/incremental/storage/StringExternalizer',
+            'org/jetbrains/kotlin/incremental/storage/LinkedHashMapExternalizer',
+            'org/jetbrains/kotlin/incremental/storage/CollectionExternalizerForPersistentHashMap',
+        ]
+        observation = self.jvm(classes_loaded=loaded[:])
+        result = G.check_observed_jvms([observation], ['kotlin-compiler'])
+        self.assertTrue(result.ok, result.violations)
+        self.assertEqual(observation['classes_loaded'], loaded)
+
+    def test_each_affected_family_rejects_alone_and_with_plain_snapshots(self):
+        affected = [
+            'org/jetbrains/kotlin/net/jpountz/lz4/LZ4Factory',
+            'org/jetbrains/kotlin/net/jpountz/lz4/LZ4JavaSafeCompressor',
+            'org/jetbrains/kotlin/net/jpountz/lz4/LZ4JNI',
+            'org/jetbrains/kotlin/net/jpountz/util/Native',
+            'org/jetbrains/kotlin/com/intellij/util/CompressionUtil',
+            'org/jetbrains/kotlin/com/intellij/util/io/PersistentMapWal',
+            'org/jetbrains/kotlin/com/intellij/util/io/CompressedAppendableFile',
+            'org/jetbrains/kotlin/incremental/storage/LazyStorage',
+            'org/jetbrains/kotlin/incremental/storage/AppendableLazyStorage',
+        ]
+        plain = 'org/jetbrains/kotlin/incremental/classpathDiff/ClasspathEntrySnapshotExternalizer'
+        for name in affected:
+            for loaded in ([name], [plain, name], [name.replace('/', '.')]):
+                with self.subTest(loaded=loaded):
+                    observation = self.jvm(classes_loaded=loaded[:])
+                    result = G.check_observed_jvms([observation], ['kotlin-compiler'])
+                    self.assertFalse(result.ok)
+                    self.assertIn('vulnerable LZ4 entry point: ' + name,
+                                  [v.setting for v in result.violations])
+                    self.assertEqual(observation['classes_loaded'], loaded)
+
+    def test_persistent_storage_nested_names_remain_conservatively_rejected(self):
+        # Neither reviewed JAR defines nested classes here. Synthetic names exercise
+        # the conservative nested-name rule without inventing an observed definition.
+        for owner in ['LazyStorage', 'AppendableLazyStorage']:
+            name = 'org/jetbrains/kotlin/incremental/storage/' + owner + '$SyntheticControl'
+            result = G.check_observed_jvms([self.jvm(classes_loaded=[name])], ['kotlin-compiler'])
+            self.assertFalse(result.ok)
+            self.assertIn('vulnerable LZ4 entry point: ' + name, [v.setting for v in result.violations])
+
+    def test_plain_snapshot_does_not_replace_capture_or_effective_settings(self):
+        loaded = ['org/jetbrains/kotlin/incremental/classpathDiff/ClasspathEntrySnapshotExternalizer']
+        for override in ({'capture': {}}, {'capture': {'class_load': True, 'native_load': False}},
+                         {'system_properties': {}}, {'input_arguments': None}, {'environment': None},
+                         {'execution_strategy': 'daemon'},
+                         {'system_properties': {'idea.use.native.compression': 'true'}},
+                         {'native_libraries_loaded': [{'name': 'unknown', 'sha256': 'c' * 64}]}):
+            with self.subTest(override=override):
+                result = G.check_observed_jvms([self.jvm(classes_loaded=loaded, **override)], ['kotlin-compiler'])
+                self.assertFalse(result.ok)
+
     def test_native_library_must_match_reviewed_inventory(self):
         inventory = {'jansi-mac-x86_64': 'b' * 64}
         ok = G.check_observed_jvms([self.jvm(native_libraries_loaded=[{'name': 'jansi-mac-x86_64', 'sha256': 'b' * 64}])],
