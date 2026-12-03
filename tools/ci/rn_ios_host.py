@@ -74,10 +74,13 @@ def macho(raw):
     return {'cpu': cpu, 'filetype': kind, 'imports': imports, 'identity': identity}
 
 
-def import_label(name):
+def import_label(name, canonical=None):
     if name.startswith(('/usr/lib/', '/System/Library/')) and '..' not in Path(name).parts: return 'system'
     for label, path in PROVIDERS.items():
-        if name == str(path): return label
+        if name == str(path) and (canonical is None or label in canonical): return label
+    if canonical is not None:
+        for label, path in canonical.items():
+            if name == str(path): return label
     raise ValueError('unreviewed-import')
 
 
@@ -106,7 +109,7 @@ def public_metadata(fields):
     if isinstance(url, str):
         try:
             parsed = urllib.parse.urlsplit(url)
-            allowed = [('ftp.gnu.org', '/gnu/gmp/'), ('gmplib.org', '/download/gmp/'),
+            allowed = [('ftp.gnu.org', '/gnu/gmp/'), ('ftpmirror.gnu.org', '/gmp/'), ('gmplib.org', '/download/gmp/'),
                        ('github.com', '/yaml/libyaml/'), ('github.com', '/openssl/openssl/'),
                        ('openssl.org', '/source/'), ('www.openssl.org', '/source/')]
             if (len(url) <= 512 and parsed.scheme == 'https' and parsed.port is None
@@ -142,18 +145,41 @@ def formula_metadata(label, canonical):
     return {'files': hashes, 'public': public_metadata(result)}
 
 
+def provider_paths():
+    """Resolve only the four fixed aliases, never an observed import pathname."""
+    result = {}
+    for label, selected in PROVIDERS.items():
+        try:
+            canonical = selected.resolve(strict=True)
+            relative = canonical.relative_to(CELLAR / FORMULAE[label])
+            if (len(relative.parts) == 3 and relative.parts[1] == 'lib'
+                    and re.fullmatch('[0-9][A-Za-z0-9._+-]{0,63}', relative.parts[0])
+                    and canonical.is_file()):
+                result[label] = canonical
+        except (OSError, ValueError): pass
+    return result
+
+
 def observe_providers():
     result = {'activation_reviewed': False, 'observation_complete': True, 'providers': {}}
+    canonical_paths = provider_paths()
     for label, selected in PROVIDERS.items():
         fact = {'present': False}
         try:
-            canonical = selected.resolve(strict=True)
-            require(canonical.is_relative_to(CELLAR) and canonical.is_file(), 'provider-location')
+            require(label in canonical_paths, 'provider-location')
+            canonical = canonical_paths[label]
             raw = read(canonical)
             fact.update(present=True, selected=str(selected), canonical=str(canonical), sha256=digest(raw), bytes=len(raw))
             parsed = macho(raw)
             fact['macho'] = parsed
-            fact['import_labels'] = [import_label(name) for name in parsed['imports']]
+            fact['import_labels'], unknown = [], []
+            for name in parsed['imports']:
+                try: fact['import_labels'].append(import_label(name, canonical_paths))
+                except ValueError:
+                    fact['import_labels'].append('unknown'); unknown.append(digest(name.encode('ascii')))
+            fact['unclassified_import_sha256'] = unknown
+            fact['unclassified_import_count'] = len(unknown)
+            if unknown: result['observation_complete'] = False
             fact['metadata'] = formula_metadata(label, canonical)
         except (OSError, ValueError, UnicodeError, KeyError) as error:
             result['observation_complete'] = False; fact['error_type'] = type(error).__name__
@@ -165,7 +191,7 @@ def sanitize(result):
     shared = {key: result[key] for key in ['activation_reviewed', 'observation_complete']}
     shared['providers'] = {}
     for label, fact in result['providers'].items():
-        row = {key: fact[key] for key in ['present', 'sha256', 'bytes', 'error_type'] if key in fact}
+        row = {key: fact[key] for key in ['present', 'sha256', 'bytes', 'error_type', 'unclassified_import_count', 'unclassified_import_sha256'] if key in fact}
         if 'macho' in fact:
             row.update(cpu=fact['macho']['cpu'], filetype=fact['macho']['filetype'],
                        imports=fact.get('import_labels', []), metadata=fact.get('metadata', {}))

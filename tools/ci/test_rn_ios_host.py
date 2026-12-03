@@ -46,7 +46,7 @@ class HostObservation(unittest.TestCase):
 
     def test_observation_never_executes_or_auto_approves(self):
         with tempfile.TemporaryDirectory() as name:
-            root=Path(name).resolve(); p=root/'lib.dylib';p.write_bytes(macho(str(p)))
+            root=Path(name).resolve(); lib=root/'gmp/1.0/lib';lib.mkdir(parents=True);p=lib/'lib.dylib';p.write_bytes(macho(str(p)))
             with patch.object(h,'CELLAR',root),patch.object(h,'PROVIDERS',{'gmp':p}),patch.object(h,'formula_metadata',return_value={}):
                 result=h.observe_providers()
             self.assertFalse(result['activation_reviewed'])
@@ -59,6 +59,31 @@ class HostObservation(unittest.TestCase):
             with patch.object(h,'PROVIDERS',{'gmp':p}):result=h.observe_providers()
             self.assertFalse(result['observation_complete'])
             self.assertFalse(result['providers']['gmp']['present'])
+
+    def test_fixed_canonical_crypto_import_is_compared_without_cellar_discovery(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name).resolve();lib=root/'openssl@3/3.6.3/lib';lib.mkdir(parents=True)
+            crypto=lib/'libcrypto.3.dylib';ssl=lib/'libssl.3.dylib'
+            crypto.write_bytes(macho('/usr/lib/libSystem.B.dylib'));ssl.write_bytes(macho(str(crypto)))
+            selected=root/'opt';selected.mkdir();(selected/'crypto').symlink_to(crypto);(selected/'ssl').symlink_to(ssl)
+            with patch.object(h,'CELLAR',root),patch.object(h,'PROVIDERS',{'crypto':selected/'crypto','ssl':selected/'ssl'}),patch.object(h,'formula_metadata',return_value={}):
+                result=h.observe_providers()
+            self.assertTrue(result['observation_complete'])
+            self.assertEqual(result['providers']['ssl']['import_labels'],['crypto'])
+
+    def test_unknown_import_retains_hash_and_count_without_raw_path(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name).resolve();lib=root/'gmp/6.3.0/lib';lib.mkdir(parents=True);p=lib/'libgmp.10.dylib'
+            p.write_bytes(macho('/PRIVATE_UNREVIEWED/image.dylib'))
+            with patch.object(h,'CELLAR',root),patch.object(h,'PROVIDERS',{'gmp':p}),patch.object(h,'formula_metadata',return_value={}):result=h.observe_providers()
+            shared=h.sanitize(result)
+            self.assertFalse(shared['observation_complete']);self.assertEqual(shared['providers']['gmp']['unclassified_import_count'],1)
+            self.assertEqual(len(shared['providers']['gmp']['unclassified_import_sha256'][0]),64)
+            self.assertNotIn('PRIVATE_UNREVIEWED',str(shared))
+
+    def test_primary_gnu_formula_download_url_is_kept_without_inventing_mirror(self):
+        fields={'version':'6.3.0','license':'LGPL-3.0-or-later OR GPL-2.0-or-later','source_url':'https://ftpmirror.gnu.org/gmp/gmp-6.3.0.tar.xz','source_sha256':'a'*64}
+        self.assertEqual(h.public_metadata(fields).get('source_url'),fields['source_url'])
 
     def test_path_replacement_after_open_never_binds_old_bytes_to_new_identity(self):
         with tempfile.TemporaryDirectory() as name:

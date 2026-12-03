@@ -73,6 +73,11 @@ tags: [distribution, regression, security]
     selection and unexpected non-system provider imports fail closed. Replacing
     a provider pathname after opening it
     must reject instead of associating old bytes with the replacement's identity.
+    Compare canonical imports only against the resolved targets of the four fixed
+    provider aliases; never resolve an unrecognized import. Keep unknown import
+    counts and hashes without sharing their raw names. Hash the fixed OS/Xcode
+    helper list without execution, reject unlisted alias targets, and observe
+    simulator wrapper/version agreement without running first-launch setup.
     Upload only the named sanitized JSON: hashes, counts, fixed provider labels
     and validated public source/version/license fields. Credentials, private or
     malformed URLs, raw local paths and complete receipts/formulas remain local.

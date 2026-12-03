@@ -50,8 +50,13 @@ can run on the review branch before that workflow exists on main. Its
 [inert reader](../../tools/ci/rn_ios_host.py) obtains the pinned official Ruby
 3.4.9 archive as data, and reads only the four named GMP, libyaml and OpenSSL
 imports plus their selected Homebrew receipt/formula and OS/Xcode/SDK metadata.
+Provider imports may match the exact canonical targets of those four fixed
+aliases. Unknown imports retain only counts and hashes in shared evidence.
+The [helper reader](../../tools/ci/rn_ios_host_tools.py) also hashes the fixed
+OS/Xcode helpers used by the reviewed recipes, and compares simulator wrapper
+metadata without executing first-launch setup.
 It neither extracts nor activates Ruby, CocoaPods, packages, compilers or devices.
-The single uploaded JSON contains hashes, fixed provider labels and validated
+The two named uploaded JSON records contain hashes, fixed labels and validated
 public source/version/license metadata; raw local paths and complete metadata
 remain job-local.
 Unknown providers or malformed metadata cannot become approval. This observation
