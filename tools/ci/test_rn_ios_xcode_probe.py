@@ -48,6 +48,25 @@ class ShortXcodeProbe(unittest.TestCase):
             self.assertNotIn('(subpath "/Users/runner/.swiftpm', command['profile'])
             self.assertNotIn('npm', command['argv']); self.assertNotIn('pod', command['argv'])
 
+    def test_manifest_module_cache_is_owned_xcode_child_only_without_policy_change(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name).resolve();project=root/'project';project.mkdir()
+            boundary={'default_temp':root/'default-temp','manifest_cache':root/'manifest-cache'}
+            env=probe.environment(root,{'HOME':'/Users/runner','SWIFTPM_MODULECACHE_OVERRIDE':'PRIVATE'})
+            self.assertNotIn('SWIFTPM_MODULECACHE_OVERRIDE',env)
+            env['SWIFTPM_MODULECACHE_OVERRIDE']='PRIVATE'
+            before=copy.deepcopy(env)
+            with mock.patch.object(Path,'resolve',autospec=True,side_effect=lambda path,**kw:path):
+                command=probe.plan(root,project,env,boundary)
+            self.assertEqual(env,before)
+            self.assertEqual(command['environment'],{**env,'SWIFTPM_MODULECACHE_OVERRIDE':str(root/'swift')})
+            self.assertEqual(command['environment']['HOME'],'/Users/runner')
+            self.assertTrue((root/'swift').is_dir())
+            self.assertIn('(subpath "'+str(root/'swift')+'")',command['profile'])
+            self.assertNotIn('(subpath "/Users/runner")',command['profile'])
+            self.assertEqual(command['seconds'],300)
+            self.assertEqual(command['argv'][command['argv'].index('-jobs')+1],'2')
+
     def test_environment_preserves_home_and_does_not_inherit_overrides(self):
         parent = {'HOME': '/Users/runner', 'TMPDIR': 'PRIVATE', 'PATH': 'PRIVATE',
                   'XDG_CONFIG_HOME': 'PRIVATE', 'SWIFTPM_MODULECACHE_OVERRIDE': 'PRIVATE'}

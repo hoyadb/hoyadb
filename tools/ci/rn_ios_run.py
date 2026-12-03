@@ -472,6 +472,8 @@ def xcode_plan(root, app, env, boundary, staged):
     policy=profile([path.resolve(strict=True) for name,path in host_tools.TOOLS.items() if name not in ['simctl','simctl_wrapper']],
       [*[root/name for name in ['derived','packages','package-cache','clang','swift','cache-root','build.xcresult','tmp','logs']],
        app/'ios',boundary['default_temp'],boundary['manifest_cache']],Path(env['HOME']),RUBY,xcode=True)
+    # ManifestLoader consumes this cache override before app build settings.
+    env={**env,'SWIFTPM_MODULECACHE_OVERRIDE':str(root/'swift')}
     return command(root,'xcode',argv,app/'ios',env,policy,1800,outputs=[output/name for name in ['HoyaConsumer','Info.plist','main.jsbundle']],inputs=[staged],predecessors=['staged-bundle']),output
 
 

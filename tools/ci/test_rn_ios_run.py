@@ -16,6 +16,31 @@ class FixedRunner(unittest.TestCase):
         self.assertTrue({'DYLD_INSERT_LIBRARIES','RUBYOPT','NODE_OPTIONS'}.isdisjoint(env))
         self.assertEqual(parent['PATH'],'PRIVATE')
 
+    def test_xcode_manifest_cache_routes_only_child_env_to_existing_owned_swift_root(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name).resolve();app=root/'app'
+            parent={'HOME':'/Users/runner','SWIFTPM_MODULECACHE_OVERRIDE':'PRIVATE',
+                    'SWIFTPM_TESTS_MODULECACHE':'PRIVATE','CLANG_MODULE_CACHE_PATH':'PRIVATE'}
+            with mock.patch.dict(r.os.environ,parent,clear=True):
+                env=r.environment(root,root/'node',r.RUBY)
+            self.assertTrue({'SWIFTPM_MODULECACHE_OVERRIDE','SWIFTPM_TESTS_MODULECACHE','CLANG_MODULE_CACHE_PATH'}.isdisjoint(env))
+            env['SWIFTPM_MODULECACHE_OVERRIDE']='PRIVATE';before=copy.deepcopy(env)
+            boundary={'default_temp':root/'default-temp','manifest_cache':root/'manifest-cache'}
+            with mock.patch.object(Path,'resolve',autospec=True,side_effect=lambda path,**kw:path):
+                command,output=r.xcode_plan(root,app,env,boundary,app/'main.jsbundle')
+            self.assertEqual(env,before)
+            self.assertEqual(command['environment'],{**env,'SWIFTPM_MODULECACHE_OVERRIDE':str(root/'swift')})
+            self.assertEqual(command['environment']['HOME'],parent['HOME'])
+            self.assertTrue((root/'swift').is_dir())
+            self.assertEqual(command['seconds'],1800)
+            self.assertIn('(deny network*)',command['profile'])
+            self.assertIn('(subpath "'+str(root/'swift')+'")',command['profile'])
+            self.assertNotIn('(subpath "/Users/runner")',command['profile'])
+            self.assertIn('CLANG_MODULE_CACHE_PATH='+str(root/'clang'),command['argv'])
+            self.assertIn('SWIFT_MODULECACHE_PATH='+str(root/'swift'),command['argv'])
+            self.assertEqual(command['argv'][command['argv'].index('-jobs')+1],'2')
+            self.assertEqual(output,root/'derived/Build/Products/Debug-iphonesimulator/HoyaConsumer.app')
+
     def test_profile_keeps_network_and_global_configuration_denials(self):
         profile=r.profile([Path('/tmp/node')],[Path('/tmp/owned')],Path('/Users/runner'),Path('/tmp/ruby'))
         for value in ['(deny network*)','/Users/runner/.curlrc','/Users/runner/.netrc','/etc/gemrc','/Users/runner/.bundle','/tmp/ruby/etc/gemrc']:

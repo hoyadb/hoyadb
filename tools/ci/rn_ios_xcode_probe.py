@@ -66,6 +66,8 @@ def plan(root, project, env, boundary):
         [*[root / name for name in ['derived', 'packages', 'package-cache', 'clang', 'swift', 'cache-root',
                                    'build.xcresult', 'tmp', 'logs']],
          project, boundary['default_temp'], boundary['manifest_cache']], Path(env['HOME']), recipe.RUBY, xcode=True)
+    # ManifestLoader consumes this cache override before app build settings.
+    env = {**env, 'SWIFTPM_MODULECACHE_OVERRIDE': str(root / 'swift')}
     return recipe.command(root, 'xcode-probe', argv, project, env, policy, 300,
                           outputs=[output / name for name in ['ShortProbe', 'Info.plist']])
 

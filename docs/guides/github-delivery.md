@@ -188,6 +188,19 @@ This adds no subprocess, log-derived filesystem access, permission, cache or
 HOME change and grants no helper execution. It does not assert that a public
 SwiftPM revision equals Xcode's embedded implementation.
 
+Both Xcode child plans select `SWIFTPM_MODULECACHE_OVERRIDE` as the existing
+owned `swift` cache directory. The pinned public `ManifestLoader.swift` reads
+this environment value, passes it as `-module-cache-path`, and includes it in
+the compiled manifest's inner sandbox writable directories. App build settings
+alone do not select this manifest-loader environment value. The plans copy the
+minimal child environment and replace a supplied override; HOME and the caller's
+environment stay unchanged. No write root or helper is added, and Pod, Metro,
+Hermes and runtime environments are unaffected. This is a source-backed cache
+routing hypothesis following the observed `.swiftmodule` open denials in short
+run 47086762205; the denied absolute path and embedded source equivalence remain
+unknown. Require a successful short hosted build before retrying ordinary RN
+acceptance, and retain every original acceptance gate.
+
 The release AAR explicitly selects the four existing Android builder ABIs:
 `x86_64`, `arm64-v8a`, `armeabi-v7a` and `x86`. This preserves the existing
 consumer's four-ABI configuration. Each slice retains provider/source, export,

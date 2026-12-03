@@ -180,6 +180,14 @@ tags: [distribution, regression, security]
     reject malformed enum, integer, boolean and identity fields. Keep lexical
     configured-root matching separate from filesystem access. Same-line
     permission/known-role relations establish no cause or permission grant.
+    In both short and ordinary Xcode plans, copy the child environment and set
+    `SWIFTPM_MODULECACHE_OVERRIDE` to the already created/writable owned `swift`
+    directory; a supplied override cannot redirect it. Keep HOME, caller env,
+    arguments, profile, directories, helpers and budgets unchanged. The minimal
+    environments for Pod, Metro, Hermes and runtime remain unaffected. Bind the
+    cache-only choice to the pinned public ManifestLoader environment/argument/
+    inner-sandbox source; qualify embedded source equivalence and require actual
+    short-build success before the next ordinary acceptance attempt.
     Diagnostic completion never counts as candidate, RN runtime or publication
     acceptance, and the historical failed ordinary runs remain failed evidence.
 
