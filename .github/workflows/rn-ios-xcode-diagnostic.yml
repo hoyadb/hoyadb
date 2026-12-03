@@ -1,0 +1,58 @@
+name: RN iOS tiny Xcode diagnostic
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_diagnostic:
+        description: Run the tiny first-party local-package diagnostic only
+        type: boolean
+        required: false
+        default: false
+      provision_selected_xcode:
+        description: Prepare selected Xcode components on this fresh runner
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rn-ios-tiny-xcode-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  diagnostic:
+    if: github.repository == 'hoyadb/hoyadb' && github.ref == 'refs/heads/codex/rn-ios-hosted-20261203' && github.event_name == 'workflow_dispatch' && inputs.run_diagnostic && inputs.provision_selected_xcode
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+          fetch-depth: 1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.10'
+      - name: Verify pure diagnostic and setup controls
+        run: |
+          python3 -B -m unittest discover -s tools/ci -p 'test_rn_ios_xcode_probe.py'
+          python3 -O -B -m unittest discover -s tools/ci -p 'test_rn_ios_xcode_probe.py'
+          python3 -B -m unittest discover -s tools/ci -p 'test_rn_ios_xcode_setup.py'
+          python3 -O -B -m unittest discover -s tools/ci -p 'test_rn_ios_xcode_setup.py'
+      - name: Prepare selected Xcode components on this fresh host only
+        run: python3 -I -B tools/ci/rn_ios_xcode_setup.py --provision --out "$RUNNER_TEMP/hoyadb-rn-ios-xcode-setup"
+      - name: Run the fixed short Xcode diagnostic
+        run: python3 -B tools/ci/rn_ios_xcode_probe.py run --diagnostic --out "$RUNNER_TEMP/hoyadb-rn-ios-xcode-diagnostic"
+      - name: Retain only the re-sanitized diagnostic receipt
+        if: always()
+        run: python3 -B tools/ci/rn_ios_xcode_probe.py retain --out "$RUNNER_TEMP/hoyadb-rn-ios-xcode-diagnostic"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rn-ios-tiny-xcode-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hoyadb-rn-ios-xcode-public/diagnostic.json
+          if-no-files-found: error
+          retention-days: 7

@@ -144,6 +144,24 @@ tags: [distribution, regression, security]
     containing private messages/paths/URLs and unexpected fields must share none
     of that text. Preserve all original execution and acceptance checks.
 
+14. The separate short Xcode diagnostic is manual and defaults off. Require the
+    unchanged fresh selected setup, exact reviewed identities and authorized
+    compatibility pair. Build only the tracked first-party app and local Swift
+    package, with no external package or native-container acquisition, no Pod,
+    Ruby or npm operation and no simulator launch. Keep HOME unchanged, the
+    ordinary cache boundary and write/network profile, two workers, a fixed
+    300-second build and the existing owned supervisor/finite cleanup. Missing
+    outputs, timeout, nonzero exit, incomplete cleanup or input drift remain
+    incomplete. Do not change permission roots to make this diagnostic pass.
+    Re-sanitize its public receipt and fixed scalar console rows: only bounded
+    execution facts and stream identities/labels/codes, plus strict booleans for
+    absolute SwiftPM user configuration/security/cache/repository path categories
+    bound to public primary path declarations. Reject path lookalikes, other
+    homes, URLs, malformed fields and private text. Unreadable/changed logs stay
+    unknown; matches are observations, not a cause or proof of reproduction.
+    Diagnostic completion never counts as candidate, RN runtime or publication
+    acceptance, and the historical failed ordinary runs remain failed evidence.
+
 Run the contribution, CI-tooling, packaging, native-tooling, compatibility and
 traceability checks. Report hosted/native execution and external account gates
 separately from local fixture tests.

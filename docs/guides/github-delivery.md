@@ -128,6 +128,30 @@ Python GET returned 403 while ordinary curl reached 200 on the same first fixed
 container; the server's reason remains unknown. Earlier failed runs remain
 failed evidence. No acquisition result establishes platform acceptance.
 
+The separate manual [tiny Xcode diagnostic](../../.github/workflows/rn-ios-xcode-diagnostic.yml)
+defaults off and requires explicit fresh selected-Xcode setup. Its
+[runner](../../tools/ci/rn_ios_xcode_probe.py) runs a build of one tracked
+first-party Swift app and local Swift package for a generic Intel simulator,
+with a 300-second limit and two workers. It acquires no npm, Ruby, gem, Pod or native-container inputs and launches
+no simulator. It reuses the ordinary recipe's exact selected tool/metadata/provider
+checks, the authorized 1051.54/1051.55 compatibility test, unchanged HOME, cache
+boundary, network denial, owned process supervisor and finite cleanup. Project,
+build, result, package and module-cache outputs are task-owned. No configuration,
+security or repository directory receives a new write grant.
+
+Only a re-sanitized `diagnostic.json` and three fixed scalar console rows are
+shared. In addition to the existing bounded Xcode stream facts, strict booleans
+identify absolute-path mentions of SwiftPM user configuration, security, cache
+and repository locations. Their [primary path declarations](../../tools/ci/rn_ios_xcode_probe/swiftpm-path-sources.json)
+are bound to exact public SwiftPM source files; this does not establish that
+Xcode's embedded implementation equals that revision. Matches describe the
+scanned log prefix; they prove neither a cause nor an access attempt. Unknown or
+changed logs stay unknown. This isolates a small local-package build following
+the permission/package-resolution labels in run 47067345441; it does not assert
+reproduction of the ordinary consumer failure. Diagnostic completion establishes
+no RN runtime, candidate, release or publication acceptance. Earlier failures and
+all ordinary acceptance gates remain in force.
+
 The release AAR explicitly selects the four existing Android builder ABIs:
 `x86_64`, `arm64-v8a`, `armeabi-v7a` and `x86`. This preserves the existing
 consumer's four-ABI configuration. Each slice retains provider/source, export,

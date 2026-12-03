@@ -1,0 +1,25 @@
+{
+  "commit": "9997f60c212707745c3e1c6fcbb8089a76042bb6",
+  "declarations": {
+    "FileSystem+Extensions.swift": "dotSwiftPM, idiomaticSwiftPMDirectory, swiftPMCacheDirectory, swiftPMConfigurationDirectory, swiftPMSecurityDirectory",
+    "Workspace+Configuration.swift": "sharedRepositoriesCacheDirectory appends repositories to sharedCacheDirectory"
+  },
+  "files": [
+    {
+      "bytes": 28721,
+      "commit": "9997f60c212707745c3e1c6fcbb8089a76042bb6",
+      "git_blob": "5be2fb76352c8728fa800fc091cbedf61dd7474d",
+      "path": "Sources/Basics/FileSystem/FileSystem+Extensions.swift",
+      "sha256": "2767388173ea329bafd5038d739eb154e741b2ff41a1890ca871d529da7818a3",
+      "url": "https://raw.githubusercontent.com/swiftlang/swift-package-manager/9997f60c212707745c3e1c6fcbb8089a76042bb6/Sources/Basics/FileSystem/FileSystem+Extensions.swift"
+    },
+    {
+      "bytes": 47230,
+      "git_blob": "b49200a02a4403b4075d3996439a0d49c75290a7",
+      "path": "Sources/Workspace/Workspace+Configuration.swift",
+      "sha256": "035fae22d4757a1730cabe3280ec59a4cee0c45c0d258aaf7995ba6f961cdb66",
+      "url": "https://raw.githubusercontent.com/swiftlang/swift-package-manager/9997f60c212707745c3e1c6fcbb8089a76042bb6/Sources/Workspace/Workspace+Configuration.swift"
+    }
+  ],
+  "purpose": "Public path declarations only; embedded Xcode SwiftPM source equivalence unknown."
+}
