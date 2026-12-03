@@ -144,9 +144,13 @@ tags: [distribution, regression, security]
     containing private messages/paths/URLs and unexpected fields must share none
     of that text. Preserve all original execution and acceptance checks.
 
-14. The separate short Xcode diagnostic is manual and defaults off. Require the
-    unchanged fresh selected setup, exact reviewed identities and authorized
-    compatibility pair. Build only the tracked first-party app and local Swift
+14. The separate short Xcode diagnostic is manual and defaults off. The
+    registered observation workflow may route an explicit diagnostic selection
+    to the local reusable workflow at the same commit. Preserve the manual,
+    repository and review-branch guards, typed false defaults and ordinary
+    acceptance job; skip duplicate observation only for the new selection.
+    Require the unchanged fresh selected setup, exact reviewed identities and
+    authorized compatibility pair. Build only the tracked first-party app and local Swift
     package, with no external package or native-container acquisition, no Pod,
     Ruby or npm operation and no simulator launch. Keep HOME unchanged, the
     ordinary cache boundary and write/network profile, two workers, a fixed

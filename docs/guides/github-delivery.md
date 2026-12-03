@@ -129,7 +129,15 @@ container; the server's reason remains unknown. Earlier failed runs remain
 failed evidence. No acquisition result establishes platform acceptance.
 
 The separate manual [tiny Xcode diagnostic](../../.github/workflows/rn-ios-xcode-diagnostic.yml)
-defaults off and requires explicit fresh selected-Xcode setup. Its
+defaults off and requires explicit fresh selected-Xcode setup. On the review
+branch, dispatch the registered `rn-ios-hosted-tools.yml` with
+`accept_candidate=false`, `run_xcode_diagnostic=true` and
+`provision_selected_xcode=true`. Its separate guarded job calls the local
+reusable diagnostic at the same commit, retaining the caller's manual event,
+branch and SHA. The new selector skips ordinary observation on this diagnostic
+route; its false default preserves the existing ordinary jobs. Direct dispatch
+of the branch-only diagnostic returned HTTP 404 before it was on the default
+branch; this route requires no default-branch merge or candidate change. Its
 [runner](../../tools/ci/rn_ios_xcode_probe.py) runs a build of one tracked
 first-party Swift app and local Swift package for a generic Intel simulator,
 with a 300-second limit and two workers. It acquires no npm, Ruby, gem, Pod or native-container inputs and launches

@@ -33,6 +33,30 @@ class AcceptanceWorkflowTests(unittest.TestCase):
         for forbidden in ['pull_request', 'self-hosted', 'continue-on-error', 'contents: write', 'id-token: write', 'secrets.']:
             self.assertNotIn(forbidden, self.text)
 
+    def test_tiny_diagnostic_routes_locally_from_the_registered_manual_workflow(self):
+        inputs = self.text.split('workflow_dispatch:', 1)[1].split('  push:', 1)[0]
+        self.assertRegex(inputs, r'run_xcode_diagnostic:\n(?:        [^\n]*\n)*?        type: boolean')
+        self.assertRegex(inputs, r'run_xcode_diagnostic:\n(?:        [^\n]*\n)*?        default: false')
+        self.assertIn('  xcode_diagnostic:\n', self.text)
+        routed = self.text.split('  xcode_diagnostic:\n', 1)[1].split('  observe:\n', 1)[0]
+        for gate in ["github.repository == 'hoyadb/hoyadb'", "github.ref == 'refs/heads/codex/rn-ios-hosted-20261203'",
+                     "github.event_name == 'workflow_dispatch'", '!inputs.accept_candidate',
+                     'inputs.run_xcode_diagnostic', 'inputs.provision_selected_xcode']:
+            self.assertIn(gate, routed)
+        self.assertIn('uses: ./.github/workflows/rn-ios-xcode-diagnostic.yml', routed)
+        self.assertIn('run_diagnostic: ${{ inputs.run_xcode_diagnostic }}', routed)
+        self.assertIn('provision_selected_xcode: ${{ inputs.provision_selected_xcode }}', routed)
+        self.assertNotIn('secrets:', routed); self.assertNotIn('steps:', routed)
+        observation = self.text.split('  observe:\n', 1)[1].split('  acceptance:\n', 1)[0]
+        self.assertIn('!inputs.accept_candidate && !inputs.run_xcode_diagnostic', observation)
+        called = (ROOT / '.github/workflows/rn-ios-xcode-diagnostic.yml').read_text()
+        self.assertIn('  workflow_call:\n', called)
+        declared = called.split('  workflow_call:\n', 1)[1].split('permissions:', 1)[0]
+        for name in ['run_diagnostic', 'provision_selected_xcode']:
+            self.assertRegex(declared, name + r':\n(?:        [^\n]*\n)*?        type: boolean')
+            self.assertRegex(declared, name + r':\n(?:        [^\n]*\n)*?        default: false')
+        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.run_diagnostic && inputs.provision_selected_xcode", called)
+
     def test_candidate_source_and_both_raw_artifacts_are_immutable(self):
         job = self.acceptance()
         for required in ['ref: ${{ github.sha }}', 'path: harness',

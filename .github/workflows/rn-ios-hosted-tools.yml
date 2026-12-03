@@ -8,6 +8,11 @@ on:
         type: boolean
         required: false
         default: false
+      run_xcode_diagnostic:
+        description: Run the tiny first-party local-package Xcode diagnostic only
+        type: boolean
+        required: false
+        default: false
       provision_selected_xcode:
         description: Prepare the selected Xcode system components on this fresh runner
         type: boolean
@@ -33,8 +38,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  xcode_diagnostic:
+    if: github.repository == 'hoyadb/hoyadb' && github.ref == 'refs/heads/codex/rn-ios-hosted-20261203' && github.event_name == 'workflow_dispatch' && !inputs.accept_candidate && inputs.run_xcode_diagnostic && inputs.provision_selected_xcode
+    uses: ./.github/workflows/rn-ios-xcode-diagnostic.yml
+    with:
+      run_diagnostic: ${{ inputs.run_xcode_diagnostic }}
+      provision_selected_xcode: ${{ inputs.provision_selected_xcode }}
+
   observe:
-    if: github.repository == 'hoyadb/hoyadb' && github.ref == 'refs/heads/codex/rn-ios-hosted-20261203' && !inputs.accept_candidate
+    if: github.repository == 'hoyadb/hoyadb' && github.ref == 'refs/heads/codex/rn-ios-hosted-20261203' && !inputs.accept_candidate && !inputs.run_xcode_diagnostic
     runs-on: macos-26-intel
     timeout-minutes: 10
     steps:
