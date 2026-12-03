@@ -45,6 +45,22 @@ The shared owned-emulator launcher creates its log directory after AVD metadata
 validation. A clean-tree fixture reproduces the formerly missing-parent failure;
 its passing setup check does not establish emulator boot or SDK execution.
 
+The separate [RN iOS hosted tool observation](../../.github/workflows/rn-ios-hosted-tools.yml)
+can run on the review branch before that workflow exists on main. Its
+[inert reader](../../tools/ci/rn_ios_host.py) obtains the pinned official Ruby
+3.4.9 archive as data, and reads only the four named GMP, libyaml and OpenSSL
+imports plus their selected Homebrew receipt/formula and OS/Xcode/SDK metadata.
+It neither extracts nor activates Ruby, CocoaPods, packages, compilers or devices.
+The single uploaded JSON contains hashes, fixed provider labels and validated
+public source/version/license metadata; raw local paths and complete metadata
+remain job-local.
+Unknown providers or malformed metadata cannot become approval. This observation
+does not establish RN acceptance or replace any activation/runtime gate.
+The candidate remains run `47016492367`, source
+`874dce5c265363d1dcd8b9088d12209fc292b153`; the observation records its separate
+harness commit. Merging harness changes before candidate promotion requires a
+fresh candidate under the ordinary source-inventory rules.
+
 The release AAR explicitly selects the four existing Android builder ABIs:
 `x86_64`, `arm64-v8a`, `armeabi-v7a` and `x86`. This preserves the existing
 consumer's four-ABI configuration. Each slice retains provider/source, export,

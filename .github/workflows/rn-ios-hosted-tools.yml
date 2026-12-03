@@ -1,0 +1,44 @@
+name: RN iOS hosted tool observation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/rn-ios-hosted-20261203]
+    paths:
+      - .github/workflows/rn-ios-hosted-tools.yml
+      - tools/ci/rn_ios_host.py
+      - tools/ci/test_rn_ios_host.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rn-ios-hosted-tools
+  cancel-in-progress: false
+
+jobs:
+  observe:
+    if: github.repository == 'hoyadb/hoyadb' && github.ref == 'refs/heads/codex/rn-ios-hosted-20261203'
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.10'
+      - name: Verify pure observation controls
+        run: |
+          python3 -B -m unittest discover -s tools/ci -p 'test_rn_ios_host.py'
+          python3 -O -B -m unittest discover -s tools/ci -p 'test_rn_ios_host.py'
+      - name: Observe fixed tool data without activating it
+        run: python3 -B tools/ci/rn_ios_host.py --out "$RUNNER_TEMP/hoyadb-rn-ios-tools"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rn-ios-hosted-tools-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hoyadb-rn-ios-tools/hosted-tool-observation.json
+          if-no-files-found: error
+          retention-days: 7

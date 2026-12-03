@@ -5,7 +5,7 @@ type: test-case
 status: draft
 owner: contact@btk-consulting.fr
 created: 2026-11-30
-updated: 2026-12-02
+updated: 2026-12-03
 parents: [TP-0001]
 verifies: [SPEC-0052]
 tags: [distribution, regression, security]
@@ -66,6 +66,18 @@ tags: [distribution, regression, security]
     log parent after AVD validation and before launch. The regression reproduces
     the missing-parent failure, preserves prior guide evidence, and requires
     the original boot/cleanup checks; no real process is launched by this fixture.
+
+11. The separate hosted RN tool observation reads the fixed Ruby archive and
+    named provider/tool metadata without extracting archives or activating tools.
+    Malformed Mach-O bounds, overlapping slices, duplicated/missing x86_64
+    selection and unexpected non-system provider imports fail closed. Replacing
+    a provider pathname after opening it
+    must reject instead of associating old bytes with the replacement's identity.
+    Upload only the named sanitized JSON: hashes, counts, fixed provider labels
+    and validated public source/version/license fields. Credentials, private or
+    malformed URLs, raw local paths and complete receipts/formulas remain local.
+    Missing or unknown evidence cannot grant activation or RN runtime acceptance.
+    Keep the observation harness revision separate from the candidate revision.
 
 Run the contribution, CI-tooling, packaging, native-tooling, compatibility and
 traceability checks. Report hosted/native execution and external account gates
