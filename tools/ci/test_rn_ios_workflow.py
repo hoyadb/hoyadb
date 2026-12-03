@@ -84,6 +84,9 @@ class AcceptanceWorkflowTests(unittest.TestCase):
                 root=Path(name).resolve();acceptance=root/'hoyadb-rn-ios-acceptance';acceptance.mkdir()
                 value={'ok':False,'error_type':'ValueError','diagnostic':{'stage':'native-containers-acquisition'},
                   'graph':{'PRIVATE':'PRIVATE'},'argv':['PRIVATE'],'environment':{'PRIVATE':'PRIVATE'},
+                  'xcode_diagnostic':{'verification_error_type':'PRIVATE',
+                    'stdout':{'status':'observed','bytes':12,'sha256':'a'*64,'scanned_bytes':12,'truncated':False,
+                              'permission-denied':True,'raw':'PRIVATE'},'stderr':{'raw':'PRIVATE'}},
                   'phase_results':{'container-acquisition-0':{'pid':42,'exit':6,'timed_out':False,'cleanup_complete':True}}}
                 if exists:(acceptance/'acceptance.json').write_text(json.dumps(value))
                 (acceptance/'acceptance-local.json').write_text('PRIVATE')
@@ -95,6 +98,11 @@ class AcceptanceWorkflowTests(unittest.TestCase):
                 self.assertTrue(rows)
                 self.assertEqual(rows[0]['stage'],'native-containers-acquisition' if exists else 'unknown')
                 self.assertEqual(rows[0]['status'],'failed' if exists else 'incomplete')
+                xcode=[row for row in rows if row['kind']=='xcode-log']
+                self.assertEqual(len(xcode),2 if exists else 0)
+                if exists:
+                    self.assertTrue(xcode[0]['permission-denied']);self.assertEqual(xcode[0]['sha256'],'a'*64)
+                    self.assertIsNone(xcode[0]['verification_error_type']);self.assertEqual(xcode[1]['status'],'unknown')
                 self.assertNotIn('PRIVATE',output.getvalue())
                 self.assertTrue(all(type(v) in [str,int,bool,type(None)] for row in rows for v in row.values()))
                 self.assertEqual(sorted(p.name for p in (root/'hoyadb-rn-ios-public-report').iterdir()),['acceptance.json'])

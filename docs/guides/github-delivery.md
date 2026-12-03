@@ -109,6 +109,14 @@ allowlisted error types are shared; unknown facts remain null/unknown. This
 console fallback survives artifact-service failure without printing the receipt,
 graph, raw logs, local reports, arguments or environment values. Missing preparation
 evidence stays incomplete and does not become an acceptance result.
+A failed Xcode phase also retains two bounded, re-sanitized stream records before
+the phase gate rejects. Each shares only a stable full-file size/SHA256, scanned
+byte count, truncation status, fixed diagnostic-family/component matches and up
+to four numeric Cocoa/POSIX codes per domain. Scan at most one MiB per stream;
+matches describe that prefix, not a proven cause. Unreadable, changed or malformed
+facts stay unknown. The console fallback prints the same fixed scalar records;
+raw messages, lines, paths, URLs and arbitrary error-type text stay job-local.
+This changes no command, cache boundary, environment, budget or acceptance gate.
 The three fixed native containers use the reviewed system curl through the
 existing owned-process supervisor, with `-q` first, an empty task-owned CURL_HOME,
 unchanged HOME, no inherited proxy/configuration settings and default TLS and

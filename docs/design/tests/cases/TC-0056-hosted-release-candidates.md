@@ -134,6 +134,15 @@ tags: [distribution, regression, security]
     Container facts retain only bounded PID/exit, fixed name/index and strict
     cleanup/source/environment booleans (null when unobserved), without changing
     command identities, budgets, cleanup or acceptance gates.
+    A failed Xcode phase must retain sanitized stdout/stderr facts before its
+    gate rejects: stable full-file size/hash, at most one MiB scanned per stream,
+    explicit truncation, fixed family/component matches and at most four numeric
+    Cocoa/POSIX codes per domain. Matches are observations, not a root-cause
+    conclusion; an unknown cause stays unknown. Re-sanitize these records for
+    both the public receipt and scalar console fallback. Reject malformed
+    identities/types/ranges and keep changed/unreadable logs unknown. Controls
+    containing private messages/paths/URLs and unexpected fields must share none
+    of that text. Preserve all original execution and acceptance checks.
 
 Run the contribution, CI-tooling, packaging, native-tooling, compatibility and
 traceability checks. Report hosted/native execution and external account gates

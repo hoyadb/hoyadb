@@ -179,6 +179,86 @@ DIAGNOSTIC_ERRORS = {'ValueError', 'RuntimeError', 'OSError', 'FileNotFoundError
     'UnicodeDecodeError', 'JSONDecodeError'}
 
 
+XCODE_SCAN_LIMIT = 1024 * 1024
+XCODE_FAMILIES = {
+    'permission-denied': rb'permission denied|operation not permitted',
+    'package-resolution-failure': rb'could not resolve package dependencies|package resolution failed|failed to resolve package dependencies',
+    'sandbox-apply-failure': rb'sandbox_apply:[^\r\n]*Operation not permitted',
+    'helper-communication-failure': rb'Error communicating with helper application',
+    'logstore-manifest': rb'LogStoreManifest\.plist',
+    'manifest-loading': rb'ManifestLoading',
+    'Foundation-replacement-temp': rb'itemReplacementDirectory|replacementDirectoryForURL|NSItemReplacementDirectory|TemporaryItems'}
+XCODE_COMPONENTS = ('LogStoreManifest.plist','ManifestLoading','TemporaryItems','org.swift.swiftpm')
+
+
+def public_xcode_stream(value):
+    """Fixed scalar facts only; malformed identity means unobserved, not empty."""
+    value = value if type(value) is dict else {}
+    result = {'status':'unknown','classification':'unknown','bytes':None,'sha256':None,
+              'scanned_bytes':None,'truncated':None,'codes_truncated':None,'error_type':None}
+    for label in [*XCODE_FAMILIES,*XCODE_COMPONENTS]:result[label] = None
+    for domain in ['cocoa','posix']:
+        for index in range(4):result[domain+'_code_'+str(index)] = None
+    error = value.get('error_type')
+    if type(error) is str and error in DIAGNOSTIC_ERRORS:result['error_type'] = error
+    size = value.get('bytes');scanned = value.get('scanned_bytes');digest = value.get('sha256')
+    if not (value.get('status') == 'observed' and type(size) is int and 0 <= size <= 2**63-1
+            and type(scanned) is int and scanned == min(size,XCODE_SCAN_LIMIT)
+            and type(digest) is str and re.fullmatch('[0-9a-f]{64}',digest)
+            and type(value.get('truncated')) is bool and value['truncated'] == (size > XCODE_SCAN_LIMIT)):
+        return result
+    result.update(status='observed',bytes=size,sha256=digest,scanned_bytes=scanned,truncated=value['truncated'])
+    for label in [*XCODE_FAMILIES,*XCODE_COMPONENTS]:
+        item = value.get(label)
+        result[label] = item if type(item) is bool else None
+    # A match describes the scanned prefix, never an inferred cause or absence
+    # of another error beyond that prefix.
+    if any(result[label] is True for label in XCODE_FAMILIES):result['classification'] = 'matched'
+    for domain,low,high in [('cocoa',-2**31,2**31-1),('posix',0,4095)]:
+        for index in range(4):
+            key = domain+'_code_'+str(index);item = value.get(key)
+            result[key] = item if type(item) is int and low <= item <= high else None
+    item = value.get('codes_truncated')
+    result['codes_truncated'] = item if type(item) is bool else None
+    return result
+
+
+def public_xcode_diagnostic(value):
+    value = value if type(value) is dict else {}
+    error = value.get('verification_error_type')
+    return {'verification_error_type':error if type(error) is str and error in DIAGNOSTIC_ERRORS else None,
+            **{name:public_xcode_stream(value.get(name)) for name in ['stdout','stderr']}}
+
+
+def xcode_diagnostic(command, phase):
+    result = {'verification_error_type':phase.get('verification_error_type')}
+    for name in ['stdout','stderr']:
+        value = {}
+        try:
+            path = Path(command[name]);before = record(path)
+            with path.open('rb') as stream:raw = stream.read(XCODE_SCAN_LIMIT)
+            require(record(path) == before and len(raw) == min(before['bytes'],XCODE_SCAN_LIMIT), 'Xcode diagnostic log drift')
+            value.update(before,status='observed',scanned_bytes=len(raw),truncated=before['bytes'] > XCODE_SCAN_LIMIT,codes_truncated=False)
+            for label,pattern in XCODE_FAMILIES.items():value[label] = re.search(pattern,raw,re.IGNORECASE) is not None
+            for label in XCODE_COMPONENTS:value[label] = label.encode() in raw
+            for domain,source,low,high in [('cocoa',b'NSCocoaErrorDomain',-2**31,2**31-1),('posix',b'NSPOSIXErrorDomain',0,4095)]:
+                codes = sorted({int(item) for item in re.findall(source+rb'\s+(?:Code\s*=\s*|code\s*:\s*|error\s+)(-?\d{1,10})(?!\d)',raw,re.IGNORECASE)
+                                if low <= int(item) <= high})
+                value['codes_truncated'] |= len(codes) > 4
+                for index,item in enumerate(codes[:4]):value[domain+'_code_'+str(index)] = item
+        except (Exception,KeyboardInterrupt) as error:
+            value = {'error_type':type(error).__name__}
+        result[name] = value
+    return public_xcode_diagnostic(result)
+
+
+def retain_phase_facts(result, name, command, value):
+    result['phase_results'][name] = {'ok':value['ok'],'pid':value['pid'],'exit':value['exit'],'timed_out':value['timed_out'],
+        'cleanup_complete':value['cleanup'] is not None and not value['cleanup']['cleanup_incomplete']}
+    if name == 'xcode' and value['ok'] is not True:
+        result['xcode_diagnostic'] = xcode_diagnostic(command,value)
+
+
 def container_phase_facts(index, value):
     require(type(index) is int and 0 <= index < 3, 'fixed container phase index')
     value = value if type(value) is dict else {}
@@ -200,7 +280,7 @@ def container_phase_facts(index, value):
 
 
 def console_diagnostics(value):
-    """At most four scalar records; never print the public receipt wholesale."""
+    """At most six scalar records; never print the public receipt wholesale."""
     value = value if type(value) is dict else {}
     diagnostic = value.get('diagnostic')
     diagnostic = diagnostic if type(diagnostic) is dict else {}
@@ -219,6 +299,10 @@ def console_diagnostics(value):
             name = 'container-acquisition-'+str(index)
             if name in phases:
                 rows.append({'kind':'container-phase', **container_phase_facts(index,phases[name])})
+    if 'xcode_diagnostic' in value:
+        xcode = public_xcode_diagnostic(value['xcode_diagnostic'])
+        for name in ['stdout','stderr']:
+            rows.append({'kind':'xcode-log','stream':name,'verification_error_type':xcode['verification_error_type'],**xcode[name]})
     return rows
 
 
@@ -226,6 +310,8 @@ def public_result(value):
     result = {key:value[key] for key in ['format','candidate_run_id','candidate_commit','harness_commit','ok','error_type','source_unchanged','parent_environment_unchanged','phase_results','graph','bundle_sha256','app_sha256'] if key in value}
     if 'diagnostic' in value:
         result['diagnostic'] = public_diagnostic(value['diagnostic'])
+    if 'xcode_diagnostic' in value:
+        result['xcode_diagnostic'] = public_xcode_diagnostic(value['xcode_diagnostic'])
     if 'runtime' in value:
         runtime = value['runtime']
         result['runtime'] = {key:runtime[key] for key in ['runtime_complete','cleanup_complete','created_device','launches','error_type'] if key in runtime}
@@ -602,7 +688,7 @@ def run(args):
             nonlocal active_stage
             active_stage=name
             value=run_phase(name,{'output_root':str(root),'commands':{name:c}},integrity=integrity,cleanup=cleanup,popen=subprocess.Popen)
-            result['phase_results'][name]={'ok':value['ok'],'pid':value['pid'],'exit':value['exit'],'timed_out':value['timed_out'],'cleanup_complete':value['cleanup'] is not None and not value['cleanup']['cleanup_incomplete']}
+            retain_phase_facts(result,name,c,value)
             require(value['ok'],'ordinary phase incomplete')
             return value
         npm_env={**env,'npm_config_ignore_scripts':'true','npm_config_offline':'true','npm_config_audit':'false','npm_config_fund':'false'}
