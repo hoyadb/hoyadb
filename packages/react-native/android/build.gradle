@@ -8,6 +8,6 @@ android {
   defaultConfig { minSdk 24 }
 }
 dependencies {
-  implementation 'com.facebook.react:react-android:0.86.3'
+  implementation 'com.facebook.react:react-android:0.88.2'
   implementation 'dev.hoyadb:hoyadb-android:0.1.0'
 }
